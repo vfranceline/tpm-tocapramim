@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/features/tpm/theme-toggle";
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset["theme"];
 });
 
 describe("ThemeToggle", () => {
