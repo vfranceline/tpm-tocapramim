@@ -192,7 +192,7 @@ function Rating({
   );
 }
 export function AthleteApp() {
-  const { state, checkIn } = useDemo();
+  const { state, checkIn, setNutritionalRisk } = useDemo();
   const view = selectForProfile(state, "athlete");
   const [tab, setTab] = useState<Tab>("home");
   const [sent, setSent] = useState(false);
@@ -220,6 +220,7 @@ export function AthleteApp() {
   const [cycleIntensity, setCycleIntensity] = useState(1);
   const [cycleOther, setCycleOther] = useState("");
   const athlete = view.athletes[0];
+  const athleteLoad = athlete?.load ?? 100;
   const checks = view.checkIns ?? [];
   const guidance = view.functional
     .filter((p) => p.athleteId === "camila")
@@ -229,7 +230,7 @@ export function AthleteApp() {
   const sleepAverage =
     checks.slice(-14).reduce((s, c) => s + c.sleep, 0) / Math.max(checks.slice(-14).length, 1);
   const sleepValidation = validateSleep(hours, minutes);
-  const currentStepMeta = CHECKIN_STEPS[step];
+  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0]!;
   const nav = [
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
@@ -296,33 +297,57 @@ export function AthleteApp() {
     setSleepError("");
     goToStep(1);
   }
-  function submitCurrentCheckIn(includeCycle: boolean) {
-    const savedRegions = regions.map((item) =>
-      item === "outra" && otherRegion.trim() ? `outra: ${otherRegion.trim()}` : item,
-    );
-    const savedPains = Object.fromEntries(
-      regions.map((item, index) => [savedRegions[index], pains[item] ?? 0]),
-    );
-    const trimmedCycleOther = cycleOther.trim();
+  async function submitCurrentCheckIn(includeCycle: boolean) {
+    const sleepHours = Number(hours) + Number(minutes) / 60;
+    const reportedPain = Math.max(0, ...Object.values(pains));
     const cycleDetails = includeCycle
       ? [
           cyclePhase ? `Fase: ${cyclePhase}` : "",
           cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
           cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
-          trimmedCycleOther ? `Outro: ${trimmedCycleOther}` : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")
+          cycleOther.trim() ? `Outro: ${cycleOther.trim()}` : "",
+        ].filter(Boolean).join(" · ")
       : "";
+
+    try {
+      const response = await fetch("http://localhost:8000/analisar-checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          horas_sono: sleepHours,
+          qualidade_sono: recovery,
+          variacao_carga_pct: athleteLoad - 100,
+          rpe: fatigue,
+          dor_muscular: reportedPain,
+          estresse: 6 - energy,
+          historico_lesao_6m: state.injuries.some((item) => item.athleteId === "camila"),
+          fase_ciclo: includeCycle ? cyclePhase : "",
+        }),
+      });
+      if (response.ok) {
+        const result = await response.json();
+        const risco = ["Baixo", "Atenção", "Alto"].includes(result.risco)
+          ? result.risco
+          : "Atenção";
+        setNutritionalRisk({
+          athleteId: "camila",
+          risco,
+          confianca_pct: Number(result.confianca_pct ?? 0),
+        });
+      }
+    } catch {
+      /* A demo continua localmente quando a API não estiver disponível. */
+    }
+
     checkIn({
       energy,
       fatigue,
       recovery,
       sleep: Number(hours) + Number(minutes) / 60,
-      region: savedRegions[0] ?? "",
-      pain: savedPains[savedRegions[0] ?? ""] ?? 0,
-      regions: savedRegions,
-      pains: savedPains,
+      region: regions[0] ?? "",
+      pain: pains[regions[0] ?? ""] ?? 0,
+      regions,
+      pains,
       otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
       energyObservation: energyObservation.trim(),
       fatigueObservation: fatigueObservation.trim(),
@@ -335,12 +360,11 @@ export function AthleteApp() {
             ...(cyclePhase ? { cyclePhase } : {}),
             ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
             ...(cycleSymptoms.length ? { cycleIntensity } : {}),
-            ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
+            ...(cycleOther.trim() ? { cycleOther: cycleOther.trim() } : {}),
           }
         : {
             cyclePhase: "",
             cycleSymptoms: [],
-            cycleIntensity: undefined,
             cycleOther: "",
           }),
     });
@@ -407,6 +431,14 @@ export function AthleteApp() {
                     )}
                     <div>
                       <strong>{athlete.status}</strong>
+                      {state.nutritionalRisk && (
+                        <p>
+                          Risco nutricional: <b>{state.nutritionalRisk.risco}</b>
+                          {state.nutritionalRisk.confianca_pct > 0
+                            ? ` · ${state.nutritionalRisk.confianca_pct}% de confiança`
+                            : ""}
+                        </p>
+                      )}
                       <p>
                         {athlete.status === "Em acompanhamento"
                           ? "Você está sendo acompanhada pela equipe."
@@ -438,6 +470,31 @@ export function AthleteApp() {
                   <HeartPulse />
                   Quem cuida de você
                 </h2>
+                {(state.approvedNutrition ?? [])
+                  .filter((item) => item.athleteId === "camila")
+                  .slice()
+                  .reverse()
+                  .map((item) => (
+                    <article className="panel" key={item.id}>
+                      <div className="recommendation-person">
+                        <span className="avatar">
+                          {item.nutricionista
+                            .split(" ")
+                            .map((name) => name[0])
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase()}
+                        </span>
+                        <div>
+                          <strong>{item.nutricionista}</strong>
+                          <span>Nutricionista · Orientação aprovada</span>
+                        </div>
+                        <CircleCheck size={17} className="ml-auto text-readiness" />
+                      </div>
+                      <p className="recommendation-text">{item.texto_final}</p>
+                      <time className="recommendation-date">{item.date}</time>
+                    </article>
+                  ))}
                 {guidance.slice(0, 2).map((p) => (
                   <article className="panel" key={p.id}>
                     <div className="recommendation-person">
@@ -1572,15 +1629,20 @@ function WalletTab({ onBack }: { onBack: () => void }) {
   const [notice, setNotice] = useState("");
 
   function generatePdf() {
-    setNotice("Gerando PDF assinado…");
-    window.setTimeout(() => setNotice("PDF assinado preparado para download."), 900);
+    setNotice("Carteira pronta para compartilhar com consentimento da atleta.");
   }
 
   return (
-    <div className="fade-in wallet-page">
+    <div className="fade-in wallet-tab">
       <header className="wallet-topbar">
-        <Button variant="quiet" size="sm" className="wallet-back" onClick={onBack}>
-          <ArrowLeft /> Voltar
+        <Button
+          variant="quiet"
+          size="icon"
+          className="wallet-back"
+          aria-label="Voltar para identidade"
+          onClick={onBack}
+        >
+          <ArrowLeft />
         </Button>
         <span className="wallet-active-badge">
           <span /> Ativa

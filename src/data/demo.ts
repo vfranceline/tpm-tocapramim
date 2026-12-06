@@ -100,8 +100,31 @@ export type AccessLog = {
   accessedAt: string;
   event: "viewed" | "granted" | "revoked" | "consent";
 };
+export type NutritionalRisk = {
+  athleteId: string;
+  risco: "Baixo" | "Atenção" | "Alto";
+  confianca_pct: number;
+};
+export type NutritionDraft = {
+  id: string;
+  athleteId: string;
+  atleta_nome?: string;
+  nome_atleta?: string;
+  risco: "Baixo" | "Atenção" | "Alto";
+  rascunho_ia: string;
+  status: "pendente" | "enviado";
+};
+export type ApprovedNutrition = {
+  id: string;
+  athleteId: string;
+  texto_final: string;
+  nutricionista: string;
+  date: string;
+};
 export type DemoState = {
   athletes: Athlete[];
+  nutritionalRisk?: NutritionalRisk;
+  approvedNutrition?: ApprovedNutrition[];
   checkIns: CheckIn[];
   injuries: Injury[];
   clinicalRecords: ClinicalRecord[];

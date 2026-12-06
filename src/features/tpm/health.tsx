@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -35,10 +35,10 @@ import {
   LockedCycle,
   CareNote,
 } from "./shared";
-import { selectForProfile, sleepLabel, type Athlete, type Status } from "@/data/demo";
+import { selectForProfile, sleepLabel, type Athlete, type Status, type NutritionDraft } from "@/data/demo";
 import { buildLoadReportHtml } from "@/lib/load-report";
 export function HealthWorkspace() {
-  const { state, record, logAccess, addClinicalRecord } = useDemo();
+  const { state, record, logAccess, addClinicalRecord, approveNutrition } = useDemo();
   const view = selectForProfile(state, "health");
   const [tab, setTab] = useState("alerts");
   const [healthRole, setHealthRole] = useState("Fisioterapeuta");
@@ -53,6 +53,14 @@ export function HealthWorkspace() {
   const [publish, setPublish] = useState(true);
   const [saved, setSaved] = useState(false);
   const [reportPopupBlocked, setReportPopupBlocked] = useState(false);
+  const [nutritionDrafts, setNutritionDrafts] = useState<NutritionDraft[]>([]);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [editedTexts, setEditedTexts] = useState<Record<string, string>>({});
+  const [nutritionLoading, setNutritionLoading] = useState(false);
+  const [nutritionError, setNutritionError] = useState("");
+  const [nutritionDraftByAthlete, setNutritionDraftByAthlete] = useState<Record<string, NutritionDraft>>({});
+  const [nutritionEditingId, setNutritionEditingId] = useState<string | null>(null);
+  const [nutritionEditedText, setNutritionEditedText] = useState<Record<string, string>>({});
   const alerts = view.alerts;
   const alert = alerts.find((a) => a.id === selectedId);
   const athlete = view.athletes.find((a) => a.id === alert?.athleteId);
@@ -84,6 +92,118 @@ export function HealthWorkspace() {
       }),
     );
     reportWindow.document.close();
+  }
+  async function loadNutritionDrafts() {
+    setNutritionLoading(true);
+    setNutritionError("");
+    try {
+      const response = await fetch("http://localhost:8000/rascunhos-nutricionista");
+      if (!response.ok) throw new Error("Não foi possível carregar os rascunhos.");
+      const data = await response.json();
+      const drafts = (Array.isArray(data) ? data : data.rascunhos ?? []) as NutritionDraft[];
+      setNutritionDrafts(drafts);
+      setNutritionDraftByAthlete(
+        drafts.reduce<Record<string, NutritionDraft>>((map, draft) => {
+          const athleteId = draft.athleteId ?? "camila";
+          map[athleteId] = draft;
+          return map;
+        }, {}),
+      );
+    } catch (error) {
+      setNutritionError(error instanceof Error ? error.message : "Erro ao conectar à API nutricional.");
+    } finally {
+      setNutritionLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadNutritionDrafts();
+  }, []);
+
+  async function approveDraft(draft: NutritionDraft) {
+    const textoFinal =
+      nutritionEditedText[draft.id] ?? editedTexts[draft.id] ?? draft.rascunho_ia;
+    try {
+      const response = await fetch(`http://localhost:8000/aprovar-rascunho/${draft.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto_final: textoFinal, nutricionista: "Dra. Mariana Costa" }),
+      });
+      if (!response.ok) throw new Error("Não foi possível aprovar o rascunho.");
+      approveNutrition({
+        id: draft.id,
+        athleteId: draft.athleteId ?? "camila",
+        texto_final: textoFinal,
+        nutricionista: "Dra. Mariana Costa",
+        date: "Hoje · agora",
+      });
+      setNutritionDrafts((current) =>
+        current.map((item) => (item.id === draft.id ? { ...item, status: "enviado" } : item)),
+      );
+      setNutritionDraftByAthlete((current) =>
+        Object.fromEntries(
+          Object.entries(current).map(([athleteId, item]) => [
+            athleteId,
+            item.id === draft.id ? { ...item, status: "enviado" as const } : item,
+          ]),
+        ),
+      );
+      setEditingDraftId(null);
+    } catch (error) {
+      setNutritionError(error instanceof Error ? error.message : "Erro ao enviar a orientação.");
+    }
+  }
+  async function openNutritionAnalysis(activeAthlete: Athlete) {
+    if (healthRole !== "Nutricionista") return;
+    setNutritionError("");
+    await loadNutritionDrafts();
+
+    const latestCheck = (view.checkIns ?? [])
+      .filter((check) => check.athleteId === activeAthlete.id)
+      .slice()
+      .reverse()[0];
+
+    try {
+      const response = await fetch("http://localhost:8000/analisar-checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nome: activeAthlete.name,
+          horas_sono: latestCheck?.sleep ?? 6,
+          qualidade_sono: latestCheck?.recovery ?? 3,
+          variacao_carga_pct: activeAthlete.load - 100,
+          rpe: latestCheck?.fatigue ?? 3,
+          dor_muscular: latestCheck?.pain ?? 0,
+          estresse: latestCheck ? 6 - latestCheck.energy : 3,
+          fase_ciclo: latestCheck?.cyclePhase ?? "",
+        }),
+      });
+      if (!response.ok) throw new Error("A API nutricional não respondeu.");
+      const result = await response.json();
+      if (result?.rascunho_ia || result?.sugestao) {
+        const generated: NutritionDraft = {
+          id: String(result.id ?? `nutrition-${activeAthlete.id}`),
+          athleteId: activeAthlete.id,
+          atleta_nome: activeAthlete.name,
+          risco: ["Baixo", "Atenção", "Alto"].includes(result.risco)
+            ? result.risco
+            : activeAthlete.status === "Avaliação necessária"
+              ? "Alto"
+              : "Atenção",
+          rascunho_ia: String(result.rascunho_ia ?? result.sugestao),
+          status: "pendente",
+        };
+        setNutritionDraftByAthlete((current) => ({ ...current, [activeAthlete.id]: generated }));
+        setNutritionDrafts((current) => [
+          generated,
+          ...current.filter((draft) => draft.athleteId !== activeAthlete.id),
+        ]);
+      }
+    } catch (error) {
+      setNutritionError(
+        "A API local de IA nutricional está offline no momento. Use os rascunhos disponíveis ou tente novamente em instantes.",
+      );
+    }
   }
   return (
     <Workspace
@@ -504,12 +624,19 @@ export function HealthWorkspace() {
                   </div>
                 </div>
                 <StatusBadge status={a.status} />
+                {healthRole === "Nutricionista" &&
+                  (a.status === "Avaliação necessária" || a.status === "Atenção") && (
+                    <span className="nutrition-suggestion-badge">
+                      ✨ Sugestão nutricional da IA disponível
+                    </span>
+                  )}
                 <p className="text-muted-foreground text-sm">{a.functional}</p>
                 <Button
                   variant="outline"
                   className="justify-between"
                   onClick={() => {
                     setSelectedAthlete(a);
+                    if (healthRole === "Nutricionista") void openNutritionAnalysis(a);
                     logAccess({
                       viewer: "Dra. Helena Duarte · Profissional de saúde",
                       dataViewed: `Ficha clínico-esportiva de ${a.name}`,
@@ -681,11 +808,171 @@ export function HealthWorkspace() {
                         </div>
                       ))}
                   </section>
+                  <section className="drawer-section">
+                    <h3>Sugestão Nutricional da IA (Rascunho Editável)</h3>
+                    {healthRole === "Nutricionista" ? (
+                      (() => {
+                        const draft = nutritionDraftByAthlete[activeAthlete.id];
+                        if (!draft) {
+                          return (
+                            <div className="nutrition-fallback">
+                              <Info />
+                              <p>Nenhum rascunho disponível para esta atleta.</p>
+                            </div>
+                          );
+                        }
+                        const isEditing = nutritionEditingId === draft.id;
+                        const isSent = draft.status === "enviado";
+                        const text = nutritionEditedText[draft.id] ?? draft.rascunho_ia;
+                        return (
+                          <article className="panel nutrition-drawer-card">
+                            <div className="nutrition-draft-head">
+                              <strong>Rascunho gerado por IA · Revisão obrigatória da nutricionista</strong>
+                              <span className={`nutrition-risk ${draft.risco === "Alto" ? "tone-pink" : draft.risco === "Atenção" ? "tone-blue" : "tone-green"}`}>
+                                {draft.risco}
+                              </span>
+                            </div>
+                            {isSent ? (
+                              <div className="nutrition-sent">
+                                <CircleCheck />
+                                <strong>Enviado para a atleta</strong>
+                              </div>
+                            ) : isEditing ? (
+                              <textarea
+                                className="input nutrition-editor"
+                                rows={7}
+                                value={text}
+                                onChange={(event) =>
+                                  setNutritionEditedText((current) => ({
+                                    ...current,
+                                    [draft.id]: event.target.value,
+                                  }))
+                                }
+                                aria-label={`Editar rascunho de ${activeAthlete.name}`}
+                              />
+                            ) : (
+                              <p className="nutrition-draft-text">{draft.rascunho_ia}</p>
+                            )}
+                            {!isSent && (
+                              <div className="nutrition-actions">
+                                <Button
+                                  variant="outline"
+                                  onClick={() => {
+                                    setNutritionEditingId(isEditing ? null : draft.id);
+                                    setNutritionEditedText((current) =>
+                                      current[draft.id] === undefined
+                                        ? { ...current, [draft.id]: draft.rascunho_ia }
+                                        : current,
+                                    );
+                                  }}
+                                >
+                                  {isEditing ? "Cancelar edição" : "Editar antes de enviar"}
+                                </Button>
+                                <Button
+                                  className="nutrition-approve"
+                                  onClick={() => void approveDraft(draft)}
+                                >
+                                  <Check /> Aprovar e enviar para a atleta
+                                </Button>
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })()
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Disponível apenas no perfil clínico Nutricionista.
+                      </p>
+                    )}
+                  </section>
                   <CareNote className="mt-8" />
                 </>
               )}
             </SheetContent>
           </Sheet>
+        </>
+      )}
+      {tab === "nutrition" && (
+        <>
+          <PageHeading
+            title="Sugestões nutricionais"
+            description="Rascunhos gerados por IA aguardando revisão humana antes de chegar à atleta."
+          />
+          {nutritionError && <div className="panel mb-6 text-sm text-destructive">{nutritionError}</div>}
+          {nutritionLoading ? (
+            <div className="panel empty-state">Carregando rascunhos…</div>
+          ) : nutritionDrafts.length === 0 ? (
+            <div className="panel empty-state">
+              <CircleCheck />
+              <h2>Nenhum rascunho pendente.</h2>
+              <p>Novas sugestões geradas pela equipe clínica aparecerão aqui.</p>
+            </div>
+          ) : (
+            <div className="nutrition-drafts">
+              {nutritionDrafts.map((draft) => {
+                const isEditing = editingDraftId === draft.id;
+                const sent = draft.status === "enviado";
+                const athleteName = draft.atleta_nome ?? draft.nome_atleta ?? "Camila S.";
+                const riskTone = draft.risco === "Alto"
+                  ? "tone-pink"
+                  : draft.risco === "Atenção"
+                    ? "tone-blue"
+                    : "tone-green";
+                return (
+                  <article className="panel nutrition-draft-card" key={draft.id}>
+                    <div className="nutrition-draft-head">
+                      <div className="athlete-cell">
+                        <span className="avatar">{athleteName.split(" ").map((word) => word[0]).join("").slice(0, 2)}</span>
+                        <div>
+                          <strong>{athleteName}</strong>
+                          <span>{sent ? "Enviado para a atleta" : "Sugestão gerada por IA · Aguardando revisão"}</span>
+                        </div>
+                      </div>
+                      <span className={`nutrition-risk ${riskTone}`}>{draft.risco}</span>
+                    </div>
+                    {sent ? (
+                      <div className="nutrition-sent">
+                        <CircleCheck />
+                        <strong>Enviado para a atleta</strong>
+                      </div>
+                    ) : isEditing ? (
+                      <textarea
+                        className="input nutrition-editor"
+                        rows={7}
+                        value={editedTexts[draft.id] ?? draft.rascunho_ia}
+                        onChange={(event) =>
+                          setEditedTexts((current) => ({ ...current, [draft.id]: event.target.value }))
+                        }
+                        aria-label={`Editar rascunho de ${athleteName}`}
+                      />
+                    ) : (
+                      <p className="nutrition-draft-text">{draft.rascunho_ia}</p>
+                    )}
+                    {!sent && (
+                      <div className="nutrition-actions">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setEditingDraftId(isEditing ? null : draft.id);
+                            setEditedTexts((current) =>
+                              current[draft.id] === undefined
+                                ? { ...current, [draft.id]: draft.rascunho_ia }
+                                : current,
+                            );
+                          }}
+                        >
+                          {isEditing ? "Cancelar edição" : "Editar antes de enviar"}
+                        </Button>
+                        <Button className="nutrition-approve" onClick={() => void approveDraft(draft)}>
+                          <Check /> Aprovar e enviar para a atleta
+                        </Button>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
       {tab === "contents" && (
@@ -969,8 +1256,7 @@ function ClinicalRecordForm({
               Cancelar
             </Button>
             <Button type="submit">
-              <Save />
-              Salvar dados da atleta
+              <Save /> Salvar registro
             </Button>
           </div>
         </form>

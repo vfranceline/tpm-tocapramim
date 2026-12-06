@@ -1680,11 +1680,6 @@ textarea.input {
   font-size: 13px;
   margin: 18px 0 12px;
 }
-.range {
-  width: 100%;
-  accent-color: var(--primary);
-  min-height: 28px;
-}
 .private-field {
   padding: 16px;
   border: 0.5px solid var(--border);
@@ -3056,3 +3051,111 @@ textarea.input {
     border-color: #10b981;
   }
 }
+.nutrition-drafts {
+  display: grid;
+  gap: 16px;
+}
+.nutrition-draft-card {
+  padding: 22px;
+}
+.nutrition-draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.nutrition-draft-head .athlete-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nutrition-draft-head .athlete-cell div {
+  display: grid;
+  gap: 3px;
+}
+.nutrition-draft-head .athlete-cell span:last-child {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.nutrition-risk {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 28px;
+  border-radius: 999px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 800;
+}
+.nutrition-risk.tone-green {
+  color: #166534;
+  background: rgba(29, 122, 95, 0.12);
+  border-color: rgba(29, 122, 95, 0.24);
+}
+.nutrition-risk.tone-blue {
+  color: #2563eb;
+  background: rgba(46, 125, 166, 0.12);
+  border-color: rgba(46, 125, 166, 0.24);
+}
+.nutrition-risk.tone-pink {
+  color: #be185d;
+  background: rgba(200, 70, 115, 0.12);
+  border-color: rgba(200, 70, 115, 0.28);
+}
+.nutrition-draft-text {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+  line-height: 1.65;
+}
+.nutrition-editor {
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+  margin: 0;
+  line-height: 1.6;
+}
+.nutrition-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.nutrition-approve {
+  background: #1d7a5f;
+  color: #ffffff;
+  border-color: #1d7a5f;
+}
+.nutrition-approve:hover {
+  background: #166b53;
+}
+.nutrition-sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  color: var(--readiness);
+  border: 1px solid color-mix(in srgb, var(--readiness) 35%, transparent);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--readiness) 8%, var(--card));
+}
+.nutrition-suggestion-badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 10px 0 2px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+}
+.nutrition-drawer-card { padding: 16px; background: var(--card); }
+.nutrition-fallback { display:flex; align-items:center; gap:8px; color:var(--muted-foreground); font-size:12px; }
+.nutrition-fallback svg { width:16px; }
