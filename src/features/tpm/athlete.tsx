@@ -45,7 +45,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
-import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
+import { sleepLabel, selectForProfile, type Athlete, type ClubShareSections } from "@/data/demo";
 type Tab = "home" | "checkin" | "history" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
 
@@ -192,8 +192,8 @@ function Rating({
   );
 }
 export function AthleteApp() {
-  const { state, checkIn } = useDemo();
-  const view = selectForProfile(state, "athlete");
+  const { state, activeAthleteId, setActiveAthleteId, checkIn } = useDemo();
+  const view = selectForProfile(state, "athlete", activeAthleteId);
   const [tab, setTab] = useState<Tab>("home");
   const [sent, setSent] = useState(false);
   const [step, setStep] = useState<CheckInStep>(0);
@@ -222,15 +222,13 @@ export function AthleteApp() {
   const athlete = view.athletes[0];
   const athleteId = athlete?.id;
   const checks = view.checkIns ?? [];
-  const guidance = view.functional
-    .filter((p) => p.athleteId === "camila")
-    .slice()
-    .reverse();
+  const guidance = view.functional.slice().reverse();
   if (!athlete) return null;
+  const firstName = athlete.name.split(" ")[0] ?? athlete.name;
   const sleepAverage =
     checks.slice(-14).reduce((s, c) => s + c.sleep, 0) / Math.max(checks.slice(-14).length, 1);
   const sleepValidation = validateSleep(hours, minutes);
-  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0]!;
+  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0];
   const nav = [
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
@@ -346,7 +344,7 @@ export function AthleteApp() {
               cycleOther: "",
             }),
       },
-      athleteId,
+      activeAthleteId,
     );
     resetCheckInForm();
     setSent(true);
@@ -371,9 +369,23 @@ export function AthleteApp() {
     <>
       <Header profile="athlete" />
       <main className="athlete-stage">
-        <div className="stage-label">
-          <Footprints size={14} />
-          Seu espaço de cuidado
+        <div className="stage-label flex flex-wrap items-center justify-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <Footprints size={14} />
+            Seu espaço de cuidado
+          </span>
+          <select
+            className="input h-7 min-w-36 px-2 py-0 text-xs"
+            aria-label="Selecionar atleta da demonstração"
+            value={activeAthleteId}
+            onChange={(e) => setActiveAthleteId(e.target.value)}
+          >
+            {state.athletes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
         </div>
         <section className="phone" aria-label="Aplicativo da atleta">
           <div className="phone-statusbar">
@@ -386,14 +398,15 @@ export function AthleteApp() {
           </div>
           <div className="phone-toolbar">
             <Brand />
-            <span className="avatar">CS</span>
+            <span className="avatar">{athlete.initials}</span>
           </div>
           <div className="phone-content" key={tab}>
             {tab === "home" && (
               <div className="fade-in">
                 <div className="flex items-center justify-between">
                   <h1>
-                    Olá, Camila<span className="text-primary">.</span>
+                    Olá, {firstName}
+                    <span className="text-primary">.</span>
                   </h1>
                   <span className="small-muted">06 dez</span>
                 </div>
@@ -467,7 +480,7 @@ export function AthleteApp() {
                   </span>
                   <h1>Check-in registrado.</h1>
                   <p>
-                    Obrigada por ouvir o seu corpo, Camila. Cada registro ajuda a cuidar da sua
+                    Obrigada por ouvir o seu corpo, {firstName}. Cada registro ajuda a cuidar da sua
                     trajetória.
                   </p>
                   <div className="panel text-left">
@@ -476,7 +489,7 @@ export function AthleteApp() {
                       <strong className="text-base">Seu cuidado continua</strong>
                     </div>
                     <p className="mb-0 text-sm">
-                      {state.alerts.some((a) => a.athleteId === "camila" && a.isNew)
+                      {view.alerts.some((a) => a.isNew)
                         ? "Os sinais registrados sugerem avaliação. Sua equipe de saúde recebeu um alerta de atenção."
                         : "Seu registro já está disponível para o acompanhamento da equipe de saúde."}
                     </p>
@@ -505,14 +518,14 @@ export function AthleteApp() {
                   <p className="intro-text">Um momento para ouvir o seu corpo.</p>
                   <div className="checkin-stepper">
                     <div className="checkin-stepper-top">
-                      <span className="checkin-step-kicker">{currentStepMeta.kicker}</span>
+                      <span className="checkin-step-kicker">{currentStepMeta?.kicker}</span>
                       <span className="checkin-step-count">{step + 1}/3</span>
                     </div>
-                    <h2 className="checkin-step-title">{currentStepMeta.title}</h2>
+                    <h2 className="checkin-step-title">{currentStepMeta?.title}</h2>
                     <div
                       className="checkin-progress"
                       role="progressbar"
-                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta.title}`}
+                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta?.title ?? ""}`}
                       aria-valuemin={1}
                       aria-valuemax={3}
                       aria-valuenow={step + 1}
@@ -922,8 +935,7 @@ export function AthleteApp() {
                   Histórico de cuidado
                 </h2>
                 <div className="timeline">
-                  {(state.clinicalRecords ?? [])
-                    .filter((record) => record.athleteId === "camila")
+                  {(view.clinicalRecords ?? [])
                     .slice()
                     .reverse()
                     .map((record) => (
@@ -1029,7 +1041,8 @@ const formatDateTime = (value: string) =>
   });
 
 function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
-  const { state, shareWithClub, revokeShare } = useDemo();
+  const { state, activeAthleteId, shareWithClub, revokeShare } = useDemo();
+  const view = selectForProfile(state, "athlete", activeAthleteId);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [professionals, setProfessionals] = useState<string[]>(["Fisioterapeuta"]);
@@ -1044,13 +1057,12 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
   const [validity, setValidity] = useState<30 | 90>(30);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [successUntil, setSuccessUntil] = useState<string | null>(null);
-  const athlete = state.athletes.find((item) => item.id === "camila");
-  const injuries = state.injuries.filter((item) => item.athleteId === "camila");
-  const guidance = state.providencias.filter(
-    (item) => item.athleteId === "camila" && item.published,
-  );
+  const athlete = view.athletes[0];
+  const injuries = view.injuries;
+  const guidance = view.functional;
+  const checks = view.checkIns;
   const shares = state.clubShares
-    .filter((item) => item.athleteId === "camila")
+    .filter((item) => item.athleteId === activeAthleteId)
     .slice()
     .reverse();
   const selectedSections = shareSectionLabels.filter(({ key }) => sections[key]);
@@ -1075,7 +1087,7 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
         sections: nextSections,
         validUntil: expiresAt.toISOString(),
       },
-      "camila",
+      activeAthleteId,
     );
     setSuccessUntil(expiresAt.toISOString());
     setWizardOpen(false);
@@ -1095,10 +1107,10 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
         </div>
       </div>
       <section className="panel identity-profile">
-        <span className="avatar">CS</span>
+        <span className="avatar">{athlete.initials}</span>
         <div>
           <h2>{athlete.name}</h2>
-          <p>Meio-campista · Categoria Sub-20</p>
+          <p>{athlete.position} · Categoria Sub-20</p>
           <span className="identity-club">
             <Building2 size={15} />
             Clube Exemplo FC
@@ -1184,8 +1196,7 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
           <ClipboardList />
           Avaliações físicas e funcionais
         </h2>
-        {(state.clinicalRecords ?? [])
-          .filter((record) => record.athleteId === "camila")
+        {(view.clinicalRecords ?? [])
           .slice()
           .reverse()
           .map((record) => (
@@ -1220,14 +1231,8 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
             </span>
             <strong>
               {sleepLabel(
-                state.checkIns
-                  .filter((item) => item.athleteId === "camila")
-                  .slice(-14)
-                  .reduce((sum, item) => sum + item.sleep, 0) /
-                  Math.max(
-                    state.checkIns.filter((item) => item.athleteId === "camila").slice(-14).length,
-                    1,
-                  ),
+                checks.slice(-14).reduce((sum, item) => sum + item.sleep, 0) /
+                  Math.max(checks.slice(-14).length, 1),
               )}
             </strong>
           </div>
@@ -1474,10 +1479,11 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
                 </div>
                 {previewShare?.id === share.id && (
                   <ClubPreview
+                    athlete={athlete}
                     sections={share.sections}
                     injuries={injuries}
                     guidance={guidance}
-                    checkIns={state.checkIns.filter((item) => item.athleteId === "camila")}
+                    checkIns={checks}
                   />
                 )}
               </article>
@@ -1491,14 +1497,16 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
 }
 
 function ClubPreview({
+  athlete,
   sections,
   injuries,
   guidance,
   checkIns,
 }: {
+  athlete: Athlete;
   sections: ClubShareSections;
   injuries: ReturnType<typeof useDemo>["state"]["injuries"];
-  guidance: ReturnType<typeof useDemo>["state"]["providencias"];
+  guidance: { id: string; guidance: string }[];
   checkIns: ReturnType<typeof useDemo>["state"]["checkIns"];
 }) {
   const sharedInjuries = sections.injuries || sections.treatments;
@@ -1512,7 +1520,9 @@ function ClubPreview({
         </div>
       </div>
       <div className="club-preview-content">
-        <strong>Camila S. · Meio-campista · Sub-20</strong>
+        <strong>
+          {athlete.name} · {athlete.position} · Sub-20
+        </strong>
         {sections.injuries && (
           <div>
             <h4>Lesões e ocorrências anteriores</h4>
@@ -1536,7 +1546,7 @@ function ClubPreview({
         {sections.evaluations && (
           <div>
             <h4>Avaliações físicas e funcionais</h4>
-            <p>Carga semanal: 124% da média · registros de sono e recuperação.</p>
+            <p>Carga semanal: {athlete.load}% da média · registros de sono e recuperação.</p>
             <EvolutionChart checks={checkIns} />
           </div>
         )}
@@ -1575,6 +1585,8 @@ function ClubPreview({
 }
 
 function WalletTab({ onBack }: { onBack: () => void }) {
+  const { state, activeAthleteId } = useDemo();
+  const athlete = selectForProfile(state, "athlete", activeAthleteId).athletes[0];
   const [flipped, setFlipped] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -1639,10 +1651,10 @@ function WalletTab({ onBack }: { onBack: () => void }) {
             </span>
             <span className="cie-document-title">Carteira de Saúde Esportiva</span>
             <span className="cie-body">
-              <span className="cie-photo">CS</span>
+              <span className="cie-photo">{athlete?.initials ?? "AT"}</span>
               <span className="cie-data">
-                <strong>Camila S.</strong>
-                <span>Meio-campista · Sub-20</span>
+                <strong>{athlete?.name ?? "Atleta"}</strong>
+                <span>{athlete?.position ?? "Elenco"} · Sub-20</span>
                 <span>Clube Exemplo FC</span>
                 <span>Nasc. 17/03/2006</span>
               </span>
@@ -1721,13 +1733,15 @@ function WalletTab({ onBack }: { onBack: () => void }) {
 }
 
 export function PrivacyTab() {
-  const { state, setCycleConsent, logAccess, reset } = useDemo();
-  const consent = state.consents.find((item) => item.athleteId === "camila");
+  const { state, activeAthleteId, setCycleConsent, logAccess, reset } = useDemo();
+  const view = selectForProfile(state, "athlete", activeAthleteId);
+  const athlete = view.athletes[0];
+  const consent = view.consents.find((item) => item.athleteId === activeAthleteId);
   const cycleAllowed = consent?.cycle.medicalPhysio ?? false;
   const cyclePsychologyAllowed = consent?.cycle.psychology ?? false;
   const cycleNutritionAllowed = consent?.cycle.nutrition ?? false;
   const accessEntries = state.accessLog
-    .filter((item) => item.athleteId === "camila")
+    .filter((item) => item.athleteId === activeAthleteId)
     .slice()
     .sort((a, b) => Date.parse(b.accessedAt) - Date.parse(a.accessedAt));
   const statusLabel = {
@@ -1739,13 +1753,13 @@ export function PrivacyTab() {
 
   function exportData() {
     const exportable = {
-      athlete: state.athletes.find((item) => item.id === "camila"),
-      checkIns: state.checkIns.filter((item) => item.athleteId === "camila"),
-      injuries: state.injuries.filter((item) => item.athleteId === "camila"),
-      clinicalRecords: state.clinicalRecords.filter((item) => item.athleteId === "camila"),
-      consents: state.consents.filter((item) => item.athleteId === "camila"),
-      clubShares: state.clubShares.filter((item) => item.athleteId === "camila"),
-      accessLog: state.accessLog.filter((item) => item.athleteId === "camila"),
+      athlete,
+      checkIns: view.checkIns,
+      injuries: view.injuries,
+      clinicalRecords: view.clinicalRecords,
+      consents: view.consents,
+      clubShares: state.clubShares.filter((item) => item.athleteId === activeAthleteId),
+      accessLog: state.accessLog.filter((item) => item.athleteId === activeAthleteId),
     };
     const blob = new Blob([JSON.stringify(exportable, null, 2)], {
       type: "application/json;charset=utf-8",
@@ -1753,7 +1767,7 @@ export function PrivacyTab() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tpm-camila-dados.json";
+    link.download = `tpm-${activeAthleteId}-dados.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -1843,16 +1857,16 @@ export function PrivacyTab() {
                           <Switch
                             checked={item.checked}
                             onCheckedChange={(checked) => {
-                              setCycleConsent(item.key, checked, "camila");
+                              setCycleConsent(item.key, checked, activeAthleteId);
                               logAccess(
                                 {
-                                  viewer: "Camila S. · Atleta",
+                                  viewer: `${athlete?.name ?? "Atleta"} · Atleta`,
                                   dataViewed: `Autorização de ciclo para ${item.label}: ${
                                     checked ? "concedida" : "revogada"
                                   }`,
                                   event: "consent",
                                 },
-                                "camila",
+                                activeAthleteId,
                               );
                             }}
                             aria-label={`Profissionais de ${item.label} veem meu ciclo`}
