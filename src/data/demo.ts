@@ -1,4 +1,6 @@
-export type Profile = "athlete" | "health" | "coach";
+export type Profile = "athlete" | "coach" | "medical-physio" | "psychology" | "nutrition";
+export type CycleSpecialty = "medicalPhysio" | "psychology" | "nutrition";
+export type CycleConsentMatrix = Record<CycleSpecialty, boolean>;
 export type Status = "Estável" | "Atenção" | "Em acompanhamento" | "Avaliação necessária";
 export type Athlete = {
   id: string;
@@ -35,6 +37,11 @@ export type CheckIn = {
   cycleSymptoms?: string[];
   cycleIntensity?: number;
   cycleOther?: string;
+  hydrationMl?: number;
+  emotionalState?: string;
+  mentalFatigue?: number;
+  preGameStress?: number;
+  nutritionQuestion?: string;
 };
 export type Injury = {
   id: string;
@@ -54,6 +61,32 @@ export type ClinicalRecord = {
   details: string;
   treatment: string;
 };
+export type PsychologyRecord = {
+  id: string;
+  athleteId: string;
+  date: string;
+  authorName: string;
+  emotionalIndicators: string[];
+  preGameStress?: number;
+  confidentialNotes: string;
+  followUp?: string;
+};
+export type NutritionPlan = {
+  id: string;
+  athleteId: string;
+  date: string;
+  authorName: string;
+  title: string;
+  plan: string;
+  athleteQuestion?: string;
+};
+export type HydrationLog = {
+  id: string;
+  athleteId: string;
+  date: string;
+  amountMl: number;
+  note?: string;
+};
 export type Alert = {
   id: string;
   athleteId: string;
@@ -72,8 +105,10 @@ export type Providencia = {
   guidance: string;
   published: boolean;
   date: string;
+  authorRole: Profile;
+  authorName: string;
 };
-export type Consent = { athleteId: string; cycle: boolean };
+export type Consent = { athleteId: string; cycle: CycleConsentMatrix };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
 export type ClubShareSections = {
   injuries: boolean;
@@ -101,10 +136,14 @@ export type AccessLog = {
   event: "viewed" | "granted" | "revoked" | "consent";
 };
 export type DemoState = {
+  schemaVersion: 2;
   athletes: Athlete[];
   checkIns: CheckIn[];
   injuries: Injury[];
   clinicalRecords: ClinicalRecord[];
+  psychologyRecords: PsychologyRecord[];
+  nutritionPlans: NutritionPlan[];
+  hydrationLogs: HydrationLog[];
   alerts: Alert[];
   providencias: Providencia[];
   consents: Consent[];
@@ -121,6 +160,11 @@ export type FunctionalProvidencia = {
   action: string;
   date: string;
 };
+export type AthleteIdentity = Pick<Athlete, "id" | "name" | "initials">;
+export type NutritionAthleteIdentity = Pick<
+  Athlete,
+  "id" | "name" | "initials" | "number" | "position"
+>;
 export type CoachProfileView = {
   athletes: Athlete[];
   functional: FunctionalProvidencia[];
@@ -136,6 +180,57 @@ export type HealthProfileView = {
   providencias: Providencia[];
   consents: Consent[];
 };
+export type MedicalPhysioCheckIn = Omit<
+  CheckIn,
+  "emotionalState" | "mentalFatigue" | "preGameStress" | "nutritionQuestion" | "hydrationMl"
+>;
+export type MedicalPhysioProfileView = Omit<HealthProfileView, "checkIns"> & {
+  checkIns: MedicalPhysioCheckIn[];
+};
+export type PsychologyCheckIn = Pick<
+  CheckIn,
+  | "id"
+  | "athleteId"
+  | "day"
+  | "sleep"
+  | "fatigue"
+  | "emotionalState"
+  | "mentalFatigue"
+  | "preGameStress"
+  | "cycle"
+  | "cyclePhase"
+  | "cycleSymptoms"
+  | "cycleIntensity"
+  | "cycleOther"
+>;
+export type PsychologyProfileView = {
+  athletes: AthleteIdentity[];
+  checkIns: PsychologyCheckIn[];
+  psychologyRecords: PsychologyRecord[];
+  consents: Consent[];
+};
+export type NutritionCheckIn = Pick<
+  CheckIn,
+  | "id"
+  | "athleteId"
+  | "day"
+  | "energy"
+  | "recovery"
+  | "cycle"
+  | "cyclePhase"
+  | "cycleSymptoms"
+  | "cycleIntensity"
+  | "cycleOther"
+  | "hydrationMl"
+  | "nutritionQuestion"
+>;
+export type NutritionProfileView = {
+  athletes: NutritionAthleteIdentity[];
+  checkIns: NutritionCheckIn[];
+  nutritionPlans: NutritionPlan[];
+  hydrationLogs: HydrationLog[];
+  consents: Consent[];
+};
 export type AthleteProfileView = {
   athletes: Athlete[];
   functional: FunctionalProvidencia[];
@@ -145,6 +240,9 @@ export type AthleteProfileView = {
   clinicalRecords: ClinicalRecord[];
   providencias: Providencia[];
   consents: Consent[];
+  psychologyRecords: PsychologyRecord[];
+  nutritionPlans: NutritionPlan[];
+  hydrationLogs: HydrationLog[];
 };
 function createAthleteCheckIns(
   athleteId: string,
@@ -180,6 +278,7 @@ function createAthleteCheckIns(
 
 export function createSeed(): DemoState {
   return {
+    schemaVersion: 2,
     athletes: [
       {
         id: "camila",
@@ -281,6 +380,9 @@ export function createSeed(): DemoState {
       },
     ],
     clinicalRecords: [],
+    psychologyRecords: [],
+    nutritionPlans: [],
+    hydrationLogs: [],
     alerts: [
       {
         id: "seed-alert-camila",
@@ -312,13 +414,27 @@ export function createSeed(): DemoState {
         guidance: "Treino adaptado por 7 dias.",
         published: true,
         date: "04 dez · 14:30",
+        authorRole: "medical-physio",
+        authorName: "Dra. Helena Duarte",
       },
     ],
     consents: [
-      { athleteId: "camila", cycle: false },
-      { athleteId: "beatriz", cycle: false },
-      { athleteId: "larissa", cycle: false },
-      { athleteId: "dandara", cycle: false },
+      {
+        athleteId: "camila",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "beatriz",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "larissa",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "dandara",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
     ],
     grants: [
       { athleteId: "camila", profile: "coach", functional: true },
@@ -330,14 +446,243 @@ export function createSeed(): DemoState {
     accessLog: [],
   };
 }
-export function updateCycleConsent(state: DemoState, athleteId: string, cycle: boolean): DemoState {
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isArrayOfObjects(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every(isObject);
+}
+export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoState | null {
+  if (!isObject(payload)) return null;
+  const requiredArrays = [
+    "athletes",
+    "checkIns",
+    "injuries",
+    "alerts",
+    "providencias",
+    "consents",
+    "grants",
+  ];
+  if (!requiredArrays.every((key) => isArrayOfObjects(payload[key]))) return null;
+
+  const legacy = payload as Record<string, unknown>;
+  const consents = (legacy["consents"] as Record<string, unknown>[]).map((consent) => {
+    const rawCycle = consent["cycle"];
+    if (typeof rawCycle === "boolean") {
+      if (fromVersion === 2) return null;
+      return {
+        athleteId: consent["athleteId"],
+        cycle: { medicalPhysio: rawCycle, psychology: false, nutrition: false },
+      };
+    }
+    if (isObject(rawCycle)) {
+      if (
+        fromVersion === 2 &&
+        !["medicalPhysio", "psychology", "nutrition"].every(
+          (key) => typeof rawCycle[key] === "boolean",
+        )
+      )
+        return null;
+      return {
+        athleteId: consent["athleteId"],
+        cycle: {
+          medicalPhysio: rawCycle["medicalPhysio"] === true,
+          psychology: rawCycle["psychology"] === true,
+          nutrition: rawCycle["nutrition"] === true,
+        },
+      };
+    }
+    return null;
+  });
+  if (
+    consents.some(
+      (consent) =>
+        !consent ||
+        typeof consent.athleteId !== "string" ||
+        !consent.cycle ||
+        typeof consent.cycle !== "object",
+    )
+  )
+    return null;
+
+  const grants = (legacy["grants"] as Record<string, unknown>[]).map((grant) => {
+    const profile = grant["profile"];
+    return {
+      ...grant,
+      profile: profile === "health" ? "medical-physio" : profile,
+    } as Record<string, unknown>;
+  });
+  if (
+    grants.some(
+      (grant) =>
+        typeof grant["athleteId"] !== "string" ||
+        !["athlete", "coach", "medical-physio", "psychology", "nutrition"].includes(
+          String(grant["profile"]),
+        ) ||
+        typeof grant["functional"] !== "boolean",
+    )
+  )
+    return null;
+  const athletes = legacy["athletes"] as Record<string, unknown>[];
+  const checkIns = legacy["checkIns"] as Record<string, unknown>[];
+  const injuries = legacy["injuries"] as Record<string, unknown>[];
+  const alerts = legacy["alerts"] as Record<string, unknown>[];
+  const providencias = legacy["providencias"] as Record<string, unknown>[];
+  if (
+    athletes.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["name"] !== "string" ||
+        typeof item["status"] !== "string" ||
+        typeof item["load"] !== "number",
+    ) ||
+    checkIns.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["day"] !== "string" ||
+        typeof item["sleep"] !== "number" ||
+        typeof item["cycle"] !== "string",
+    ) ||
+    injuries.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["description"] !== "string",
+    ) ||
+    alerts.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["region"] !== "string" ||
+        typeof item["isNew"] !== "boolean",
+    ) ||
+    providencias.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["action"] !== "string" ||
+        typeof item["published"] !== "boolean",
+    )
+  )
+    return null;
+
+  const optionalArrays = [
+    "clinicalRecords",
+    "psychologyRecords",
+    "nutritionPlans",
+    "hydrationLogs",
+    "clubShares",
+    "accessLog",
+  ];
+  for (const key of optionalArrays) {
+    if (legacy[key] !== undefined && !isArrayOfObjects(legacy[key])) return null;
+  }
+  if (fromVersion === 2 && !optionalArrays.every((key) => isArrayOfObjects(legacy[key])))
+    return null;
+  const psychologyRecords = (legacy["psychologyRecords"] ?? []) as Record<string, unknown>[];
+  const nutritionPlans = (legacy["nutritionPlans"] ?? []) as Record<string, unknown>[];
+  const hydrationLogs = (legacy["hydrationLogs"] ?? []) as Record<string, unknown>[];
+  const clubShares = (legacy["clubShares"] ?? []) as Record<string, unknown>[];
+  const accessLog = (legacy["accessLog"] ?? []) as Record<string, unknown>[];
+  const clinicalRecords = (legacy["clinicalRecords"] ?? []) as Record<string, unknown>[];
+  if (
+    clinicalRecords.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["title"] !== "string" ||
+        typeof item["details"] !== "string",
+    ) ||
+    psychologyRecords.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["confidentialNotes"] !== "string",
+    ) ||
+    nutritionPlans.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["title"] !== "string" ||
+        typeof item["plan"] !== "string",
+    ) ||
+    hydrationLogs.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["amountMl"] !== "number",
+    ) ||
+    clubShares.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["club"] !== "string" ||
+        !Array.isArray(item["professionals"]),
+    ) ||
+    accessLog.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["viewer"] !== "string" ||
+        typeof item["dataViewed"] !== "string",
+    )
+  )
+    return null;
+  if (fromVersion === 2 && legacy["schemaVersion"] !== 2) return null;
+
+  return {
+    schemaVersion: 2,
+    athletes: legacy["athletes"] as Athlete[],
+    checkIns: legacy["checkIns"] as CheckIn[],
+    injuries: legacy["injuries"] as Injury[],
+    clinicalRecords: clinicalRecords as ClinicalRecord[],
+    psychologyRecords: psychologyRecords as PsychologyRecord[],
+    nutritionPlans: nutritionPlans as NutritionPlan[],
+    hydrationLogs: hydrationLogs as HydrationLog[],
+    alerts: legacy["alerts"] as Alert[],
+    providencias: providencias.map((item) => ({
+      ...item,
+      authorRole: item["authorRole"] ?? "medical-physio",
+      authorName: item["authorName"] ?? "Profissional de saúde",
+    })) as Providencia[],
+    consents: consents as Consent[],
+    grants: grants as ShareGrant[],
+    clubShares: clubShares as ClubShare[],
+    accessLog: accessLog as AccessLog[],
+  };
+}
+export function updateCycleConsent(
+  state: DemoState,
+  athleteId: string,
+  specialty: CycleSpecialty,
+  allowed: boolean,
+): DemoState {
   const consent = state.consents.find((item) => item.athleteId === athleteId);
+  const cycle = consent?.cycle ?? {
+    medicalPhysio: false,
+    psychology: false,
+    nutrition: false,
+  };
   return {
     ...state,
     consents: consent
-      ? state.consents.map((item) => (item.athleteId === athleteId ? { ...item, cycle } : item))
-      : [...state.consents, { athleteId, cycle }],
+      ? state.consents.map((item) =>
+          item.athleteId === athleteId
+            ? { ...item, cycle: { ...cycle, [specialty]: allowed } }
+            : item,
+        )
+      : [...state.consents, { athleteId, cycle: { ...cycle, [specialty]: allowed } }],
   };
+}
+export function savePsychologyRecord(state: DemoState, record: PsychologyRecord): DemoState {
+  return { ...state, psychologyRecords: [...state.psychologyRecords, record] };
+}
+export function saveNutritionPlan(state: DemoState, plan: NutritionPlan): DemoState {
+  return { ...state, nutritionPlans: [...state.nutritionPlans, plan] };
+}
+export function addHydrationLog(state: DemoState, log: HydrationLog): DemoState {
+  return { ...state, hydrationLogs: [...state.hydrationLogs, log] };
 }
 export function addClubShare(state: DemoState, share: ClubShare): DemoState {
   return {
@@ -470,9 +815,19 @@ export function selectForProfile(
 ): CoachProfileView;
 export function selectForProfile(
   state: DemoState,
-  profile: "health",
+  profile: "medical-physio",
   athleteId?: string,
-): HealthProfileView;
+): MedicalPhysioProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "psychology",
+  athleteId?: string,
+): PsychologyProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "nutrition",
+  athleteId?: string,
+): NutritionProfileView;
 export function selectForProfile(
   state: DemoState,
   profile: "athlete",
@@ -482,7 +837,12 @@ export function selectForProfile(
   state: DemoState,
   profile: Profile,
   athleteId = "camila",
-): CoachProfileView | HealthProfileView | AthleteProfileView {
+):
+  | CoachProfileView
+  | MedicalPhysioProfileView
+  | PsychologyProfileView
+  | NutritionProfileView
+  | AthleteProfileView {
   const athletes =
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
   const functional: FunctionalProvidencia[] = state.providencias
@@ -508,8 +868,21 @@ export function selectForProfile(
   }
 
   const sanitizeCycle = (checkIn: CheckIn): CheckIn => {
-    const consented = state.consents.some((s) => s.athleteId === checkIn.athleteId && s.cycle);
-    if (profile === "athlete" || consented) return checkIn;
+    const specialty: CycleSpecialty | null =
+      profile === "medical-physio"
+        ? "medicalPhysio"
+        : profile === "psychology"
+          ? "psychology"
+          : profile === "nutrition"
+            ? "nutrition"
+            : null;
+    const consented =
+      profile === "athlete" ||
+      (specialty !== null &&
+        state.consents.some(
+          (item) => item.athleteId === checkIn.athleteId && item.cycle[specialty],
+        ));
+    if (consented) return checkIn;
 
     return {
       id: checkIn.id,
@@ -530,26 +903,123 @@ export function selectForProfile(
       ...(checkIn.recoveryObservation ? { recoveryObservation: checkIn.recoveryObservation } : {}),
       ...(checkIn.sleepSource ? { sleepSource: checkIn.sleepSource } : {}),
       ...(checkIn.sleepSyncedAt ? { sleepSyncedAt: checkIn.sleepSyncedAt } : {}),
+      ...(checkIn.hydrationMl !== undefined ? { hydrationMl: checkIn.hydrationMl } : {}),
+      ...(checkIn.emotionalState ? { emotionalState: checkIn.emotionalState } : {}),
+      ...(checkIn.mentalFatigue !== undefined ? { mentalFatigue: checkIn.mentalFatigue } : {}),
+      ...(checkIn.preGameStress !== undefined ? { preGameStress: checkIn.preGameStress } : {}),
+      ...(checkIn.nutritionQuestion ? { nutritionQuestion: checkIn.nutritionQuestion } : {}),
     };
   };
 
-  const checkIns = state.checkIns
-    .filter((c) => profile === "health" || c.athleteId === athleteId)
+  const athleteChecks = state.checkIns
+    .filter((c) => (profile === "athlete" ? c.athleteId === athleteId : true))
     .map(sanitizeCycle);
-
-  return {
+  const consentForProfile = state.consents
+    .filter((item) => profile === "athlete" || item.athleteId === athleteId)
+    .map((item) => {
+      if (profile === "athlete") return item;
+      const currentSpecialty =
+        profile === "medical-physio"
+          ? "medicalPhysio"
+          : profile === "psychology"
+            ? "psychology"
+            : "nutrition";
+      return {
+        athleteId: item.athleteId,
+        cycle: {
+          medicalPhysio: currentSpecialty === "medicalPhysio" && item.cycle.medicalPhysio,
+          psychology: currentSpecialty === "psychology" && item.cycle.psychology,
+          nutrition: currentSpecialty === "nutrition" && item.cycle.nutrition,
+        },
+      };
+    });
+  const common = {
     athletes,
     functional,
-    alerts: state.alerts.filter((a) => profile === "health" || a.athleteId === athleteId),
-    checkIns,
-    injuries: state.injuries.filter((i) => profile === "health" || i.athleteId === athleteId),
-    clinicalRecords: state.clinicalRecords.filter(
-      (record) => profile === "health" || record.athleteId === athleteId,
-    ),
-    providencias: state.providencias.filter(
-      (p) => profile === "health" || p.athleteId === athleteId,
-    ),
-    consents: state.consents.filter((c) => profile === "health" || c.athleteId === athleteId),
+  };
+  if (profile === "medical-physio") {
+    return {
+      ...common,
+      alerts: state.alerts,
+      checkIns: athleteChecks.map(
+        ({
+          emotionalState: _emotionalState,
+          mentalFatigue: _mentalFatigue,
+          preGameStress: _preGameStress,
+          nutritionQuestion: _nutritionQuestion,
+          hydrationMl: _hydrationMl,
+          ...checkIn
+        }) => checkIn,
+      ),
+      injuries: state.injuries,
+      clinicalRecords: state.clinicalRecords,
+      providencias: state.providencias,
+      consents: consentForProfile,
+    };
+  }
+  if (profile === "psychology") {
+    const checkIns = athleteChecks.map((checkIn) => ({
+      id: checkIn.id,
+      athleteId: checkIn.athleteId,
+      day: checkIn.day,
+      sleep: checkIn.sleep,
+      fatigue: checkIn.fatigue,
+      ...(checkIn.emotionalState ? { emotionalState: checkIn.emotionalState } : {}),
+      ...(checkIn.mentalFatigue !== undefined ? { mentalFatigue: checkIn.mentalFatigue } : {}),
+      ...(checkIn.preGameStress !== undefined ? { preGameStress: checkIn.preGameStress } : {}),
+      cycle: checkIn.cycle,
+      ...(checkIn.cyclePhase ? { cyclePhase: checkIn.cyclePhase } : {}),
+      ...(checkIn.cycleSymptoms ? { cycleSymptoms: checkIn.cycleSymptoms } : {}),
+      ...(checkIn.cycleIntensity !== undefined ? { cycleIntensity: checkIn.cycleIntensity } : {}),
+      ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
+    }));
+    return {
+      athletes: athletes.map(({ id, name, initials }) => ({ id, name, initials })),
+      checkIns,
+      psychologyRecords: state.psychologyRecords,
+      consents: consentForProfile,
+    };
+  }
+  if (profile === "nutrition") {
+    const checkIns = athleteChecks.map((checkIn) => ({
+      id: checkIn.id,
+      athleteId: checkIn.athleteId,
+      day: checkIn.day,
+      energy: checkIn.energy,
+      recovery: checkIn.recovery,
+      cycle: checkIn.cycle,
+      ...(checkIn.cyclePhase ? { cyclePhase: checkIn.cyclePhase } : {}),
+      ...(checkIn.cycleSymptoms ? { cycleSymptoms: checkIn.cycleSymptoms } : {}),
+      ...(checkIn.cycleIntensity !== undefined ? { cycleIntensity: checkIn.cycleIntensity } : {}),
+      ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
+      ...(checkIn.hydrationMl !== undefined ? { hydrationMl: checkIn.hydrationMl } : {}),
+      ...(checkIn.nutritionQuestion ? { nutritionQuestion: checkIn.nutritionQuestion } : {}),
+    }));
+    return {
+      athletes: athletes.map(({ id, name, initials, number, position }) => ({
+        id,
+        name,
+        initials,
+        number,
+        position,
+      })),
+      checkIns,
+      nutritionPlans: state.nutritionPlans,
+      hydrationLogs: state.hydrationLogs,
+      consents: consentForProfile,
+    };
+  }
+  return {
+    ...common,
+    alerts: state.alerts.filter((a) => a.athleteId === athleteId),
+    checkIns: athleteChecks.filter((checkIn) => checkIn.athleteId === athleteId),
+    injuries: state.injuries.filter((i) => i.athleteId === athleteId),
+    clinicalRecords: state.clinicalRecords.filter((record) => record.athleteId === athleteId),
+    providencias: state.providencias.filter((p) => p.athleteId === athleteId),
+    consents: consentForProfile,
+    psychologyRecords: state.psychologyRecords.filter((record) => record.athleteId === athleteId),
+    nutritionPlans: state.nutritionPlans.filter((plan) => plan.athleteId === athleteId),
+    hydrationLogs: state.hydrationLogs.filter((log) => log.athleteId === athleteId),
   };
 }
 export function sleepLabel(hours: number) {

@@ -218,12 +218,14 @@ export function CoachWorkspace() {
                             aria-label={`Ver ${a.name}`}
                             onClick={() => {
                               setSelected(a);
-                              logAccess({
-                                athleteId: a.id,
-                                viewer: "Marcos Lima · Comissão técnica",
-                                dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
-                                event: "viewed",
-                              });
+                              logAccess(
+                                {
+                                  viewer: "Marcos Lima · Comissão técnica",
+                                  dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
+                                  event: "viewed",
+                                },
+                                a.id,
+                              );
                             }}
                           >
                             <ArrowRight />
