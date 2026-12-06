@@ -47,6 +47,112 @@ import { useDemo } from "./store";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
 import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
 type Tab = "home" | "checkin" | "history" | "identity" | "privacy" | "wallet";
+type CheckInStep = 0 | 1 | 2;
+
+const CHECKIN_STEPS: readonly { kicker: string; title: string }[] = [
+  { kicker: "Energia e sono", title: "Como você acordou?" },
+  { kicker: "Avaliação física", title: "Sinais do corpo" },
+  { kicker: "Registro privado", title: "Ciclo menstrual (opcional)" },
+];
+
+type SleepValidation = {
+  valid: boolean;
+  error: string;
+  hoursInvalid: boolean;
+  minutesInvalid: boolean;
+};
+
+function validateSleep(hoursValue: string, minutesValue: string): SleepValidation {
+  const hTrim = hoursValue.trim();
+  const mTrim = minutesValue.trim();
+  const hParsed = /^\d+$/.test(hTrim) ? Number(hTrim) : Number.NaN;
+  const mParsed = /^\d+$/.test(mTrim) ? Number(mTrim) : Number.NaN;
+  const hoursOutOfRange = !Number.isInteger(hParsed) || hParsed < 0 || hParsed > 24;
+  const minutesOutOfRange = !Number.isInteger(mParsed) || mParsed < 0 || mParsed > 59;
+
+  if (hoursOutOfRange && minutesOutOfRange) {
+    return {
+      valid: false,
+      error: "Informe horas (0 a 24) e minutos (0 a 59) válidos.",
+      hoursInvalid: true,
+      minutesInvalid: true,
+    };
+  }
+  if (hoursOutOfRange) {
+    return {
+      valid: false,
+      error: "Informe um número inteiro de horas entre 0 e 24.",
+      hoursInvalid: true,
+      minutesInvalid: false,
+    };
+  }
+  if (minutesOutOfRange) {
+    return {
+      valid: false,
+      error: "Informe um número inteiro de minutos entre 0 e 59.",
+      hoursInvalid: false,
+      minutesInvalid: true,
+    };
+  }
+  if (hParsed === 24 && mParsed !== 0) {
+    return {
+      valid: false,
+      error: "Para 24 horas de sono, informe 0 minutos.",
+      hoursInvalid: false,
+      minutesInvalid: true,
+    };
+  }
+  return { valid: true, error: "", hoursInvalid: false, minutesInvalid: false };
+}
+
+function ObservationDisclosure({
+  id,
+  topic,
+  label,
+  placeholder,
+  value,
+  open,
+  onToggle,
+  onChange,
+}: {
+  id: string;
+  topic: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  open: boolean;
+  onToggle: () => void;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        className="checkin-observation-toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+      >
+        {open ? "Ocultar observação" : "+ Adicionar observação"}
+        <span className="sr-only"> sobre {topic}</span>
+      </button>
+      {open && (
+        <label className="checkin-observation" htmlFor={id}>
+          <span>{label}</span>
+          <textarea
+            id={id}
+            className="input"
+            rows={2}
+            maxLength={280}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={placeholder}
+          />
+        </label>
+      )}
+    </>
+  );
+}
 function Rating({
   label,
   value,
@@ -90,6 +196,7 @@ export function AthleteApp() {
   const view = selectForProfile(state, "athlete");
   const [tab, setTab] = useState<Tab>("home");
   const [sent, setSent] = useState(false);
+  const [step, setStep] = useState<CheckInStep>(0);
   const [energy, setEnergy] = useState(3);
   const [fatigue, setFatigue] = useState(4);
   const [recovery, setRecovery] = useState(2);
@@ -97,12 +204,17 @@ export function AthleteApp() {
   const [minutes, setMinutes] = useState("40");
   const [sleepSource, setSleepSource] = useState("Health Connect");
   const [sleepSynced, setSleepSynced] = useState(false);
+  const [sleepManualOpen, setSleepManualOpen] = useState(false);
+  const [sleepError, setSleepError] = useState("");
   const [regions, setRegions] = useState<string[]>([]);
   const [pains, setPains] = useState<Record<string, number>>({});
   const [otherRegion, setOtherRegion] = useState("");
   const [energyObservation, setEnergyObservation] = useState("");
   const [fatigueObservation, setFatigueObservation] = useState("");
   const [recoveryObservation, setRecoveryObservation] = useState("");
+  const [showEnergyObs, setShowEnergyObs] = useState(false);
+  const [showFatigueObs, setShowFatigueObs] = useState(false);
+  const [showRecoveryObs, setShowRecoveryObs] = useState(false);
   const [cyclePhase, setCyclePhase] = useState("");
   const [cycleSymptoms, setCycleSymptoms] = useState<string[]>([]);
   const [cycleIntensity, setCycleIntensity] = useState(1);
@@ -116,6 +228,8 @@ export function AthleteApp() {
   if (!athlete) return null;
   const sleepAverage =
     checks.slice(-14).reduce((s, c) => s + c.sleep, 0) / Math.max(checks.slice(-14).length, 1);
+  const sleepValidation = validateSleep(hours, minutes);
+  const currentStepMeta = CHECKIN_STEPS[step];
   const nav = [
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
@@ -123,9 +237,115 @@ export function AthleteApp() {
     { key: "identity" as const, label: "Identidade", icon: UserRound },
     { key: "privacy" as const, label: "Privacidade", icon: ShieldCheck },
   ];
+  function resetCheckInForm() {
+    setStep(0);
+    setEnergy(3);
+    setFatigue(4);
+    setRecovery(2);
+    setHours("5");
+    setMinutes("40");
+    setSleepSource("Health Connect");
+    setSleepSynced(false);
+    setSleepManualOpen(false);
+    setSleepError("");
+    setRegions([]);
+    setPains({});
+    setOtherRegion("");
+    setEnergyObservation("");
+    setFatigueObservation("");
+    setRecoveryObservation("");
+    setShowEnergyObs(false);
+    setShowFatigueObs(false);
+    setShowRecoveryObs(false);
+    setCyclePhase("");
+    setCycleSymptoms([]);
+    setCycleIntensity(1);
+    setCycleOther("");
+  }
   function openCheckIn() {
+    if (sent) resetCheckInForm();
     setSent(false);
     setTab("checkin");
+  }
+  function goToStep(nextStep: CheckInStep) {
+    if (nextStep === 0) {
+      if (energyObservation.trim()) setShowEnergyObs(true);
+      if (fatigueObservation.trim()) setShowFatigueObs(true);
+      if (recoveryObservation.trim()) setShowRecoveryObs(true);
+    }
+    setStep(nextStep);
+  }
+  function handleHoursChange(nextHours: string) {
+    setHours(nextHours);
+    if (sleepError) {
+      setSleepError(validateSleep(nextHours, minutes).error);
+    }
+  }
+  function handleMinutesChange(nextMinutes: string) {
+    setMinutes(nextMinutes);
+    if (sleepError) {
+      setSleepError(validateSleep(hours, nextMinutes).error);
+    }
+  }
+  function handleNextFromStep1() {
+    if (!sleepValidation.valid) {
+      setSleepManualOpen(true);
+      setSleepError(sleepValidation.error);
+      return;
+    }
+    setSleepError("");
+    goToStep(1);
+  }
+  function submitCurrentCheckIn(includeCycle: boolean) {
+    const savedRegions = regions.map((item) =>
+      item === "outra" && otherRegion.trim() ? `outra: ${otherRegion.trim()}` : item,
+    );
+    const savedPains = Object.fromEntries(
+      regions.map((item, index) => [savedRegions[index], pains[item] ?? 0]),
+    );
+    const trimmedCycleOther = cycleOther.trim();
+    const cycleDetails = includeCycle
+      ? [
+          cyclePhase ? `Fase: ${cyclePhase}` : "",
+          cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
+          cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
+          trimmedCycleOther ? `Outro: ${trimmedCycleOther}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+    checkIn({
+      energy,
+      fatigue,
+      recovery,
+      sleep: Number(hours) + Number(minutes) / 60,
+      region: savedRegions[0] ?? "",
+      pain: savedPains[savedRegions[0] ?? ""] ?? 0,
+      regions: savedRegions,
+      pains: savedPains,
+      otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
+      energyObservation: energyObservation.trim(),
+      fatigueObservation: fatigueObservation.trim(),
+      recoveryObservation: recoveryObservation.trim(),
+      sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
+      ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
+      cycle: cycleDetails,
+      ...(includeCycle
+        ? {
+            ...(cyclePhase ? { cyclePhase } : {}),
+            ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
+            ...(cycleSymptoms.length ? { cycleIntensity } : {}),
+            ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
+          }
+        : {
+            cyclePhase: "",
+            cycleSymptoms: [],
+            cycleIntensity: undefined,
+            cycleOther: "",
+          }),
+    });
+    resetCheckInForm();
+    setSent(true);
   }
   function toggleRegion(region: string) {
     setRegions((selected) => {
@@ -276,347 +496,422 @@ export function AthleteApp() {
                 </div>
               ) : (
                 <div className="fade-in">
-                  <Button
-                    variant="quiet"
-                    size="sm"
-                    className="mb-4 -ml-3"
-                    onClick={() => setTab("home")}
-                  >
-                    <ArrowLeft />
-                    Voltar
-                  </Button>
+                  {step === 0 && (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="sm"
+                      className="mb-3 -ml-3"
+                      onClick={() => setTab("home")}
+                    >
+                      <ArrowLeft />
+                      Voltar
+                    </Button>
+                  )}
                   <h1>Seu check-in de hoje</h1>
                   <p className="intro-text">Um momento para ouvir o seu corpo.</p>
+                  <div className="checkin-stepper">
+                    <div className="checkin-stepper-top">
+                      <span className="checkin-step-kicker">{currentStepMeta.kicker}</span>
+                      <span className="checkin-step-count">{step + 1}/3</span>
+                    </div>
+                    <h2 className="checkin-step-title">{currentStepMeta.title}</h2>
+                    <div
+                      className="checkin-progress"
+                      role="progressbar"
+                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta.title}`}
+                      aria-valuemin={1}
+                      aria-valuemax={3}
+                      aria-valuenow={step + 1}
+                    >
+                      {CHECKIN_STEPS.map((item, index) => (
+                        <span
+                          key={item.title}
+                          className={`checkin-progress-segment ${index <= step ? "active" : ""}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
                   <form
                     className="phone-form"
+                    noValidate
                     onSubmit={(e) => {
                       e.preventDefault();
-                      const savedRegions = regions.map((item) =>
-                        item === "outra" && otherRegion.trim()
-                          ? `outra: ${otherRegion.trim()}`
-                          : item,
-                      );
-                      const savedPains = Object.fromEntries(
-                        regions.map((item, index) => [savedRegions[index], pains[item] ?? 0]),
-                      );
-                      const cycleDetails = [
-                        cyclePhase ? `Fase: ${cyclePhase}` : "",
-                        cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
-                        cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
-                        cycleOther.trim() ? `Outro: ${cycleOther.trim()}` : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ");
-                      checkIn({
-                        energy,
-                        fatigue,
-                        recovery,
-                        sleep: Number(hours) + Number(minutes) / 60,
-                        region: savedRegions[0] ?? "",
-                        pain: savedPains[savedRegions[0] ?? ""] ?? 0,
-                        regions: savedRegions,
-                        pains: savedPains,
-                        otherRegion: otherRegion.trim(),
-                        energyObservation: energyObservation.trim(),
-                        fatigueObservation: fatigueObservation.trim(),
-                        recoveryObservation: recoveryObservation.trim(),
-                        sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
-                        ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
-                        cycle: cycleDetails,
-                        ...(cyclePhase ? { cyclePhase } : {}),
-                        ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
-                        ...(cycleSymptoms.length ? { cycleIntensity } : {}),
-                        ...(cycleOther.trim() ? { cycleOther: cycleOther.trim() } : {}),
-                      });
-                      setSent(true);
+                      if (step !== 2) return;
+                      submitCurrentCheckIn(true);
                     }}
                   >
-                    <Rating
-                      label="Como está sua disposição?"
-                      value={energy}
-                      onChange={setEnergy}
-                      low="Muito baixa"
-                      high="Muito boa"
-                    />
-                    <label className="checkin-observation">
-                      <span>Observação sobre disposição · opcional</span>
-                      <textarea
-                        className="input"
-                        rows={2}
-                        maxLength={280}
-                        value={energyObservation}
-                        onChange={(event) => setEnergyObservation(event.target.value)}
-                        placeholder="Quer contar algo sobre sua disposição?"
-                      />
-                    </label>
-                    <Rating
-                      label="Quanto cansaço você sente?"
-                      value={fatigue}
-                      onChange={setFatigue}
-                      low="Pouco cansaço"
-                      high="Muito cansaço"
-                    />
-                    <label className="checkin-observation">
-                      <span>Observação sobre cansaço · opcional</span>
-                      <textarea
-                        className="input"
-                        rows={2}
-                        maxLength={280}
-                        value={fatigueObservation}
-                        onChange={(event) => setFatigueObservation(event.target.value)}
-                        placeholder="Como o cansaço aparece para você?"
-                      />
-                    </label>
-                    <Rating
-                      label="Como está sua recuperação?"
-                      value={recovery}
-                      onChange={setRecovery}
-                      low="Pouco recuperada"
-                      high="Bem recuperada"
-                    />
-                    <label className="checkin-observation">
-                      <span>Observação sobre recuperação · opcional</span>
-                      <textarea
-                        className="input"
-                        rows={2}
-                        maxLength={280}
-                        value={recoveryObservation}
-                        onChange={(event) => setRecoveryObservation(event.target.value)}
-                        placeholder="Quer registrar algo sobre sua recuperação?"
-                      />
-                    </label>
-                    <div>
-                      <span className="field-label">Sono registrado pelo relógio</span>
-                      <p className="small-muted mt-1">
-                        Demonstração de sincronização com sistemas de saúde de relógios
-                        inteligentes.
-                      </p>
-                      <div
-                        className="sleep-sources"
-                        role="group"
-                        aria-label="Sistema de saúde do relógio"
-                      >
-                        {[
-                          { name: "Health Connect", icon: Smartphone },
-                          { name: "Apple Saúde", icon: HeartPulse },
-                        ].map((source) => (
-                          <Button
-                            key={source.name}
-                            type="button"
-                            variant="outline"
-                            className={`sleep-source ${sleepSource === source.name ? "selected" : ""}`}
-                            aria-pressed={sleepSource === source.name}
-                            onClick={() => {
-                              setSleepSource(source.name);
-                              setSleepSynced(false);
-                            }}
+                    {step === 0 && (
+                      <>
+                        <div className="checkin-rating-group">
+                          <Rating
+                            label="Como está sua disposição?"
+                            value={energy}
+                            onChange={setEnergy}
+                            low="Muito baixa"
+                            high="Muito boa"
+                          />
+                          <ObservationDisclosure
+                            id="energy-observation"
+                            topic="disposição"
+                            label="Observação sobre disposição · opcional"
+                            placeholder="Quer contar algo sobre sua disposição?"
+                            value={energyObservation}
+                            open={showEnergyObs}
+                            onToggle={() => setShowEnergyObs((open) => !open)}
+                            onChange={setEnergyObservation}
+                          />
+                        </div>
+                        <div className="checkin-rating-group">
+                          <Rating
+                            label="Quanto cansaço você sente?"
+                            value={fatigue}
+                            onChange={setFatigue}
+                            low="Pouco cansaço"
+                            high="Muito cansaço"
+                          />
+                          <ObservationDisclosure
+                            id="fatigue-observation"
+                            topic="cansaço"
+                            label="Observação sobre cansaço · opcional"
+                            placeholder="Como o cansaço aparece para você?"
+                            value={fatigueObservation}
+                            open={showFatigueObs}
+                            onToggle={() => setShowFatigueObs((open) => !open)}
+                            onChange={setFatigueObservation}
+                          />
+                        </div>
+                        <div className="checkin-rating-group">
+                          <Rating
+                            label="Como está sua recuperação?"
+                            value={recovery}
+                            onChange={setRecovery}
+                            low="Pouco recuperada"
+                            high="Bem recuperada"
+                          />
+                          <ObservationDisclosure
+                            id="recovery-observation"
+                            topic="recuperação"
+                            label="Observação sobre recuperação · opcional"
+                            placeholder="Quer registrar algo sobre sua recuperação?"
+                            value={recoveryObservation}
+                            open={showRecoveryObs}
+                            onToggle={() => setShowRecoveryObs((open) => !open)}
+                            onChange={setRecoveryObservation}
+                          />
+                        </div>
+                        <div>
+                          <span className="field-label">Sono registrado pelo relógio</span>
+                          <p className="small-muted mt-1">
+                            Demonstração de sincronização com sistemas de saúde de relógios
+                            inteligentes.
+                          </p>
+                          <div
+                            className="sleep-sources"
+                            role="group"
+                            aria-label="Sistema de saúde do relógio"
                           >
-                            <source.icon />
-                            {source.name}
-                          </Button>
-                        ))}
-                      </div>
-                      <div className="sleep-reading">
-                        <div className="sleep-reading-value">
-                          <Watch />
-                          <strong>
-                            {hours}h{minutes.padStart(2, "0")}
-                          </strong>
+                            {[
+                              { name: "Health Connect", icon: Smartphone },
+                              { name: "Apple Saúde", icon: HeartPulse },
+                            ].map((source) => (
+                              <Button
+                                key={source.name}
+                                type="button"
+                                variant="outline"
+                                className={`sleep-source ${sleepSource === source.name ? "selected" : ""}`}
+                                aria-pressed={sleepSource === source.name}
+                                onClick={() => {
+                                  setSleepSource(source.name);
+                                  setSleepSynced(false);
+                                }}
+                              >
+                                <source.icon />
+                                {source.name}
+                              </Button>
+                            ))}
+                          </div>
+                          <div className="sleep-reading">
+                            <div className="sleep-reading-value">
+                              <Watch />
+                              <strong>
+                                {hours.trim() || "0"}h{(minutes.trim() || "0").padStart(2, "0")}
+                              </strong>
+                            </div>
+                            <Button
+                              type="button"
+                              variant={sleepSynced ? "outline" : "default"}
+                              onClick={() => {
+                                setHours("5");
+                                setMinutes("40");
+                                setSleepSynced(true);
+                                setSleepManualOpen(false);
+                                setSleepError("");
+                              }}
+                            >
+                              {sleepSynced ? <CircleCheck /> : <Clock3 />}
+                              {sleepSynced ? "Sincronizado agora" : "Sincronizar sono"}
+                            </Button>
+                          </div>
+                          <p className="sleep-demo-note">
+                            <Info />
+                            Leitura fictícia para demonstração; não há conexão real com o
+                            dispositivo.
+                          </p>
+                          {!sleepSynced && (
+                            <details className="sleep-manual" open={sleepManualOpen}>
+                              <summary
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  setSleepManualOpen((open) => !open);
+                                }}
+                              >
+                                Sem relógio? Informar duração manualmente
+                              </summary>
+                              <div className="mt-3 grid grid-cols-2 gap-3">
+                                <label className="field" htmlFor="sleep-hours">
+                                  <span className="small-muted">Horas</span>
+                                  <input
+                                    id="sleep-hours"
+                                    className="input"
+                                    type="number"
+                                    min="0"
+                                    max="24"
+                                    step="1"
+                                    required
+                                    value={hours}
+                                    aria-invalid={
+                                      sleepError && sleepValidation.hoursInvalid ? true : undefined
+                                    }
+                                    aria-describedby={sleepError ? "sleep-error" : undefined}
+                                    onChange={(event) => handleHoursChange(event.target.value)}
+                                  />
+                                </label>
+                                <label className="field" htmlFor="sleep-minutes">
+                                  <span className="small-muted">Minutos</span>
+                                  <input
+                                    id="sleep-minutes"
+                                    className="input"
+                                    type="number"
+                                    min="0"
+                                    max="59"
+                                    step="1"
+                                    required
+                                    value={minutes}
+                                    aria-invalid={
+                                      sleepError && sleepValidation.minutesInvalid
+                                        ? true
+                                        : undefined
+                                    }
+                                    aria-describedby={sleepError ? "sleep-error" : undefined}
+                                    onChange={(event) => handleMinutesChange(event.target.value)}
+                                  />
+                                </label>
+                              </div>
+                              {sleepError && (
+                                <p id="sleep-error" className="field-error" role="alert">
+                                  <CircleAlert size={14} />
+                                  <span>{sleepError}</span>
+                                </p>
+                              )}
+                            </details>
+                          )}
                         </div>
                         <Button
                           type="button"
-                          variant={sleepSynced ? "outline" : "default"}
-                          onClick={() => {
-                            setHours("5");
-                            setMinutes("40");
-                            setSleepSynced(true);
-                          }}
+                          size="lg"
+                          className="w-full"
+                          onClick={handleNextFromStep1}
                         >
-                          {sleepSynced ? <CircleCheck /> : <Clock3 />}
-                          {sleepSynced ? "Sincronizado agora" : "Sincronizar sono"}
+                          Continuar
+                          <ArrowRight />
                         </Button>
-                      </div>
-                      <p className="sleep-demo-note">
-                        <Info />
-                        Leitura fictícia para demonstração; não há conexão real com o dispositivo.
-                      </p>
-                      {!sleepSynced && (
-                        <details className="sleep-manual">
-                          <summary>Sem relógio? Informar duração manualmente</summary>
-                          <div className="mt-3 grid grid-cols-2 gap-3">
-                            <label className="field">
-                              <span className="small-muted">Horas</span>
-                              <input
-                                className="input"
-                                type="number"
-                                min="0"
-                                max="24"
-                                step="1"
-                                required
-                                value={hours}
-                                onChange={(event) => setHours(event.target.value)}
-                              />
-                            </label>
-                            <label className="field">
-                              <span className="small-muted">Minutos</span>
-                              <input
-                                className="input"
-                                type="number"
-                                min="0"
-                                max="59"
-                                step="1"
-                                required
-                                value={minutes}
-                                onChange={(event) => setMinutes(event.target.value)}
-                              />
-                            </label>
+                      </>
+                    )}
+                    {step === 1 && (
+                      <>
+                        <div>
+                          <span className="field-label">
+                            Dor ou desconforto? Selecione todas as regiões
+                          </span>
+                          <div className="regions" role="group" aria-label="Região do desconforto">
+                            {[
+                              "sem",
+                              "coxa direita",
+                              "coxa esquerda",
+                              "joelho",
+                              "tornozelo",
+                              "quadril",
+                              "outra",
+                            ].map((r) => {
+                              const label = r === "sem" ? "Sem desconforto" : r;
+                              const selected =
+                                r === "sem" ? regions.length === 0 : regions.includes(r);
+                              return (
+                                <Button
+                                  key={r}
+                                  type="button"
+                                  variant="outline"
+                                  className={`region-chip ${selected ? "selected" : ""}`}
+                                  aria-pressed={selected}
+                                  onClick={() => toggleRegion(r)}
+                                >
+                                  {label}
+                                </Button>
+                              );
+                            })}
                           </div>
-                        </details>
-                      )}
-                    </div>
-                    <div>
-                      <span className="field-label">
-                        Dor ou desconforto? Selecione todas as regiões
-                      </span>
-                      <div className="regions" role="group" aria-label="Região do desconforto">
-                        {[
-                          "sem",
-                          "coxa direita",
-                          "coxa esquerda",
-                          "joelho",
-                          "tornozelo",
-                          "quadril",
-                          "outra",
-                        ].map((r) => {
-                          const label = r === "sem" ? "Sem desconforto" : r;
-                          const selected = r === "sem" ? regions.length === 0 : regions.includes(r);
-                          return (
+                          {regions.map((selectedRegion) => (
+                            <div className="region-intensity" key={selectedRegion}>
+                              <label htmlFor={`pain-${selectedRegion}`} className="range-label">
+                                <span>
+                                  Intensidade ·{" "}
+                                  {selectedRegion === "outra"
+                                    ? otherRegion || "outra região"
+                                    : selectedRegion}
+                                </span>
+                                <strong>{pains[selectedRegion] ?? 4}/10</strong>
+                              </label>
+                              <input
+                                id={`pain-${selectedRegion}`}
+                                className="range"
+                                type="range"
+                                min="0"
+                                max="10"
+                                step="1"
+                                value={pains[selectedRegion] ?? 4}
+                                onChange={(event) =>
+                                  setPains((current) => ({
+                                    ...current,
+                                    [selectedRegion]: Number(event.target.value),
+                                  }))
+                                }
+                              />
+                            </div>
+                          ))}
+                          {regions.includes("outra") && (
+                            <label className="field mt-3">
+                              <span className="field-label">Especifique a região</span>
+                              <input
+                                className="input"
+                                maxLength={80}
+                                value={otherRegion}
+                                onChange={(event) => setOtherRegion(event.target.value)}
+                                placeholder="Ex.: panturrilha esquerda"
+                              />
+                            </label>
+                          )}
+                        </div>
+                        <div className="checkin-step-actions">
+                          <Button type="button" variant="outline" onClick={() => goToStep(0)}>
+                            <ArrowLeft />
+                            Voltar
+                          </Button>
+                          <Button type="button" size="lg" onClick={() => goToStep(2)}>
+                            Continuar
+                            <ArrowRight />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                    {step === 2 && (
+                      <>
+                        <div className="private-field">
+                          <span className="field-label">
+                            <LockKeyhole size={16} />
+                            Ciclo menstrual <span className="small-muted">· opcional</span>
+                          </span>
+                          <p>Só você vê. Você escolhe com quem compartilhar.</p>
+                          <div className="field">
+                            <label htmlFor="cycle-phase" className="field-label">
+                              Fase do ciclo
+                            </label>
+                            <select
+                              id="cycle-phase"
+                              className="input"
+                              value={cyclePhase}
+                              onChange={(event) => setCyclePhase(event.target.value)}
+                            >
+                              <option value="">Prefiro não informar</option>
+                              <option value="Menstrual">Menstrual</option>
+                              <option value="Folicular">Folicular</option>
+                              <option value="Ovulatória">Ovulatória</option>
+                              <option value="Lútea">Lútea</option>
+                              <option value="Não sei / prefiro não informar">
+                                Não sei / prefiro não informar
+                              </option>
+                            </select>
+                          </div>
+                          <fieldset className="cycle-symptoms">
+                            <legend>Sintomas · selecione os que se aplicam</legend>
+                            {[
+                              "Cólicas",
+                              "Dor de cabeça",
+                              "Cansaço",
+                              "Inchaço",
+                              "Alteração de humor",
+                              "Sensibilidade mamária",
+                              "Outro",
+                            ].map((symptom) => (
+                              <label className="cycle-symptom-option" key={symptom}>
+                                <input
+                                  type="checkbox"
+                                  checked={cycleSymptoms.includes(symptom)}
+                                  onChange={() => toggleCycleSymptom(symptom)}
+                                />
+                                {symptom}
+                              </label>
+                            ))}
+                          </fieldset>
+                          {cycleSymptoms.length > 0 && (
+                            <label className="field">
+                              <span className="field-label">
+                                Intensidade dos sintomas · {cycleIntensity}/5
+                              </span>
+                              <input
+                                className="range"
+                                type="range"
+                                min="1"
+                                max="5"
+                                value={cycleIntensity}
+                                onChange={(event) => setCycleIntensity(Number(event.target.value))}
+                              />
+                            </label>
+                          )}
+                          {cycleSymptoms.includes("Outro") && (
+                            <label className="field">
+                              <span className="field-label">Especifique o sintoma</span>
+                              <input
+                                className="input"
+                                maxLength={120}
+                                value={cycleOther}
+                                onChange={(event) => setCycleOther(event.target.value)}
+                                placeholder="Se quiser, descreva o sintoma"
+                              />
+                            </label>
+                          )}
+                        </div>
+                        <div className="checkin-final-actions">
+                          <Button type="submit" size="lg" className="w-full">
+                            <Check />
+                            Enviar check-in
+                          </Button>
+                          <div className="checkin-final-secondary">
+                            <Button type="button" variant="outline" onClick={() => goToStep(1)}>
+                              <ArrowLeft />
+                              Voltar
+                            </Button>
                             <Button
-                              key={r}
                               type="button"
                               variant="outline"
-                              className={`region-chip ${selected ? "selected" : ""}`}
-                              aria-pressed={selected}
-                              onClick={() => toggleRegion(r)}
+                              onClick={() => submitCurrentCheckIn(false)}
                             >
-                              {label}
+                              Pular e enviar check-in
                             </Button>
-                          );
-                        })}
-                      </div>
-                      {regions.map((selectedRegion) => (
-                        <div className="region-intensity" key={selectedRegion}>
-                          <label htmlFor={`pain-${selectedRegion}`} className="range-label">
-                            <span>
-                              Intensidade ·{" "}
-                              {selectedRegion === "outra"
-                                ? otherRegion || "outra região"
-                                : selectedRegion}
-                            </span>
-                            <strong>{pains[selectedRegion] ?? 4}/10</strong>
-                          </label>
-                          <input
-                            id={`pain-${selectedRegion}`}
-                            className="range"
-                            type="range"
-                            min="0"
-                            max="10"
-                            step="1"
-                            value={pains[selectedRegion] ?? 4}
-                            onChange={(event) =>
-                              setPains((current) => ({
-                                ...current,
-                                [selectedRegion]: Number(event.target.value),
-                              }))
-                            }
-                          />
+                          </div>
                         </div>
-                      ))}
-                      {regions.includes("outra") && (
-                        <label className="field mt-3">
-                          <span className="field-label">Especifique a região</span>
-                          <input
-                            className="input"
-                            maxLength={80}
-                            value={otherRegion}
-                            onChange={(event) => setOtherRegion(event.target.value)}
-                            placeholder="Ex.: panturrilha esquerda"
-                          />
-                        </label>
-                      )}
-                    </div>
-                    <div className="private-field">
-                      <span className="field-label">
-                        <LockKeyhole size={16} />
-                        Ciclo menstrual <span className="small-muted">· opcional</span>
-                      </span>
-                      <p>Só você vê. Nunca aparece para a comissão técnica.</p>
-                      <select
-                        id="cycle-phase"
-                        className="input"
-                        value={cyclePhase}
-                        onChange={(event) => setCyclePhase(event.target.value)}
-                      >
-                        <option value="">Fase do ciclo · prefiro não informar</option>
-                        <option>Menstrual</option>
-                        <option>Folicular</option>
-                        <option>Ovulatória</option>
-                        <option>Lútea</option>
-                        <option>Não sei / prefiro não informar</option>
-                      </select>
-                      <fieldset className="cycle-symptoms">
-                        <legend>Sintomas · selecione os que se aplicam</legend>
-                        {[
-                          "Cólicas",
-                          "Dor de cabeça",
-                          "Cansaço",
-                          "Inchaço",
-                          "Alteração de humor",
-                          "Sensibilidade mamária",
-                          "Outro",
-                        ].map((symptom) => (
-                          <label className="cycle-symptom-option" key={symptom}>
-                            <input
-                              type="checkbox"
-                              checked={cycleSymptoms.includes(symptom)}
-                              onChange={() => toggleCycleSymptom(symptom)}
-                            />
-                            {symptom}
-                          </label>
-                        ))}
-                      </fieldset>
-                      {cycleSymptoms.length > 0 && (
-                        <label className="field">
-                          <span className="field-label">
-                            Intensidade dos sintomas · {cycleIntensity}/5
-                          </span>
-                          <input
-                            className="range"
-                            type="range"
-                            min="1"
-                            max="5"
-                            value={cycleIntensity}
-                            onChange={(event) => setCycleIntensity(Number(event.target.value))}
-                          />
-                        </label>
-                      )}
-                      {cycleSymptoms.includes("Outro") && (
-                        <label className="field">
-                          <span className="field-label">Especifique o sintoma</span>
-                          <input
-                            className="input"
-                            maxLength={120}
-                            value={cycleOther}
-                            onChange={(event) => setCycleOther(event.target.value)}
-                            placeholder="Se quiser, descreva o sintoma"
-                          />
-                        </label>
-                      )}
-                    </div>
-                    <Button type="submit" size="lg" className="w-full">
-                      <Check />
-                      Enviar check-in
-                    </Button>
+                      </>
+                    )}
                     <CareNote />
                   </form>
                 </div>
