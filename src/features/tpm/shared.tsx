@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  Activity,
   ArrowDownUp,
   ArrowRight,
   RotateCcw,
@@ -42,6 +41,7 @@ import {
 } from "recharts";
 import { useState, type ReactNode } from "react";
 import { useDemo } from "./store";
+import { ThemeToggle } from "./theme-toggle";
 import type { Profile, Status, CheckIn } from "@/data/demo";
 export const profiles = [
   {
@@ -85,10 +85,43 @@ export function Brand() {
   return (
     <Link to="/" className="brand" aria-label="TPM — Toca Pra Mim — início">
       <span className="brand-icon">
-        <Activity size={24} />
+        <svg
+          className="brand-mark"
+          viewBox="0 0 100 100"
+          role="img"
+          aria-label="Símbolo TPM: flor e três faíscas"
+        >
+          <circle className="brand-mark-disc" cx="50" cy="50" r="44" />
+          <circle className="brand-mark-ring" cx="50" cy="50" r="47.5" />
+          <path
+            className="brand-spark brand-spark-pink"
+            d="M33 8c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12Z"
+          />
+          <path
+            className="brand-spark brand-spark-green"
+            d="M50 2c1.4 8.4 5.6 12.6 14 14-8.4 1.4-12.6 5.6-14 14-1.4-8.4-5.6-12.6-14-14C44.4 14.6 48.6 10.4 50 2Z"
+          />
+          <path
+            className="brand-spark brand-spark-blue"
+            d="M67 8c1.2 7.2 4.8 10.8 12 12-7.2 1.2-10.8 4.8-12 12-1.2-7.2-4.8-10.8-12-12 7.2-1.2 10.8-4.8 12-12Z"
+          />
+          <g className="brand-flower" transform="translate(50 56) scale(.48)">
+            <ellipse cy="-26" rx="17" ry="24" />
+            <ellipse cy="-26" rx="17" ry="24" transform="rotate(72)" />
+            <ellipse cy="-26" rx="17" ry="24" transform="rotate(144)" />
+            <ellipse cy="-26" rx="17" ry="24" transform="rotate(216)" />
+            <ellipse cy="-26" rx="17" ry="24" transform="rotate(288)" />
+          </g>
+          <circle className="brand-flower-center" cx="50" cy="56" r="5.3" />
+          <circle className="brand-flower-core" cx="50" cy="56" r="1.9" />
+        </svg>
       </span>
       <span>
-        <span className="brand-name">TPM</span>
+        <span className="brand-name" aria-label="TPM">
+          <span className="brand-letter-pink">T</span>
+          <span className="brand-letter-green">P</span>
+          <span className="brand-letter-blue">M</span>
+        </span>
         <span className="brand-subtitle block">Toca Pra Mim</span>
       </span>
     </Link>
@@ -116,6 +149,7 @@ export function Header({ profile }: { profile?: Profile }) {
         )}
       </div>
       <div className="header-right">
+        <ThemeToggle />
         <DemoLabel />
         {profile ? (
           <DropdownMenu>
