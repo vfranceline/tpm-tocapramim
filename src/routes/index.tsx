@@ -21,7 +21,11 @@ function Index() {
             <HeartHandshake size={16} />
             Futebol feminino. Cuidado coletivo.
           </div>
-          <h1 className="entry-title">TPM</h1>
+          <h1 className="entry-title" aria-label="TPM">
+            <span className="entry-letter-pink">T</span>
+            <span className="entry-letter-green">P</span>
+            <span className="entry-letter-blue">M</span>
+          </h1>
           <h2 className="entry-subtitle">Toca Pra Mim</h2>
           <p className="entry-tagline">
             Cuidar da saúde e da trajetória de cada atleta em campo, sem perder nenhum dado pelo

@@ -13,6 +13,8 @@
   --popover-foreground: var(--foreground);
   --primary: #c84673;
   --primary-foreground: #ffffff;
+  --brand-wordmark: #c84673;
+  --brand-subtitle: #1d7a5f;
   --secondary: var(--background);
   --secondary-foreground: var(--foreground);
   --muted: var(--background);
@@ -43,6 +45,24 @@
   --shadow-soft: 0 8px 32px rgba(24, 24, 27, 0.035);
   --shadow-phone: 0 24px 65px rgba(24, 24, 27, 0.1);
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f172a;
+    --foreground: #f5f1ea;
+    --card: #16213a;
+    --primary: #f43f5e;
+    --primary-foreground: #ffffff;
+    --brand-wordmark: #f5f1ea;
+    --brand-subtitle: #f43f5e;
+    --muted-foreground: #9aa6bd;
+    --border: rgba(245, 241, 234, 0.22);
+    --readiness: #10b981;
+    --data: #38bdf8;
+    --overlay: rgba(15, 23, 42, 0.72);
+    --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.14);
+    --shadow-phone: 0 24px 65px rgba(0, 0, 0, 0.24);
+  }
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --background: #0f172a;
@@ -50,6 +70,8 @@
   --card: #16213a;
   --primary: #f43f5e;
   --primary-foreground: #ffffff;
+  --brand-wordmark: #f5f1ea;
+  --brand-subtitle: #f43f5e;
   --muted-foreground: #9aa6bd;
   --border: rgba(245, 241, 234, 0.22);
   --readiness: #10b981;
@@ -65,6 +87,8 @@
   --card: #ffffff;
   --primary: #c84673;
   --primary-foreground: #ffffff;
+  --brand-wordmark: #c84673;
+  --brand-subtitle: #1d7a5f;
   --muted-foreground: #5f5f66;
   --border: rgba(24, 24, 27, 0.2);
   --readiness: #1d7a5f;
@@ -180,15 +204,40 @@
 .brand-icon {
   width: 38px;
   height: 38px;
-  border: 1px solid var(--border);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: var(--primary);
-  background: var(--card);
+  flex: 0 0 auto;
+}
+.brand-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.brand-mark-disc {
+  fill: #18181b;
+}
+.brand-mark-ring {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+}
+.brand-spark-pink,
+.brand-flower,
+.brand-flower-core {
+  fill: var(--primary);
+}
+.brand-spark-green {
+  fill: var(--readiness);
+}
+.brand-spark-blue {
+  fill: var(--data);
+}
+.brand-flower-center {
+  fill: var(--background);
 }
 .brand-name {
-  color: var(--primary);
+  display: inline-flex;
   font-family: "Fraunces", Georgia, serif;
   font-size: 28px;
   font-weight: 900;
@@ -198,8 +247,20 @@
     "WONK" 1;
   line-height: 1;
 }
+.brand-letter-pink,
+.entry-letter-pink {
+  color: var(--primary);
+}
+.brand-letter-green,
+.entry-letter-green {
+  color: var(--readiness);
+}
+.brand-letter-blue,
+.entry-letter-blue {
+  color: var(--data);
+}
 .brand-subtitle {
-  color: var(--muted-foreground);
+  color: var(--brand-subtitle);
   font-size: 11px;
   margin-top: 5px;
   letter-spacing: 0.01em;
@@ -300,11 +361,13 @@
   font-size: 126px;
   font-weight: 750;
   line-height: 1;
+  color: var(--brand-wordmark);
 }
 .entry-subtitle {
   font-size: 36px;
   font-weight: 400;
   margin-top: 5px;
+  color: var(--brand-subtitle);
 }
 .entry-tagline {
   max-width: 600px;
@@ -1186,10 +1249,6 @@ textarea.input {
 .phone-toolbar .brand-icon {
   width: 29px;
   height: 29px;
-  border-radius: 8px;
-}
-.phone-toolbar .brand-icon svg {
-  width: 17px;
 }
 .phone-toolbar .brand-subtitle {
   display: none;
