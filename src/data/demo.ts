@@ -1,4 +1,5 @@
 export type Profile = "athlete" | "coach" | "medical-physio" | "psychology" | "nutrition";
+export type HealthSpecialtyKey = "physio" | "medical" | "psychology" | "nutrition";
 export type CycleSpecialty = "medicalPhysio" | "psychology" | "nutrition";
 export type CycleConsentMatrix = Record<CycleSpecialty, boolean>;
 export type Status = "Estável" | "Atenção" | "Em acompanhamento" | "Avaliação necessária";
@@ -839,14 +840,48 @@ export function selectForProfile(
 ): AthleteProfileView;
 export function selectForProfile(
   state: DemoState,
-  profile: Profile,
-  athleteId = "camila",
+  profile: "health",
+  options: { specialty: "physio" | "medical"; athleteId?: string },
+): MedicalPhysioProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: "psychology"; athleteId?: string },
+): PsychologyProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: "nutrition"; athleteId?: string },
+): NutritionProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: HealthSpecialtyKey; athleteId?: string },
+): MedicalPhysioProfileView | PsychologyProfileView | NutritionProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: Profile | "health",
+  athleteIdOrOptions: string | { specialty: HealthSpecialtyKey; athleteId?: string } = "camila",
 ):
   | CoachProfileView
   | MedicalPhysioProfileView
   | PsychologyProfileView
   | NutritionProfileView
   | AthleteProfileView {
+  if (profile === "health") {
+    const { specialty, athleteId = "camila" } =
+      typeof athleteIdOrOptions === "object"
+        ? athleteIdOrOptions
+        : { specialty: "physio" as HealthSpecialtyKey, athleteId: athleteIdOrOptions };
+    const mappedProfile: Exclude<Profile, "athlete" | "coach"> =
+      specialty === "psychology"
+        ? "psychology"
+        : specialty === "nutrition"
+          ? "nutrition"
+          : "medical-physio";
+    return selectForProfile(state, mappedProfile as never, athleteId);
+  }
+  const athleteId = typeof athleteIdOrOptions === "string" ? athleteIdOrOptions : "camila";
   const athletes =
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
   const functional: FunctionalProvidencia[] = state.providencias

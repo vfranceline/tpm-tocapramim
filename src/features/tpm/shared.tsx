@@ -64,7 +64,7 @@ export const profiles = [
   {
     key: "medical-physio" as const,
     path: "/saude" as const,
-    label: "Medicina e Fisioterapia",
+    label: "Profissional de Saúde",
     icon: Stethoscope,
     tone: "tone-blue",
     description: "Conecte os sinais, acompanhe trajetórias e oriente o cuidado.",
@@ -273,68 +273,81 @@ export function StatusBadge({ status }: { status: Status }) {
     </span>
   );
 }
+export type WorkspaceTab = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  count?: number;
+};
+export type WorkspaceUser = {
+  name: string;
+  role: string;
+  initials: string;
+};
 export function Workspace({
   profile,
   tab,
   setTab,
   alertCount = 0,
-  healthRole = "Fisioterapeuta",
+  tabs: customTabs,
+  user: customUser,
+  sidebarLabel,
+  profileLabel,
   children,
 }: {
   profile: "coach" | "medical-physio";
   tab: string;
   setTab: (value: string) => void;
   alertCount?: number;
-  healthRole?: string;
+  tabs?: WorkspaceTab[];
+  user?: WorkspaceUser;
+  sidebarLabel?: string;
+  profileLabel?: string;
   children: ReactNode;
 }) {
   const health = profile === "medical-physio";
-  const healthUserName =
-    healthRole === "Nutrição esportiva"
-      ? "Nutricionista esportiva"
-      : healthRole === "Psicologia esportiva"
-        ? "Psicóloga esportiva"
-        : "Dra. Helena Duarte";
-  const healthUserInitials =
-    healthRole === "Nutrição esportiva"
-      ? "NE"
-      : healthRole === "Psicologia esportiva"
-        ? "PE"
-        : "HD";
-  const tabs = health
+  const resolvedUser: WorkspaceUser =
+    customUser ??
+    (health
+      ? { name: "Profissional de Saúde", role: "Equipe de Saúde", initials: "PS" }
+      : { name: "Marcos Lima", role: "Treinador · Sub-20", initials: "ML" });
+  const defaultTabs: WorkspaceTab[] = health
     ? [
+        { id: "alerts", label: "Alertas", icon: Bell, count: alertCount },
         { id: "athletes", label: "Atletas", icon: Users },
-        { id: "alerts", label: "Alertas", icon: Bell },
         { id: "contents", label: "Conteúdos preventivos", icon: BookOpenCheck },
       ]
     : [
         { id: "overview", label: "Visão geral", icon: LayoutDashboard },
-        { id: "alerts", label: "Alertas", icon: Bell },
+        { id: "alerts", label: "Alertas", icon: Bell, count: alertCount },
       ];
+  const tabs = customTabs ?? defaultTabs;
+  const resolvedProfileLabel = profileLabel ?? (health ? resolvedUser.role : undefined);
   return (
     <>
-      <Header profile={profile} {...(health ? { profileLabel: healthRole } : {})} />
+      <Header profile={profile} {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})} />
       <div className="workspace">
         <aside className="sidebar">
           <p className="sidebar-label">
-            {health ? "Cuidado e acompanhamento" : "Gestão do elenco"}
+            {sidebarLabel ?? (health ? "Cuidado e acompanhamento" : "Gestão do elenco")}
           </p>
           <nav aria-label="Navegação principal">
-            {tabs.map((t) => (
-              <Button
-                key={t.id}
-                variant="ghost"
-                className={`nav-item ${tab === t.id ? "active" : ""}`}
-                onClick={() => setTab(t.id)}
-                aria-current={tab === t.id ? "page" : undefined}
-              >
-                <t.icon />
-                {t.label}
-                {t.id === "alerts" && alertCount > 0 && (
-                  <span className="nav-count">{alertCount}</span>
-                )}
-              </Button>
-            ))}
+            {tabs.map((t) => {
+              const badgeCount = t.count ?? (t.id === "alerts" ? alertCount : 0);
+              return (
+                <Button
+                  key={t.id}
+                  variant="ghost"
+                  className={`nav-item ${tab === t.id ? "active" : ""}`}
+                  onClick={() => setTab(t.id)}
+                  aria-current={tab === t.id ? "page" : undefined}
+                >
+                  <t.icon />
+                  {t.label}
+                  {badgeCount > 0 && <span className="nav-count">{badgeCount}</span>}
+                </Button>
+              );
+            })}
           </nav>
           <div className="sidebar-bottom">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -342,10 +355,10 @@ export function Workspace({
               Ambiente de demonstração
             </div>
             <div className="sidebar-user">
-              <div className="avatar">{health ? healthUserInitials : "ML"}</div>
+              <div className="avatar">{resolvedUser.initials}</div>
               <div>
-                <strong>{health ? healthUserName : "Marcos Lima"}</strong>
-                <span>{health ? healthRole : "Treinador · Sub-20"}</span>
+                <strong>{resolvedUser.name}</strong>
+                <span>{resolvedUser.role}</span>
               </div>
             </div>
           </div>
