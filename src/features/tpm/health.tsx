@@ -33,7 +33,7 @@ import {
 } from "./shared";
 import { selectForProfile, sleepLabel, type Alert, type Athlete } from "@/data/demo";
 export function HealthWorkspace() {
-  const { state, record } = useDemo();
+  const { state, record, logAccess } = useDemo();
   const view = selectForProfile(state, "health");
   const [tab, setTab] = useState("alerts");
   const [selectedId, setSelectedId] = useState("");
@@ -443,7 +443,22 @@ export function HealthWorkspace() {
                 <Button
                   variant="outline"
                   className="justify-between"
-                  onClick={() => setSelectedAthlete(a)}
+                  onClick={() => {
+                    setSelectedAthlete(a);
+                    logAccess({
+                      viewer: "Dra. Helena Duarte · Profissional de saúde",
+                      dataViewed: `Ficha clínico-esportiva de ${a.name}`,
+                      event: "viewed",
+                    });
+                    if (
+                      view.consents?.some((consent) => consent.athleteId === a.id && consent.cycle)
+                    )
+                      logAccess({
+                        viewer: "Dra. Helena Duarte · Profissional de saúde",
+                        dataViewed: `Registro do ciclo de ${a.name}`,
+                        event: "viewed",
+                      });
+                  }}
                 >
                   Ver ficha da atleta
                   <ArrowRight />
@@ -482,6 +497,40 @@ export function HealthWorkspace() {
                         Sem check-ins registrados nesta demo.
                       </p>
                     )}
+                  </section>
+                  <section className="drawer-section">
+                    <h3>Relatos dos check-ins</h3>
+                    {(view.checkIns ?? [])
+                      .filter((check) => check.athleteId === selectedAthlete.id)
+                      .slice(-3)
+                      .reverse()
+                      .map((check) => (
+                        <article className="health-checkin-record" key={check.id}>
+                          <strong>{check.day}</strong>
+                          <p>
+                            Disposição {check.energy}/5 · Cansaço {check.fatigue}/5 · Recuperação{" "}
+                            {check.recovery}/5 · Sono {sleepLabel(check.sleep)}
+                          </p>
+                          {(check.regions ?? (check.region ? [check.region] : [])).length > 0 && (
+                            <p>
+                              Desconforto:{" "}
+                              {(check.regions ?? [check.region])
+                                .filter(Boolean)
+                                .map(
+                                  (region) =>
+                                    `${region} (${check.pains?.[region] ?? check.pain}/10)`,
+                                )
+                                .join(", ")}
+                            </p>
+                          )}
+                          {check.energyObservation && <p>Disposição: {check.energyObservation}</p>}
+                          {check.fatigueObservation && <p>Cansaço: {check.fatigueObservation}</p>}
+                          {check.recoveryObservation && (
+                            <p>Recuperação: {check.recoveryObservation}</p>
+                          )}
+                          {check.cycle && <p className="health-checkin-cycle">{check.cycle}</p>}
+                        </article>
+                      ))}
                   </section>
                   <section className="drawer-section">
                     <h3>Lesões e tratamentos</h3>

@@ -3,15 +3,25 @@ import {
   createSeed,
   submitCheckIn,
   saveProvidencia,
+  updateCycleConsent,
+  addClubShare,
+  revokeClubShare,
+  addAccessLog,
   type DemoState,
   type CheckIn,
   type Providencia,
+  type ClubShare,
+  type AccessLog,
 } from "@/data/demo";
 const STORAGE_KEY = "tpm-demo-v1";
 type Store = {
   state: DemoState;
   checkIn: (data: Omit<CheckIn, "id" | "athleteId" | "day">) => void;
   record: (data: Omit<Providencia, "id" | "athleteId" | "date">, athleteId?: string) => void;
+  setCycleConsent: (cycle: boolean) => void;
+  shareWithClub: (data: Omit<ClubShare, "id" | "athleteId" | "createdAt" | "revokedAt">) => void;
+  revokeShare: (shareId: string) => void;
+  logAccess: (data: Omit<AccessLog, "id" | "athleteId" | "accessedAt">) => void;
   reset: () => void;
 };
 const Context = createContext<Store | null>(null);
@@ -32,7 +42,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
           Array.isArray(data.injuries) &&
           Array.isArray(data.grants)
         )
-          setState(data);
+          setState({
+            ...createSeed(),
+            ...data,
+            clubShares: Array.isArray(data.clubShares) ? data.clubShares : [],
+            accessLog: Array.isArray(data.accessLog) ? data.accessLog : [],
+          });
       }
     } catch {
       /* Storage is optional in demo mode. */
@@ -56,8 +71,41 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((s) =>
       saveProvidencia(s, { ...data, id: crypto.randomUUID(), athleteId, date: "Hoje · agora" }),
     );
+  const setCycleConsent: Store["setCycleConsent"] = (cycle) =>
+    setState((s) => updateCycleConsent(s, "camila", cycle));
+  const shareWithClub: Store["shareWithClub"] = (data) =>
+    setState((s) =>
+      addClubShare(s, {
+        ...data,
+        id: crypto.randomUUID(),
+        athleteId: "camila",
+        createdAt: new Date().toISOString(),
+      }),
+    );
+  const revokeShare: Store["revokeShare"] = (shareId) =>
+    setState((s) => revokeClubShare(s, shareId, new Date().toISOString()));
+  const logAccess: Store["logAccess"] = (data) =>
+    setState((s) =>
+      addAccessLog(s, {
+        ...data,
+        id: crypto.randomUUID(),
+        athleteId: "camila",
+        accessedAt: new Date().toISOString(),
+      }),
+    );
   return (
-    <Context.Provider value={{ state, checkIn, record, reset: () => setState(createSeed()) }}>
+    <Context.Provider
+      value={{
+        state,
+        checkIn,
+        record,
+        setCycleConsent,
+        shareWithClub,
+        revokeShare,
+        logAccess,
+        reset: () => setState(createSeed()),
+      }}
+    >
       {children}
     </Context.Provider>
   );

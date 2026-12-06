@@ -25,7 +25,7 @@ import {
 import { selectForProfile, type Athlete, type Status } from "@/data/demo";
 const statuses: Status[] = ["Estável", "Atenção", "Em acompanhamento", "Avaliação necessária"];
 export function CoachWorkspace() {
-  const { state } = useDemo();
+  const { state, logAccess } = useDemo();
   const view = selectForProfile(state, "coach");
   const [tab, setTab] = useState("overview");
   const [filter, setFilter] = useState("all");
@@ -153,7 +153,14 @@ export function CoachWorkspace() {
                           variant="quiet"
                           size="icon"
                           aria-label={`Ver ${a.name}`}
-                          onClick={() => setSelected(a)}
+                          onClick={() => {
+                            setSelected(a);
+                            logAccess({
+                              viewer: "Marcos Lima · Comissão técnica",
+                              dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
+                              event: "viewed",
+                            });
+                          }}
                         >
                           <ArrowRight />
                         </Button>

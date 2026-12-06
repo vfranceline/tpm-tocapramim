@@ -15,15 +15,26 @@ import {
   Moon,
   ShieldCheck,
   Signal,
-  Sparkles,
   UserRound,
   Footprints,
   CalendarDays,
+  Eye,
+  EyeOff,
+  Clock3,
+  Stethoscope,
+  ClipboardList,
+  Building2,
+  ChevronRight,
+  History as HistoryIcon,
+  Watch,
+  Smartphone,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
-import { sleepLabel, selectForProfile } from "@/data/demo";
+import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
 type Tab = "home" | "checkin" | "history" | "identity" | "privacy";
 function Rating({
   label,
@@ -73,9 +84,18 @@ export function AthleteApp() {
   const [recovery, setRecovery] = useState(2);
   const [hours, setHours] = useState("5");
   const [minutes, setMinutes] = useState("40");
-  const [region, setRegion] = useState("");
-  const [pain, setPain] = useState(0);
-  const [cycle, setCycle] = useState("");
+  const [sleepSource, setSleepSource] = useState("Health Connect");
+  const [sleepSynced, setSleepSynced] = useState(false);
+  const [regions, setRegions] = useState<string[]>([]);
+  const [pains, setPains] = useState<Record<string, number>>({});
+  const [otherRegion, setOtherRegion] = useState("");
+  const [energyObservation, setEnergyObservation] = useState("");
+  const [fatigueObservation, setFatigueObservation] = useState("");
+  const [recoveryObservation, setRecoveryObservation] = useState("");
+  const [cyclePhase, setCyclePhase] = useState("");
+  const [cycleSymptoms, setCycleSymptoms] = useState<string[]>([]);
+  const [cycleIntensity, setCycleIntensity] = useState(1);
+  const [cycleOther, setCycleOther] = useState("");
   const athlete = view.athletes[0];
   const checks = view.checkIns ?? [];
   const guidance = view.functional
@@ -95,6 +115,22 @@ export function AthleteApp() {
   function openCheckIn() {
     setSent(false);
     setTab("checkin");
+  }
+  function toggleRegion(region: string) {
+    setRegions((selected) => {
+      if (region === "sem") return [];
+      if (selected.includes(region)) return selected.filter((item) => item !== region);
+      return [...selected, region];
+    });
+    if (region !== "sem" && !regions.includes(region))
+      setPains((current) => ({ ...current, [region]: 4 }));
+  }
+  function toggleCycleSymptom(symptom: string) {
+    setCycleSymptoms((selected) =>
+      selected.includes(symptom)
+        ? selected.filter((item) => item !== symptom)
+        : [...selected, symptom],
+    );
   }
   return (
     <>
@@ -233,14 +269,42 @@ export function AthleteApp() {
                     className="phone-form"
                     onSubmit={(e) => {
                       e.preventDefault();
+                      const savedRegions = regions.map((item) =>
+                        item === "outra" && otherRegion.trim()
+                          ? `outra: ${otherRegion.trim()}`
+                          : item,
+                      );
+                      const savedPains = Object.fromEntries(
+                        regions.map((item, index) => [savedRegions[index], pains[item] ?? 0]),
+                      );
+                      const cycleDetails = [
+                        cyclePhase ? `Fase: ${cyclePhase}` : "",
+                        cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
+                        cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
+                        cycleOther.trim() ? `Outro: ${cycleOther.trim()}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
                       checkIn({
                         energy,
                         fatigue,
                         recovery,
                         sleep: Number(hours) + Number(minutes) / 60,
-                        region: pain > 0 ? region : "",
-                        pain: region ? pain : 0,
-                        cycle,
+                        region: savedRegions[0] ?? "",
+                        pain: savedPains[savedRegions[0] ?? ""] ?? 0,
+                        regions: savedRegions,
+                        pains: savedPains,
+                        otherRegion: otherRegion.trim(),
+                        energyObservation: energyObservation.trim(),
+                        fatigueObservation: fatigueObservation.trim(),
+                        recoveryObservation: recoveryObservation.trim(),
+                        sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
+                        sleepSyncedAt: sleepSynced ? new Date().toISOString() : undefined,
+                        cycle: cycleDetails,
+                        cyclePhase,
+                        cycleSymptoms,
+                        cycleIntensity: cycleSymptoms.length ? cycleIntensity : undefined,
+                        cycleOther: cycleOther.trim(),
                       });
                       setSent(true);
                     }}
@@ -252,6 +316,17 @@ export function AthleteApp() {
                       low="Muito baixa"
                       high="Muito boa"
                     />
+                    <label className="checkin-observation">
+                      <span>Observação sobre disposição · opcional</span>
+                      <textarea
+                        className="input"
+                        rows={2}
+                        maxLength={280}
+                        value={energyObservation}
+                        onChange={(event) => setEnergyObservation(event.target.value)}
+                        placeholder="Quer contar algo sobre sua disposição?"
+                      />
+                    </label>
                     <Rating
                       label="Quanto cansaço você sente?"
                       value={fatigue}
@@ -259,6 +334,17 @@ export function AthleteApp() {
                       low="Pouco cansaço"
                       high="Muito cansaço"
                     />
+                    <label className="checkin-observation">
+                      <span>Observação sobre cansaço · opcional</span>
+                      <textarea
+                        className="input"
+                        rows={2}
+                        maxLength={280}
+                        value={fatigueObservation}
+                        onChange={(event) => setFatigueObservation(event.target.value)}
+                        placeholder="Como o cansaço aparece para você?"
+                      />
+                    </label>
                     <Rating
                       label="Como está sua recuperação?"
                       value={recovery}
@@ -266,50 +352,113 @@ export function AthleteApp() {
                       low="Pouco recuperada"
                       high="Bem recuperada"
                     />
+                    <label className="checkin-observation">
+                      <span>Observação sobre recuperação · opcional</span>
+                      <textarea
+                        className="input"
+                        rows={2}
+                        maxLength={280}
+                        value={recoveryObservation}
+                        onChange={(event) => setRecoveryObservation(event.target.value)}
+                        placeholder="Quer registrar algo sobre sua recuperação?"
+                      />
+                    </label>
                     <div>
-                      <label className="field-label" htmlFor="sleep-hours">
-                        Quanto você dormiu?
-                      </label>
-                      <div className="mt-3 grid grid-cols-2 gap-3">
-                        <div className="field">
-                          <input
-                            className="input"
-                            id="sleep-hours"
-                            type="number"
-                            min="0"
-                            max="24"
-                            step="1"
-                            required
-                            value={hours}
-                            onChange={(e) => setHours(e.target.value)}
-                          />
-                          <label className="small-muted" htmlFor="sleep-hours">
-                            Horas
-                          </label>
-                        </div>
-                        <div className="field">
-                          <input
-                            className="input"
-                            id="sleep-minutes"
-                            type="number"
-                            min="0"
-                            max="59"
-                            step="1"
-                            required
-                            value={minutes}
-                            onChange={(e) => setMinutes(e.target.value)}
-                          />
-                          <label className="small-muted" htmlFor="sleep-minutes">
-                            Minutos
-                          </label>
-                        </div>
+                      <span className="field-label">Sono registrado pelo relógio</span>
+                      <p className="small-muted mt-1">
+                        Demonstração de sincronização com sistemas de saúde de relógios
+                        inteligentes.
+                      </p>
+                      <div
+                        className="sleep-sources"
+                        role="group"
+                        aria-label="Sistema de saúde do relógio"
+                      >
+                        {[
+                          { name: "Health Connect", icon: Smartphone },
+                          { name: "Apple Saúde", icon: HeartPulse },
+                        ].map((source) => (
+                          <Button
+                            key={source.name}
+                            type="button"
+                            variant="outline"
+                            className={`sleep-source ${sleepSource === source.name ? "selected" : ""}`}
+                            aria-pressed={sleepSource === source.name}
+                            onClick={() => {
+                              setSleepSource(source.name);
+                              setSleepSynced(false);
+                            }}
+                          >
+                            <source.icon />
+                            {source.name}
+                          </Button>
+                        ))}
                       </div>
+                      <div className="sleep-reading">
+                        <div className="sleep-reading-value">
+                          <Watch />
+                          <strong>
+                            {hours}h{minutes.padStart(2, "0")}
+                          </strong>
+                        </div>
+                        <Button
+                          type="button"
+                          variant={sleepSynced ? "outline" : "default"}
+                          onClick={() => {
+                            setHours("5");
+                            setMinutes("40");
+                            setSleepSynced(true);
+                          }}
+                        >
+                          {sleepSynced ? <CircleCheck /> : <Clock3 />}
+                          {sleepSynced ? "Sincronizado agora" : "Sincronizar sono"}
+                        </Button>
+                      </div>
+                      <p className="sleep-demo-note">
+                        <Info />
+                        Leitura fictícia para demonstração; não há conexão real com o dispositivo.
+                      </p>
+                      {!sleepSynced && (
+                        <details className="sleep-manual">
+                          <summary>Sem relógio? Informar duração manualmente</summary>
+                          <div className="mt-3 grid grid-cols-2 gap-3">
+                            <label className="field">
+                              <span className="small-muted">Horas</span>
+                              <input
+                                className="input"
+                                type="number"
+                                min="0"
+                                max="24"
+                                step="1"
+                                required
+                                value={hours}
+                                onChange={(event) => setHours(event.target.value)}
+                              />
+                            </label>
+                            <label className="field">
+                              <span className="small-muted">Minutos</span>
+                              <input
+                                className="input"
+                                type="number"
+                                min="0"
+                                max="59"
+                                step="1"
+                                required
+                                value={minutes}
+                                onChange={(event) => setMinutes(event.target.value)}
+                              />
+                            </label>
+                          </div>
+                        </details>
+                      )}
                     </div>
                     <div>
-                      <span className="field-label">Dor ou desconforto?</span>
+                      <span className="field-label">
+                        Dor ou desconforto? Selecione todas as regiões
+                      </span>
                       <div className="regions" role="group" aria-label="Região do desconforto">
                         {[
-                          "Sem desconforto",
+                          "sem",
                           "coxa direita",
                           "coxa esquerda",
                           "joelho",
@@ -317,65 +466,130 @@ export function AthleteApp() {
                           "quadril",
                           "outra",
                         ].map((r) => {
-                          const value = r === "Sem desconforto" ? "" : r;
+                          const label = r === "sem" ? "Sem desconforto" : r;
+                          const selected = r === "sem" ? regions.length === 0 : regions.includes(r);
                           return (
                             <Button
                               key={r}
                               type="button"
                               variant="outline"
-                              className={`region-chip ${region === value ? "selected" : ""}`}
-                              aria-pressed={region === value}
-                              onClick={() => {
-                                setRegion(value);
-                                setPain(value ? 4 : 0);
-                              }}
+                              className={`region-chip ${selected ? "selected" : ""}`}
+                              aria-pressed={selected}
+                              onClick={() => toggleRegion(r)}
                             >
-                              {r}
+                              {label}
                             </Button>
                           );
                         })}
                       </div>
-                      {region && (
-                        <>
-                          <label htmlFor="pain" className="range-label">
-                            <span>Intensidade do desconforto</span>
-                            <strong>{pain}/10</strong>
+                      {regions.map((selectedRegion) => (
+                        <div className="region-intensity" key={selectedRegion}>
+                          <label htmlFor={`pain-${selectedRegion}`} className="range-label">
+                            <span>
+                              Intensidade ·{" "}
+                              {selectedRegion === "outra"
+                                ? otherRegion || "outra região"
+                                : selectedRegion}
+                            </span>
+                            <strong>{pains[selectedRegion] ?? 4}/10</strong>
                           </label>
                           <input
-                            id="pain"
+                            id={`pain-${selectedRegion}`}
                             className="range"
                             type="range"
                             min="0"
                             max="10"
                             step="1"
-                            value={pain}
-                            onChange={(e) => setPain(Number(e.target.value))}
+                            value={pains[selectedRegion] ?? 4}
+                            onChange={(event) =>
+                              setPains((current) => ({
+                                ...current,
+                                [selectedRegion]: Number(event.target.value),
+                              }))
+                            }
                           />
-                          <div className="scale-ends">
-                            <span>Sem dor</span>
-                            <span>Muito intenso</span>
-                          </div>
-                        </>
+                        </div>
+                      ))}
+                      {regions.includes("outra") && (
+                        <label className="field mt-3">
+                          <span className="field-label">Especifique a região</span>
+                          <input
+                            className="input"
+                            maxLength={80}
+                            value={otherRegion}
+                            onChange={(event) => setOtherRegion(event.target.value)}
+                            placeholder="Ex.: panturrilha esquerda"
+                          />
+                        </label>
                       )}
                     </div>
                     <div className="private-field">
-                      <label htmlFor="cycle" className="field-label">
+                      <span className="field-label">
                         <LockKeyhole size={16} />
-                        Sintomas do ciclo <span className="small-muted">· opcional</span>
-                      </label>
+                        Ciclo menstrual <span className="small-muted">· opcional</span>
+                      </span>
                       <p>Só você vê. Nunca aparece para a comissão técnica.</p>
                       <select
-                        id="cycle"
+                        id="cycle-phase"
                         className="input"
-                        value={cycle}
-                        onChange={(e) => setCycle(e.target.value)}
+                        value={cyclePhase}
+                        onChange={(event) => setCyclePhase(event.target.value)}
                       >
-                        <option value="">Prefiro não registrar</option>
-                        <option>Sem sintomas</option>
-                        <option>Cólicas</option>
-                        <option>Sensibilidade</option>
-                        <option>Outro sintoma</option>
+                        <option value="">Fase do ciclo · prefiro não informar</option>
+                        <option>Menstrual</option>
+                        <option>Folicular</option>
+                        <option>Ovulatória</option>
+                        <option>Lútea</option>
+                        <option>Não sei / prefiro não informar</option>
                       </select>
+                      <fieldset className="cycle-symptoms">
+                        <legend>Sintomas · selecione os que se aplicam</legend>
+                        {[
+                          "Cólicas",
+                          "Dor de cabeça",
+                          "Cansaço",
+                          "Inchaço",
+                          "Alteração de humor",
+                          "Sensibilidade mamária",
+                          "Outro",
+                        ].map((symptom) => (
+                          <label className="cycle-symptom-option" key={symptom}>
+                            <input
+                              type="checkbox"
+                              checked={cycleSymptoms.includes(symptom)}
+                              onChange={() => toggleCycleSymptom(symptom)}
+                            />
+                            {symptom}
+                          </label>
+                        ))}
+                      </fieldset>
+                      {cycleSymptoms.length > 0 && (
+                        <label className="field">
+                          <span className="field-label">
+                            Intensidade dos sintomas · {cycleIntensity}/5
+                          </span>
+                          <input
+                            className="range"
+                            type="range"
+                            min="1"
+                            max="5"
+                            value={cycleIntensity}
+                            onChange={(event) => setCycleIntensity(Number(event.target.value))}
+                          />
+                        </label>
+                      )}
+                      {cycleSymptoms.includes("Outro") && (
+                        <label className="field">
+                          <span className="field-label">Especifique o sintoma</span>
+                          <input
+                            className="input"
+                            maxLength={120}
+                            value={cycleOther}
+                            onChange={(event) => setCycleOther(event.target.value)}
+                            placeholder="Se quiser, descreva o sintoma"
+                          />
+                        </label>
+                      )}
                     </div>
                     <Button type="submit" size="lg" className="w-full">
                       <Check />
@@ -436,23 +650,8 @@ export function AthleteApp() {
                 <CareNote className="phone-care-note" />
               </div>
             )}
-            {(tab === "identity" || tab === "privacy") && (
-              <div className="mobile-coming fade-in">
-                {tab === "identity" ? <UserRound /> : <LockKeyhole />}
-                <h1>{tab === "identity" ? "Identidade" : "Privacidade"}</h1>
-                <StatusBadge status="Em acompanhamento" />
-                <h2 className="text-xl">Em breve</h2>
-                <p>
-                  {tab === "identity"
-                    ? "Sua trajetória também é feita de quem você é."
-                    : "Seus dados íntimos permanecem privados nesta demonstração."}
-                </p>
-                <Button variant="outline" onClick={() => setTab("home")}>
-                  <ArrowLeft />
-                  Voltar ao início
-                </Button>
-              </div>
-            )}
+            {tab === "identity" && <IdentityTab />}
+            {tab === "privacy" && <PrivacyTab />}
           </div>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
             {nav.map((n) => (
@@ -465,9 +664,7 @@ export function AthleteApp() {
                   else setTab(n.key);
                 }}
                 aria-current={tab === n.key ? "page" : undefined}
-                title={
-                  n.key === "privacy" || n.key === "identity" ? `${n.label} — Em breve` : n.label
-                }
+                title={n.label}
               >
                 <n.icon />
                 {n.label}
@@ -478,5 +675,681 @@ export function AthleteApp() {
         <Footer />
       </main>
     </>
+  );
+}
+
+const shareSectionLabels: { key: keyof ClubShareSections; label: string }[] = [
+  { key: "injuries", label: "Lesões e ocorrências anteriores" },
+  { key: "treatments", label: "Tratamentos e recuperações" },
+  { key: "evaluations", label: "Avaliações físicas e funcionais" },
+  { key: "recommendations", label: "Recomendações dos profissionais" },
+  { key: "cycle", label: "Registro do ciclo" },
+];
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+function IdentityTab() {
+  const { state, shareWithClub, revokeShare } = useDemo();
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [professionals, setProfessionals] = useState<string[]>(["Fisioterapeuta"]);
+  const [sections, setSections] = useState<ClubShareSections>({
+    injuries: true,
+    treatments: true,
+    evaluations: true,
+    recommendations: true,
+    cycle: false,
+  });
+  const [cycleUnlocked, setCycleUnlocked] = useState(false);
+  const [validity, setValidity] = useState<30 | 90>(30);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [successUntil, setSuccessUntil] = useState<string | null>(null);
+  const athlete = state.athletes.find((item) => item.id === "camila");
+  const injuries = state.injuries.filter((item) => item.athleteId === "camila");
+  const guidance = state.providencias.filter(
+    (item) => item.athleteId === "camila" && item.published,
+  );
+  const shares = state.clubShares
+    .filter((item) => item.athleteId === "camila")
+    .slice()
+    .reverse();
+  const selectedSections = shareSectionLabels.filter(({ key }) => sections[key]);
+  const previewShare = state.clubShares.find((item) => item.id === previewId);
+
+  function toggleSection(key: keyof ClubShareSections, checked: boolean) {
+    setSections((current) => ({ ...current, [key]: checked }));
+  }
+  function toggleProfessional(name: string) {
+    setProfessionals((current) =>
+      current.includes(name) ? current.filter((item) => item !== name) : [...current, name],
+    );
+  }
+  function createShare() {
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + validity);
+    const nextSections = { ...sections, cycle: cycleUnlocked && sections.cycle };
+    shareWithClub({
+      club: "Atlântico FC",
+      professionals,
+      sections: nextSections,
+      validUntil: expiresAt.toISOString(),
+    });
+    setSuccessUntil(expiresAt.toISOString());
+    setWizardOpen(false);
+    setPreviewId(null);
+  }
+
+  if (!athlete) return null;
+  return (
+    <div className="fade-in athlete-identity">
+      <div className="identity-heading">
+        <span className="identity-mark">
+          <ShieldCheck />
+        </span>
+        <div>
+          <p className="eyebrow">Perfil portátil e longitudinal</p>
+          <h1>Identidade de Saúde Esportiva Digital</h1>
+        </div>
+      </div>
+      <section className="panel identity-profile">
+        <span className="avatar">CS</span>
+        <div>
+          <h2>{athlete.name}</h2>
+          <p>Meio-campista · Categoria Sub-20</p>
+          <span className="identity-club">
+            <Building2 size={15} />
+            Clube Exemplo FC
+          </span>
+        </div>
+      </section>
+
+      <section className="identity-section">
+        <h2 className="phone-section-title">
+          <HistoryIcon />
+          Minha trajetória
+        </h2>
+        <div className="identity-timeline">
+          <article>
+            <span className="identity-timeline-dot" />
+            <time>2023–2024</time>
+            <strong>Escolinha Exemplo</strong>
+            <p>Início da trajetória no futebol.</p>
+          </article>
+          <article>
+            <span className="identity-timeline-dot current" />
+            <time>2025–atual</time>
+            <strong>Clube Exemplo FC · Sub-20</strong>
+            <p>Meio-campo, desenvolvimento e cuidado contínuo.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="identity-section">
+        <h2 className="phone-section-title">
+          <Activity />
+          Lesões e ocorrências anteriores
+        </h2>
+        {injuries.length ? (
+          injuries.map((item) => (
+            <article className="panel identity-record" key={item.id}>
+              <span className="identity-record-icon">
+                <Activity />
+              </span>
+              <div>
+                <strong>{item.description}</strong>
+                <p>
+                  {item.region} · {item.date}
+                </p>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="small-muted">Nenhuma ocorrência registrada.</p>
+        )}
+      </section>
+
+      <section className="identity-section">
+        <h2 className="phone-section-title">
+          <HeartPulse />
+          Tratamentos e recuperações
+        </h2>
+        {injuries.length ? (
+          injuries.map((item) => (
+            <article className="panel identity-record" key={`${item.id}-treatment`}>
+              <span className="identity-record-icon">
+                <CircleCheck />
+              </span>
+              <div>
+                <strong>{item.date}</strong>
+                <p>{item.treatment}</p>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className="small-muted">Nenhum tratamento registrado.</p>
+        )}
+      </section>
+
+      <section className="identity-section">
+        <h2 className="phone-section-title">
+          <ClipboardList />
+          Avaliações físicas e funcionais
+        </h2>
+        <article className="panel">
+          <div className="identity-evaluation">
+            <span>
+              <Activity />
+              Carga semanal
+            </span>
+            <strong>{athlete.load}% da média</strong>
+          </div>
+          <div className="identity-evaluation">
+            <span>
+              <Moon />
+              Sono médio · 14 dias
+            </span>
+            <strong>
+              {sleepLabel(
+                state.checkIns
+                  .filter((item) => item.athleteId === "camila")
+                  .slice(-14)
+                  .reduce((sum, item) => sum + item.sleep, 0) /
+                  Math.max(
+                    state.checkIns.filter((item) => item.athleteId === "camila").slice(-14).length,
+                    1,
+                  ),
+              )}
+            </strong>
+          </div>
+          <p className="identity-disclaimer">
+            Registros de acompanhamento; não representam diagnóstico.
+          </p>
+        </article>
+      </section>
+
+      <section className="identity-section">
+        <h2 className="phone-section-title">
+          <Stethoscope />
+          Recomendações dos profissionais
+        </h2>
+        {guidance.length ? (
+          guidance
+            .slice()
+            .reverse()
+            .map((item) => (
+              <article className="panel identity-recommendation" key={item.id}>
+                <strong>Dra. Helena Duarte · Fisioterapia</strong>
+                <p>{item.guidance}</p>
+                <time>{item.date}</time>
+              </article>
+            ))
+        ) : (
+          <p className="small-muted">As orientações compartilhadas aparecerão aqui.</p>
+        )}
+      </section>
+
+      <Button
+        className="identity-share-button"
+        size="lg"
+        onClick={() => {
+          setWizardOpen((open) => !open);
+          setStep(0);
+          setSuccessUntil(null);
+        }}
+      >
+        <Building2 />
+        Compartilhar com novo clube
+        <ChevronRight className="ml-auto" />
+      </Button>
+
+      {successUntil && (
+        <div className="success identity-success" role="status">
+          <CircleCheck />
+          <div>
+            <strong>Acesso concedido até {formatDate(successUntil)}</strong>
+            <p>O compartilhamento foi registrado no histórico de acessos.</p>
+          </div>
+        </div>
+      )}
+
+      {wizardOpen && (
+        <section className="panel share-wizard">
+          <div className="share-wizard-heading">
+            <div>
+              <p className="eyebrow">Compartilhamento seguro</p>
+              <h2>Compartilhar identidade</h2>
+            </div>
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-label="Fechar compartilhamento"
+              onClick={() => setWizardOpen(false)}
+            >
+              <ArrowLeft />
+            </Button>
+          </div>
+          <div className="share-steps" aria-label={`Etapa ${step + 1} de 3`}>
+            {["Destinatário", "Dados", "Validade"].map((label, index) => (
+              <div className={index <= step ? "active" : ""} key={label}>
+                <span>{index < step ? <Check /> : index + 1}</span>
+                {label}
+              </div>
+            ))}
+          </div>
+
+          {step === 0 && (
+            <div className="share-step-content">
+              <label className="field">
+                <span>Clube destinatário</span>
+                <input className="input" value="Atlântico FC (fictício)" readOnly />
+              </label>
+              <div className="field">
+                <span className="field-label">Profissionais autorizados</span>
+                {["Fisioterapeuta", "Preparador físico"].map((professional) => (
+                  <label className="share-choice" key={professional}>
+                    <input
+                      type="checkbox"
+                      checked={professionals.includes(professional)}
+                      onChange={() => toggleProfessional(professional)}
+                    />
+                    <span>{professional}</span>
+                  </label>
+                ))}
+              </div>
+              <Button
+                size="lg"
+                className="w-full"
+                disabled={professionals.length === 0}
+                onClick={() => setStep(1)}
+              >
+                Continuar
+                <ArrowRight />
+              </Button>
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="share-step-content">
+              <p className="small-muted">
+                Escolha quais partes da sua trajetória poderão ser consultadas.
+              </p>
+              {shareSectionLabels.map(({ key, label }) => (
+                <div
+                  className={`share-section-choice ${key === "cycle" ? "private" : ""}`}
+                  key={key}
+                >
+                  <div>
+                    <strong>{label}</strong>
+                    {key === "cycle" && (
+                      <p>
+                        <LockKeyhole size={14} />
+                        Dado íntimo: só compartilhe se quiser
+                      </p>
+                    )}
+                  </div>
+                  {key === "cycle" && !cycleUnlocked ? (
+                    <Button variant="outline" size="sm" onClick={() => setCycleUnlocked(true)}>
+                      Desbloquear escolha
+                    </Button>
+                  ) : (
+                    <Switch
+                      checked={sections[key]}
+                      onCheckedChange={(checked) => toggleSection(key, checked)}
+                      aria-label={`Compartilhar ${label}`}
+                      disabled={key === "cycle" && !cycleUnlocked}
+                    />
+                  )}
+                </div>
+              ))}
+              <div className="share-step-actions">
+                <Button variant="outline" onClick={() => setStep(0)}>
+                  <ArrowLeft />
+                  Voltar
+                </Button>
+                <Button
+                  size="lg"
+                  disabled={selectedSections.length === 0}
+                  onClick={() => setStep(2)}
+                >
+                  Continuar
+                  <ArrowRight />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="share-step-content">
+              <p className="small-muted">
+                O acesso será encerrado automaticamente ao fim do prazo. Você pode revogar antes.
+              </p>
+              <div className="share-validity-options" role="group" aria-label="Validade do acesso">
+                {([30, 90] as const).map((days) => (
+                  <button
+                    type="button"
+                    className={validity === days ? "selected" : ""}
+                    key={days}
+                    aria-pressed={validity === days}
+                    onClick={() => setValidity(days)}
+                  >
+                    <Clock3 />
+                    {days} dias
+                  </button>
+                ))}
+              </div>
+              <div className="share-summary">
+                <strong>Atlântico FC</strong>
+                <p>{professionals.join(" e ")}</p>
+                <p>{selectedSections.map((item) => item.label).join(" · ")}</p>
+              </div>
+              <div className="share-step-actions">
+                <Button variant="outline" onClick={() => setStep(1)}>
+                  <ArrowLeft />
+                  Voltar
+                </Button>
+                <Button size="lg" onClick={createShare} disabled={selectedSections.length === 0}>
+                  <ShieldCheck />
+                  Confirmar acesso
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {shares.length > 0 && (
+        <section className="identity-section">
+          <h2 className="phone-section-title">
+            <HistoryIcon />
+            Histórico de acessos
+          </h2>
+          {shares.map((share) => {
+            const expired = Date.parse(share.validUntil) <= Date.now();
+            const active = !share.revokedAt && !expired;
+            return (
+              <article className="panel club-share-card" key={share.id}>
+                <div>
+                  <strong>{share.club}</strong>
+                  <span>{share.professionals.join(" e ")}</span>
+                  <p>
+                    {share.revokedAt
+                      ? `Revogado em ${formatDate(share.revokedAt)}`
+                      : expired
+                        ? `Expirado em ${formatDate(share.validUntil)}`
+                        : `Acesso concedido até ${formatDate(share.validUntil)}`}
+                  </p>
+                </div>
+                <div className="club-share-actions">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!active}
+                    onClick={() => setPreviewId(previewId === share.id ? null : share.id)}
+                  >
+                    <Eye />
+                    {previewId === share.id ? "Fechar prévia" : "Pré-visualizar como o novo clube"}
+                  </Button>
+                  {active && (
+                    <Button variant="quiet" size="sm" onClick={() => revokeShare(share.id)}>
+                      <EyeOff />
+                      Revogar
+                    </Button>
+                  )}
+                </div>
+                {previewShare?.id === share.id && (
+                  <ClubPreview
+                    sections={share.sections}
+                    injuries={injuries}
+                    guidance={guidance}
+                    checkIns={state.checkIns.filter((item) => item.athleteId === "camila")}
+                  />
+                )}
+              </article>
+            );
+          })}
+        </section>
+      )}
+      <CareNote className="phone-care-note" />
+    </div>
+  );
+}
+
+function ClubPreview({
+  sections,
+  injuries,
+  guidance,
+  checkIns,
+}: {
+  sections: ClubShareSections;
+  injuries: ReturnType<typeof useDemo>["state"]["injuries"];
+  guidance: ReturnType<typeof useDemo>["state"]["providencias"];
+  checkIns: ReturnType<typeof useDemo>["state"]["checkIns"];
+}) {
+  const sharedInjuries = sections.injuries || sections.treatments;
+  return (
+    <div className="club-preview">
+      <div className="club-preview-heading">
+        <Eye size={17} />
+        <div>
+          <strong>Prévia para fisioterapeuta · Atlântico FC</strong>
+          <p>Somente as informações selecionadas por você.</p>
+        </div>
+      </div>
+      <div className="club-preview-content">
+        <strong>Camila S. · Meio-campista · Sub-20</strong>
+        {sections.injuries && (
+          <div>
+            <h4>Lesões e ocorrências anteriores</h4>
+            {injuries.map((item) => (
+              <p key={item.id}>
+                {item.description} · {item.date}
+              </p>
+            ))}
+            {!injuries.length && <p>Nenhuma ocorrência registrada.</p>}
+          </div>
+        )}
+        {sections.treatments && (
+          <div>
+            <h4>Tratamentos e recuperações</h4>
+            {injuries.map((item) => (
+              <p key={item.id}>{item.treatment}</p>
+            ))}
+            {!injuries.length && <p>Nenhum tratamento registrado.</p>}
+          </div>
+        )}
+        {sections.evaluations && (
+          <div>
+            <h4>Avaliações físicas e funcionais</h4>
+            <p>Carga semanal: 124% da média · registros de sono e recuperação.</p>
+            <EvolutionChart checks={checkIns} />
+          </div>
+        )}
+        {sections.recommendations && (
+          <div>
+            <h4>Recomendações dos profissionais</h4>
+            {guidance.map((item) => (
+              <p key={item.id}>{item.guidance}</p>
+            ))}
+            {!guidance.length && <p>Nenhuma recomendação disponível.</p>}
+          </div>
+        )}
+        {sections.cycle && (
+          <div>
+            <h4>Registro do ciclo · compartilhado com sua autorização</h4>
+            {checkIns.filter((item) => item.cycle).length ? (
+              checkIns
+                .filter((item) => item.cycle)
+                .map((item) => (
+                  <p key={item.id}>
+                    {item.day}: {item.cycle}
+                  </p>
+                ))
+            ) : (
+              <p>Nenhum registro disponível.</p>
+            )}
+          </div>
+        )}
+        {!sharedInjuries &&
+          !sections.evaluations &&
+          !sections.recommendations &&
+          !sections.cycle && <p>Nenhuma seção foi autorizada para compartilhamento.</p>}
+      </div>
+    </div>
+  );
+}
+
+function PrivacyTab() {
+  const { state, setCycleConsent, logAccess } = useDemo();
+  const cycleAllowed = state.consents.some((item) => item.athleteId === "camila" && item.cycle);
+  const accessEntries = state.accessLog
+    .filter((item) => item.athleteId === "camila")
+    .slice()
+    .sort((a, b) => Date.parse(b.accessedAt) - Date.parse(a.accessedAt));
+  const statusLabel = {
+    viewed: "Acesso registrado",
+    granted: "Acesso concedido",
+    revoked: "Acesso revogado",
+    consent: "Preferência atualizada",
+  } as const;
+  return (
+    <div className="fade-in athlete-privacy">
+      <div className="identity-heading">
+        <span className="identity-mark">
+          <LockKeyhole />
+        </span>
+        <div>
+          <p className="eyebrow">Seus dados, suas escolhas</p>
+          <h1>Privacidade</h1>
+        </div>
+      </div>
+      <p className="privacy-intro">
+        Você decide quem vê. Pode revogar a qualquer momento. Tratamento conforme a LGPD.
+      </p>
+      <section className="panel privacy-matrix">
+        <h2>Quem pode ver cada dado</h2>
+        <div className="privacy-matrix-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Dado</th>
+                <th>
+                  <Users size={15} />
+                  Comissão técnica
+                </th>
+                <th>
+                  <Stethoscope size={15} />
+                  Profissionais de saúde
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Check-in geral</th>
+                <td>
+                  <span className="privacy-value">
+                    <CircleCheck />
+                    Só status funcional
+                  </span>
+                </td>
+                <td>
+                  <span className="privacy-value">
+                    <CircleCheck />
+                    Dados de acompanhamento
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <th>Ciclo menstrual</th>
+                <td>
+                  <span className="privacy-value blocked">
+                    <LockKeyhole />
+                    Nunca
+                  </span>
+                </td>
+                <td>
+                  <div className="privacy-cycle-control">
+                    <Switch
+                      checked={cycleAllowed}
+                      onCheckedChange={(checked) => {
+                        setCycleConsent(checked);
+                        logAccess({
+                          viewer: "Camila S. · Atleta",
+                          dataViewed: `Autorização para profissionais de saúde verem o ciclo: ${
+                            checked ? "concedida" : "revogada"
+                          }`,
+                          event: "consent",
+                        });
+                      }}
+                      aria-label="Profissionais de saúde veem meu ciclo"
+                    />
+                    <span>{cycleAllowed ? "Autorizado" : "Não autorizado"}</span>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th>Lesões e tratamentos</th>
+                <td>
+                  <span className="privacy-value">
+                    <ShieldCheck />
+                    Só restrições funcionais
+                  </span>
+                </td>
+                <td>
+                  <span className="privacy-value">
+                    <CircleCheck />
+                    Sim
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section className="identity-section">
+        <h2 className="phone-section-title">
+          <HistoryIcon />
+          Registro de acessos
+        </h2>
+        <p className="small-muted">Veja quem consultou informações ou recebeu uma autorização.</p>
+        {accessEntries.length ? (
+          <div className="privacy-access-list">
+            {accessEntries.map((entry) => (
+              <article className="panel privacy-access-entry" key={entry.id}>
+                <span className="privacy-access-icon">
+                  {entry.event === "viewed" ? <Eye /> : <ShieldCheck />}
+                </span>
+                <div>
+                  <strong>{entry.viewer}</strong>
+                  <p>{entry.dataViewed}</p>
+                  <time>
+                    {statusLabel[entry.event]} · {formatDateTime(entry.accessedAt)}
+                  </time>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="panel privacy-empty">
+            <Eye size={20} />
+            <p>Nenhum acesso registrado ainda.</p>
+            <span>
+              Quando um perfil autorizado consultar seus dados, o registro aparecerá aqui.
+            </span>
+          </div>
+        )}
+      </section>
+      <div className="privacy-promise">
+        <ShieldCheck />
+        <p>Você decide quem vê. Pode revogar a qualquer momento. Tratamento conforme a LGPD.</p>
+      </div>
+    </div>
   );
 }

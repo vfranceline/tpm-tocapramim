@@ -23,6 +23,18 @@ export type CheckIn = {
   region: string;
   pain: number;
   cycle: string;
+  regions?: string[];
+  pains?: Record<string, number>;
+  otherRegion?: string;
+  energyObservation?: string;
+  fatigueObservation?: string;
+  recoveryObservation?: string;
+  sleepSource?: string;
+  sleepSyncedAt?: string;
+  cyclePhase?: string;
+  cycleSymptoms?: string[];
+  cycleIntensity?: number;
+  cycleOther?: string;
 };
 export type Injury = {
   id: string;
@@ -53,6 +65,31 @@ export type Providencia = {
 };
 export type Consent = { athleteId: string; cycle: boolean };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
+export type ClubShareSections = {
+  injuries: boolean;
+  treatments: boolean;
+  evaluations: boolean;
+  recommendations: boolean;
+  cycle: boolean;
+};
+export type ClubShare = {
+  id: string;
+  athleteId: string;
+  club: string;
+  professionals: string[];
+  sections: ClubShareSections;
+  validUntil: string;
+  createdAt: string;
+  revokedAt?: string;
+};
+export type AccessLog = {
+  id: string;
+  athleteId: string;
+  viewer: string;
+  dataViewed: string;
+  accessedAt: string;
+  event: "viewed" | "granted" | "revoked" | "consent";
+};
 export type DemoState = {
   athletes: Athlete[];
   checkIns: CheckIn[];
@@ -61,6 +98,8 @@ export type DemoState = {
   providencias: Providencia[];
   consents: Consent[];
   grants: ShareGrant[];
+  clubShares: ClubShare[];
+  accessLog: AccessLog[];
 };
 export function createSeed(): DemoState {
   return {
@@ -158,7 +197,59 @@ export function createSeed(): DemoState {
     ],
     consents: [{ athleteId: "camila", cycle: false }],
     grants: [{ athleteId: "camila", profile: "coach", functional: true }],
+    clubShares: [],
+    accessLog: [],
   };
+}
+export function updateCycleConsent(state: DemoState, athleteId: string, cycle: boolean): DemoState {
+  const consent = state.consents.find((item) => item.athleteId === athleteId);
+  return {
+    ...state,
+    consents: consent
+      ? state.consents.map((item) => (item.athleteId === athleteId ? { ...item, cycle } : item))
+      : [...state.consents, { athleteId, cycle }],
+  };
+}
+export function addClubShare(state: DemoState, share: ClubShare): DemoState {
+  return {
+    ...state,
+    clubShares: [...state.clubShares, share],
+    accessLog: [
+      ...state.accessLog,
+      {
+        id: `access-${share.id}`,
+        athleteId: share.athleteId,
+        viewer: share.club,
+        dataViewed: `Acesso concedido a ${share.professionals.join(", ")}`,
+        accessedAt: share.createdAt,
+        event: "granted",
+      },
+    ],
+  };
+}
+export function revokeClubShare(state: DemoState, shareId: string, revokedAt: string): DemoState {
+  const share = state.clubShares.find((item) => item.id === shareId);
+  if (!share || share.revokedAt) return state;
+  return {
+    ...state,
+    clubShares: state.clubShares.map((item) =>
+      item.id === shareId ? { ...item, revokedAt } : item,
+    ),
+    accessLog: [
+      ...state.accessLog,
+      {
+        id: `revoke-${shareId}`,
+        athleteId: share.athleteId,
+        viewer: share.club,
+        dataViewed: "Acesso revogado",
+        accessedAt: revokedAt,
+        event: "revoked",
+      },
+    ],
+  };
+}
+export function addAccessLog(state: DemoState, entry: AccessLog): DemoState {
+  return { ...state, accessLog: [...state.accessLog, entry] };
 }
 export function evaluateAlert(
   state: DemoState,
@@ -168,18 +259,24 @@ export function evaluateAlert(
   const checks = state.checkIns.filter((c) => c.athleteId === athleteId);
   const lastThree = checks.slice(-3);
   const first = lastThree[0];
-  if (
-    !athlete ||
-    lastThree.length !== 3 ||
-    !first?.region ||
-    !lastThree.every((c) => c.region === first.region && c.pain > 0)
-  )
-    return null;
+  if (!athlete || lastThree.length !== 3 || !first) return null;
+  const reportedRegions = (check: CheckIn) => check.regions ?? (check.region ? [check.region] : []);
+  const firstRegions = reportedRegions(first).filter(
+    (region) => (first.pains?.[region] ?? (first.region === region ? first.pain : 0)) > 0,
+  );
+  const recurringRegion = firstRegions.find((region) =>
+    lastThree.every(
+      (check) =>
+        reportedRegions(check).includes(region) &&
+        (check.pains?.[region] ?? (check.region === region ? check.pain : 0)) > 0,
+    ),
+  );
+  if (!recurringRegion) return null;
   const recent = checks.slice(-14);
   const sleepAverage = recent.reduce((sum, c) => sum + c.sleep, 0) / recent.length;
   const loadIncrease = athlete.load - 100;
   if (loadIncrease < 20 || sleepAverage >= 6) return null;
-  return { athleteId, region: first.region, consecutive: 3, loadIncrease, sleepAverage };
+  return { athleteId, region: recurringRegion, consecutive: 3, loadIncrease, sleepAverage };
 }
 export function submitCheckIn(state: DemoState, checkIn: CheckIn): DemoState {
   const next = {
@@ -247,10 +344,16 @@ export function selectForProfile(state: DemoState, profile: Profile, athleteId =
     .filter((c) => profile === "health" || c.athleteId === athleteId)
     .map((c) => ({
       ...c,
-      cycle:
-        profile === "athlete" || state.consents.some((s) => s.athleteId === c.athleteId && s.cycle)
-          ? c.cycle
-          : "",
+      ...(profile === "athlete" ||
+      state.consents.some((s) => s.athleteId === c.athleteId && s.cycle)
+        ? {}
+        : {
+            cycle: "",
+            cyclePhase: undefined,
+            cycleSymptoms: undefined,
+            cycleIntensity: undefined,
+            cycleOther: undefined,
+          }),
     }));
   return {
     athletes,
