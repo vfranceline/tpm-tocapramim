@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maré em Campo — Brandbook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,144,900,100,1;1,144,900,100,1&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root{--bg:#FAF8F5;--sf:#fff;--ink:#18181B;--mut:#5f5f66;--ln:rgba(24,24,27,.2);--ro:#C84673;--ve:#1D7A5F;--az:#2E7DA6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F172A;--sf:#16213a;--ink:#F5F1EA;--mut:#9aa6bd;--ln:rgba(245,241,234,.22);--ro:#F43F5E;--ve:#10B981;--az:#38BDF8}}
+:root[data-theme="dark"]{--bg:#0F172A;--sf:#16213a;--ink:#F5F1EA;--mut:#9aa6bd;--ln:rgba(245,241,234,.22);--ro:#F43F5E;--ve:#10B981;--az:#38BDF8}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 'DM Sans',system-ui,sans-serif}
+.f,h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:900;font-variation-settings:"SOFT" 100,"WONK" 1;letter-spacing:-.025em;margin:0;line-height:.9}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.04em}
+section{max-width:1180px;margin:0 auto;padding:96px 28px;border-top:.5px solid var(--ln);display:grid;grid-template-columns:140px 1fr;gap:32px}
+.num{font-family:'Fraunces',serif;font-weight:900;font-size:72px;line-height:1;color:var(--ro)}
+.lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+h2{font-size:clamp(40px,6vw,76px);margin-bottom:24px}h2 em{font-style:italic;color:var(--ro)}
+p{max-width:62ch;color:var(--mut)}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:32px}
+.card{background:var(--sf);border:.5px solid var(--ln);padding:24px;border-radius:24px}
+svg{max-width:100%;height:auto}
+.cover{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;max-width:none;padding:0;border:0}
+.cover>div{padding:56px 48px;display:flex;flex-direction:column;justify-content:space-between}
+.wm{font-family:'Fraunces',serif;font-weight:900;font-variation-settings:"SOFT" 100,"WONK" 1;letter-spacing:-.04em;line-height:.82}
+.cover .wm{font-size:clamp(84px,12vw,190px)}
+.sw{height:130px;margin:-24px -24px 16px;border-radius:24px 24px 0 0;display:flex;align-items:flex-end;padding:14px;color:#fff;cursor:pointer;font-family:'Fraunces',serif;font-weight:900;font-size:26px}
+.row{display:flex;justify-content:space-between;align-items:center;border-bottom:.5px solid var(--ln);padding:12px 0;gap:12px}
+.dark{background:#0F172A;color:#F5F1EA;padding:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:24px;text-align:center}
+.x{border:.5px dashed var(--ro);padding:14px;text-align:center;font-size:12px;color:var(--mut);border-radius:14px;margin-bottom:8px}
+.phone{width:262px;margin:auto;background:var(--sf);border:1.5px solid var(--ink);border-radius:36px;padding:28px 20px;min-height:520px;display:flex;flex-direction:column;gap:12px}
+.btn{border:0;padding:15px;border-radius:999px;font:700 14px 'DM Sans';cursor:pointer;color:#fff;background:var(--ro)}
+.btn.o{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+.bar{height:10px;background:var(--ln);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ve),var(--ro))}
+.slide{aspect-ratio:16/9;background:var(--sf);border:.5px solid var(--ln);border-radius:20px;display:grid;grid-template-columns:1.2fr 1fr;padding:5%;gap:4%;align-items:center;container-type:inline-size;overflow:hidden}
+.slide h3{font-size:6.4cqw}
+.tog{position:fixed;right:16px;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;background:var(--sf);color:var(--ink);border:.5px solid var(--ln);padding:8px 14px;border-radius:99px;cursor:pointer;font:500 12px 'DM Sans'}
+@media(max-width:800px){section{grid-template-columns:1fr;padding:64px 20px}.cover{grid-template-columns:1fr}}
+@media print{.tog{display:none}section{break-inside:avoid;padding:40px 28px}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<button class="tog" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">◐ Dark / Light</button>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="sp" viewBox="-10 -10 20 20"><path d="M0-10C1-4 4-1 10 0 4 1 1 4 0 10-1 4-4 1-10 0-4-1-1-4 0-10Z" fill="currentColor"/></symbol>
+<symbol id="fl" viewBox="-50 -50 100 100"><g fill="currentColor"><ellipse cy="-26" rx="17" ry="24"/><ellipse cy="-26" rx="17" ry="24" transform="rotate(72)"/><ellipse cy="-26" rx="17" ry="24" transform="rotate(144)"/><ellipse cy="-26" rx="17" ry="24" transform="rotate(216)"/><ellipse cy="-26" rx="17" ry="24" transform="rotate(288)"/></g><circle r="11" style="fill:var(--bg)"/><circle r="4" fill="currentColor"/></symbol>
+<symbol id="lf" viewBox="0 -64 64 64"><path d="M0 0C4-34 34-62 64-62 62-30 34 0 0 0Z" fill="currentColor"/></symbol>
+<symbol id="wv" viewBox="0 0 120 24"><path d="M0 14c10-14 20-14 30 0s20 14 30 0 20-14 30 0 20 14 30 0V24H0Z" fill="currentColor"/></symbol>
+
+<!-- ILUSTRAÇÃO REDESENHADA: JOGADORA EM POSTURA NATURAL, CONFIANTE E SEGURANDO A BOLA -->
+<symbol id="fig" viewBox="0 0 320 400">
+  <!-- 1. FUNDO ORGÂNICO SUAVE -->
+  <path d="M62 198 C38 134, 82 70, 152 72 C214 74, 258 120, 252 188 C246 250, 196 292, 134 286 C86 282, 76 238, 62 198 Z" fill="#2E7DA6" opacity=".18"/>
+  <path d="M196 54 C228 32, 276 48, 280 90 C284 128, 242 142, 210 120 C186 104, 178 68, 196 54 Z" fill="#F2B8CC" opacity=".42"/>
+
+  <!-- Folhas botânicas sutis ao fundo -->
+  <g transform="translate(216 332) rotate(14)">
+    <use href="#lf" y="-88" width="88" height="88" style="color:#1D7A5F" opacity=".75"/>
+  </g>
+  <g transform="translate(46 254) rotate(-46)">
+    <use href="#lf" y="-76" width="76" height="76" style="color:#1D7A5F" opacity=".68"/>
+  </g>
+
+  <!-- Sombra suave no chão sob os dois pés -->
+  <ellipse cx="158" cy="368" rx="68" ry="9" fill="#18181B" opacity=".12"/>
+
+  <!-- 2. CABELO DE TRÁS (volumoso e cacheado/ondulado em curvas orgânicas) -->
+  <path d="M154 38 C134 36, 116 48, 112 66 C104 76, 102 94, 110 108 C116 118, 128 124, 138 122 L170 122 C182 124, 194 118, 200 106 C208 92, 204 74, 196 64 C190 46, 174 38, 154 38 Z" fill="#18181B"/>
+  <path d="M116 74 C108 82, 108 96, 116 106 M192 72 C200 82, 200 96, 192 106" fill="none" stroke="#2D2D35" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- 3. PERNAS FIRMEMENTE APOIADAS NO CHÃO (anatomia fluida) -->
+  <!-- Perna esquerda (peso apoiado) -->
+  <path d="M124 222 C122 248, 124 270, 127 288 C126 306, 127 326, 130 348 L144 348 C147 326, 148 306, 146 286 C149 268, 152 248, 152 222 Z" fill="#7B4A32"/>
+  <path d="M132 238 C130 256, 131 272, 133 284" fill="none" stroke="#945D41" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+
+  <!-- Perna direita (postura relaxada ao lado) -->
+  <path d="M158 222 C160 248, 166 268, 170 286 C172 306, 174 326, 178 348 L192 348 C194 326, 194 304, 191 284 C192 266, 190 246, 186 222 Z" fill="#7B4A32"/>
+  <path d="M162 230 C166 250, 170 268, 172 284" fill="none" stroke="#5F3623" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+  <path d="M178 240 C182 256, 184 272, 184 284" fill="none" stroke="#945D41" stroke-width="2.8" stroke-linecap="round" opacity=".6"/>
+
+  <!-- Meiões rosa queimado (#C84673) na altura da canela -->
+  <path d="M126 298 C132 296, 141 296, 147 298 C148 314, 147 332, 144 349 L130 349 C127 332, 126 314, 126 298 Z" fill="#C84673"/>
+  <path d="M127 305 Q136 303 146 305 M127 311 Q136 309 146 311" fill="none" stroke="#F3E6D3" stroke-width="2.4" stroke-linecap="round"/>
+
+  <path d="M171 298 C177 296, 186 296, 192 298 C194 314, 194 332, 192 349 L178 349 C175 332, 172 314, 171 298 Z" fill="#C84673"/>
+  <path d="M172 305 Q182 303 192 305 M173 311 Q182 309 192 311" fill="none" stroke="#F3E6D3" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- Chuteiras pretas bem apoiadas no solo -->
+  <path d="M129 347 C124 352, 114 356, 108 360 C105 362, 106 367, 112 367 L145 367 C148 367, 148 362, 147 356 L145 347 Z" fill="#18181B"/>
+  <path d="M110 365 L145 365" stroke="#F3E6D3" stroke-width="1.8" stroke-linecap="round"/>
+
+  <path d="M177 347 L175 356 C174 362, 175 367, 179 367 L212 367 C218 367, 219 362, 215 359 C208 355, 199 351, 193 347 Z" fill="#18181B"/>
+  <path d="M178 365 L213 365" stroke="#F3E6D3" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- 4. SHORT ESPORTIVO GRAFITE (#18181B) -->
+  <path d="M126 184 C144 188, 166 188, 184 184 C190 198, 194 214, 194 230 C182 234, 168 234, 158 230 L155 218 L152 230 C142 234, 128 234, 116 230 C116 214, 120 198, 126 184 Z" fill="#18181B"/>
+  <path d="M132 189 Q155 192 178 189" fill="none" stroke="#F3E6D3" stroke-width="1.5" stroke-linecap="round" opacity=".35"/>
+
+  <!-- 5. BRAÇO ESQUERDO (mão apoiada na cintura com naturalidade) -->
+  <path d="M122 122 C108 134, 96 148, 94 160 C92 170, 102 180, 120 186 C125 188, 128 184, 126 179 C114 174, 108 166, 109 160 C110 152, 118 142, 128 134 Z" fill="#7B4A32"/>
+  <path d="M106 154 C104 162, 108 170, 118 176" fill="none" stroke="#5F3623" stroke-width="2.2" stroke-linecap="round" opacity=".45"/>
+
+  <!-- 6. CAMISA ESPORTIVA VERDE ESMERALDA (#1D7A5F) -->
+  <path d="M122 118 C134 113, 174 113, 186 118 C184 140, 182 162, 186 186 C166 192, 144 192, 124 186 C128 162, 126 140, 122 118 Z" fill="#1D7A5F"/>
+  <!-- Mangas esportivas -->
+  <path d="M124 117 C114 120, 108 128, 106 138 L120 144 C122 135, 124 126, 124 117 Z" fill="#1D7A5F"/>
+  <path d="M184 117 C194 120, 200 128, 202 138 L188 144 C186 135, 184 126, 184 117 Z" fill="#1D7A5F"/>
+  <!-- Faixa rosa queimado (#C84673) + detalhe creme na camisa -->
+  <path d="M125 152 Q155 157 184 152 L185 162 Q155 167 125 162 Z" fill="#C84673"/>
+  <path d="M142 116 Q154 126 166 116" fill="none" stroke="#F3E6D3" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- 7. BOLA DE FUTEBOL APOIADA NO QUADRIL DIREITO -->
+  <circle cx="206" cy="196" r="27" fill="#FFFFFF" stroke="#18181B" stroke-width="2.6"/>
+  <!-- Gomos clássicos bem desenhados -->
+  <path d="M206 184 L217 192 L213 205 H199 L195 192 Z" fill="#18181B"/>
+  <path d="M206 184 V170 M217 192 L230 186 M195 192 L182 186 M213 205 L221 217 M199 205 L191 217" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- 8. BRAÇO DIREITO ENVOLVENDO E SEGURANDO A BOLA COM NATURALIDADE -->
+  <path d="M190 134 C202 146, 214 162, 222 178 C228 192, 226 206, 216 216 C206 225, 192 227, 180 222 C175 220, 176 213, 182 213 C192 214, 202 212, 208 206 C214 200, 214 190, 208 178 C201 164, 192 152, 184 142 Z" fill="#7B4A32"/>
+  <path d="M200 156 C208 168, 214 180, 215 192" fill="none" stroke="#945D41" stroke-width="2.6" stroke-linecap="round" opacity=".65"/>
+
+  <!-- 9. PESCOÇO & ROSTO SERENO E CONFIANTE -->
+  <path d="M146 98 L146 118 C151 122, 157 122, 162 118 L162 98 Z" fill="#7B4A32"/>
+  <path d="M147 104 Q154 109 161 104" fill="none" stroke="#5F3623" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+
+  <!-- Rosto bem proporcionado -->
+  <path d="M136 78 C136 60, 144 54, 154 54 C164 54, 172 60, 172 78 C172 94, 164 104, 154 104 C144 104, 136 94, 136 78 Z" fill="#7B4A32"/>
+  <!-- Orelhas e argolinhas delicadas -->
+  <circle cx="135" cy="82" r="3.5" fill="#7B4A32"/>
+  <circle cx="173" cy="82" r="3.5" fill="#7B4A32"/>
+  <circle cx="134" cy="87" r="3.6" fill="none" stroke="#F3E6D3" stroke-width="1.4"/>
+  <circle cx="174" cy="87" r="3.6" fill="none" stroke="#F3E6D3" stroke-width="1.4"/>
+
+  <!-- Expressão facial: sobrancelhas, olhos expressivos, nariz sutil, rubor e sorriso -->
+  <path d="M142 73 Q146 70.5 150 72.5 M158 72.5 Q162 70.5 166 73" fill="none" stroke="#18181B" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="146" cy="78" r="2.1" fill="#18181B"/>
+  <circle cx="162" cy="78" r="2.1" fill="#18181B"/>
+  <circle cx="146.7" cy="77.2" r=".7" fill="#FFFFFF"/>
+  <circle cx="162.7" cy="77.2" r=".7" fill="#FFFFFF"/>
+  <path d="M154 80 C153 84, 153 86, 155 86.5" fill="none" stroke="#5F3623" stroke-width="1.3" stroke-linecap="round"/>
+  <ellipse cx="143" cy="86" rx="4.5" ry="2.4" fill="#C84673" opacity=".28"/>
+  <ellipse cx="165" cy="86" rx="4.5" ry="2.4" fill="#C84673" opacity=".28"/>
+  <path d="M148 92 Q154 96.5 160 92" fill="none" stroke="#4A2516" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- 10. FRANJA ORGÂNICA & PEQUENO DETALHE TROPICAL NO CABELO -->
+  <path d="M134 74 C136 60, 146 54, 156 56 C166 58, 172 64, 174 74 C168 65, 160 62, 152 63 C144 64, 138 68, 134 74 Z" fill="#18181B"/>
+  <g transform="translate(122 64) rotate(-26)">
+    <use href="#lf" y="-18" width="18" height="18" style="color:#1D7A5F"/>
+  </g>
+  <use href="#fl" x="116" y="48" width="22" height="22" style="color:#C84673;--bg:#F3E6D3"/>
+
+  <!-- 11. AS 3 FAÍSCAS DAS POWERPUFF GIRLS -->
+  <use href="#sp" x="218" y="14" width="18" height="18" style="color:#C84673"/>
+  <use href="#sp" x="246" y="4" width="20" height="20" style="color:#1D7A5F"/>
+  <use href="#sp" x="274" y="16" width="18" height="18" style="color:#2E7DA6"/>
+</symbol>
+
+<symbol id="emb" viewBox="0 0 100 100"><clipPath id="ec"><circle cx="50" cy="50" r="44"/></clipPath><circle cx="50" cy="50" r="44" fill="#18181B"/><circle cx="50" cy="50" r="47.5" fill="none" stroke="#C84673" stroke-width="1.5"/><use href="#sp" x="28.5" y="13" width="9" height="9" style="color:#C84673"/><use href="#sp" x="44" y="8" width="12" height="12" style="color:#1D7A5F"/><use href="#sp" x="62.5" y="13" width="9" height="9" style="color:#2E7DA6"/><use href="#fl" x="26" y="30" width="48" height="48" style="color:#C84673;--bg:#18181B"/></symbol>
+</defs></svg>
+
+<!-- CAPA -->
+<section class="cover">
+<div>
+<div class="lab">Brandbook · Vol. 01 · 2026</div>
+<div><div class="lab" style="color:var(--ro);margin-bottom:16px">Hackathon BTX 2026 — Elas em Campo</div>
+<div class="wm"><span style="color:var(--ro)">maré</span><br><span style="color:var(--ve);font-size:.62em">em campo</span></div>
+<p style="margin-top:24px">Ciência do esporte feminino, ciclo e prontidão, com a elegância da Baía de Todos-os-Santos.</p></div>
+<div class="mono">UNEB — THE POWERPUFF GIRLS<br>Salvador, Bahia · Legado Copa Feminina 2027</div></div>
+<div style="align-items:center;justify-content:center"><svg viewBox="0 0 400 520" style="width:min(440px,92%)">
+<path d="M30 510V190A170 170 0 0 1 370 190V510Z" fill="#C84673" opacity=".14"/><path d="M52 510V196A148 148 0 0 1 348 196V510Z" fill="none" stroke="#C84673" stroke-width="2"/>
+<use href="#fig" x="62" y="80" width="276" height="345"/>
+<use href="#wv" x="30" y="440" width="340" height="68" style="color:#2E7DA6"/><use href="#wv" x="30" y="468" width="340" height="52" style="color:#1D7A5F"/>
+<use href="#fl" x="4" y="360" width="96" height="96" style="color:#C84673"/><use href="#lf" x="76" y="396" width="60" height="60" style="color:#1D7A5F"/><use href="#lf" x="-6" y="340" width="56" height="56" style="color:#1D7A5F;transform:scaleX(-1);transform-origin:center"/>
+<use href="#fl" x="316" y="330" width="70" height="70" style="color:#2E7DA6"/><use href="#sp" x="330" y="90" width="28" height="28" style="color:#C84673"/></svg></div>
+</section>
+
+<!-- 01 -->
+<section><div><div class="num">01</div><div class="lab">Conceito</div></div><div>
+<h2>Manifesto da <em>maré</em></h2>
+<p>A maré não pede licença: sobe, recua e volta. O corpo da atleta também. Maré em Campo traduz ciclo menstrual, carga de treino e prevenção de lesões como a de LCA em uma linguagem de cuidado, não de controle. Para a base e a várzea, onde a ciência raramente chega, a marca entrega evidência com sotaque baiano elegante, sem caricatura.</p>
+<div class="grid">
+<div class="card"><h3 style="color:var(--ro);font-size:30px">Florzinha</h3><p>Rosa · liderança, alertas e conquistas.</p></div>
+<div class="card"><h3 style="color:var(--ve);font-size:30px">Docinho</h3><p>Verde · campo, força e prontidão.</p></div>
+<div class="card"><h3 style="color:var(--az);font-size:30px">Lindinha</h3><p>Azul · ciclo, calma e dados.</p></div></div>
+<p class="mono" style="margin-top:24px">O trio aparece só como três faíscas e três cores funcionais: homenagem adulta, nunca personagem.</p></div></section>
+
+<!-- 02 -->
+<section><div><div class="num">02</div><div class="lab">Sistema de logo</div></div><div>
+<h2>Selos &amp; <em>assinatura</em></h2>
+<div class="grid">
+<div class="card" style="text-align:center;border-radius:200px 200px 24px 24px;padding-top:48px"><svg width="84" viewBox="0 0 100 100"><use href="#emb"/></svg><div class="wm" style="font-size:54px;margin-top:10px"><span style="color:var(--ro)">maré</span><br><span style="color:var(--ve);font-size:.6em">em campo</span></div><div class="lab" style="margin-top:12px">Principal</div></div>
+<div class="dark" style="border-radius:200px 200px 24px 24px;padding-top:48px"><svg width="84" viewBox="0 0 100 100"><use href="#emb"/></svg><div class="wm" style="font-size:54px;margin-top:10px"><span style="color:#F5F1EA">maré</span><br><span style="color:#F43F5E;font-size:.6em">em campo</span></div><div class="lab" style="margin-top:12px">Negativa</div></div>
+<div class="card" style="text-align:center"><svg width="150" viewBox="0 0 200 200"><path id="c" d="M100 100m-72 0a72 72 0 1 1 144 0a72 72 0 1 1-144 0" fill="none"/><text font-family="Fraunces,serif" font-weight="900" font-size="17" fill="#C84673" letter-spacing="3"><textPath href="#c">MARÉ EM CAMPO ✦ CIÊNCIA E CICLO ✦</textPath></text><use href="#fl" x="60" y="60" width="80" height="80" style="color:#C84673"/></svg><div class="lab">Selo circular</div></div>
+<div class="card" style="text-align:center"><svg width="120" viewBox="0 0 120 120"><rect x="6" y="6" width="108" height="108" rx="30" fill="#18181B"/><text x="60" y="84" text-anchor="middle" font-family="Fraunces,serif" font-weight="900" font-size="72" fill="#C84673">m</text><use href="#sp" x="78" y="20" width="22" height="22" style="color:#1D7A5F"/></svg><div class="lab" style="margin-top:8px">Monograma · ícone de app</div></div>
+</div>
+<div class="grid">
+<div class="card"><div class="lab">Área de proteção</div><svg viewBox="0 0 220 120" width="100%"><rect x="6" y="6" width="208" height="108" rx="14" fill="none" stroke="var(--ro)" stroke-dasharray="3 3"/><svg x="28" y="20" width="80" height="80" viewBox="0 0 100 100"><use href="#emb"/></svg><text x="116" y="62" font-family="Fraunces,serif" font-weight="900" font-size="30" fill="#C84673">maré</text><text x="116" y="86" font-family="Fraunces,serif" font-weight="900" font-size="20" fill="#1D7A5F">em campo</text></svg><p>Margem mínima = altura de uma faísca (x).</p></div>
+<div class="card"><div class="lab" style="margin-bottom:12px">Usos incorretos</div><div class="x">✕ Esticar ou rotacionar o selo</div><div class="x">✕ Unir as três faíscas numa só cor</div><div class="x">✕ Aplicar sobre foto sem contraste</div></div></div></div></section>
+
+<!-- 03 -->
+<section><div><div class="num">03</div><div class="lab">Cores</div></div><div>
+<h2>Neutros em <em>85%</em></h2>
+<p>Clique no swatch para copiar o HEX.</p>
+<div class="grid">
+<div class="card"><div class="sw" style="background:#C84673" onclick="copyHex('#C84673')">Rosa</div><div class="mono">#C84673 · RGB 200 70 115</div><p>Alertas, CTAs, conquistas. Dark #F43F5E.</p></div>
+<div class="card"><div class="sw" style="background:#1D7A5F" onclick="copyHex('#1D7A5F')">Verde</div><div class="mono">#1D7A5F · RGB 29 122 95</div><p>Prontidão física e campo. Dark #10B981.</p></div>
+<div class="card"><div class="sw" style="background:#2E7DA6" onclick="copyHex('#2E7DA6')">Azul</div><div class="mono">#2E7DA6 · RGB 46 125 166</div><p>Ciclo, Modo Maré e dados. Dark #38BDF8.</p></div></div>
+<div class="grid">
+<div class="card"><div class="sw" style="background:#FAF8F5;color:#18181B;border:.5px solid var(--ln)" onclick="copyHex('#FAF8F5')">Fundo</div><div class="mono">#FAF8F5</div></div>
+<div class="card"><div class="sw" style="background:#fff;color:#18181B;border:.5px solid var(--ln)" onclick="copyHex('#FFFFFF')">Superfície</div><div class="mono">#FFFFFF</div></div>
+<div class="card"><div class="sw" style="background:#18181B" onclick="copyHex('#18181B')">Grafite</div><div class="mono">#18181B</div></div>
+<div class="card"><div class="sw" style="background:#0F172A" onclick="copyHex('#0F172A')">Dark</div><div class="mono">#0F172A</div></div></div></div></section>
+
+<!-- 04 -->
+<section><div><div class="num">04</div><div class="lab">Tipografia</div></div><div>
+<h2>Serifa <em>macia</em>, texto limpo</h2>
+<div class="card">
+<div class="row"><span class="mono">H1 · Fraunces 900 Soft</span><span class="f" style="font-size:60px;color:var(--ro)">Prontidão</span></div>
+<div class="row"><span class="mono">H2 · Fraunces 900 itálico</span><span class="f" style="font-size:36px;font-style:italic">Modo Maré ativo</span></div>
+<div class="row"><span class="mono">Corpo · DM Sans 400</span><span>Sua carga desta semana está dentro da faixa segura.</span></div>
+<div class="row"><span class="mono">Legenda · DM Sans caixa-alta</span><span class="lab">Fase folicular · Dia 9</span></div>
+<div class="row"><span class="mono">Métrica · JetBrains Mono</span><span class="mono" style="font-size:22px;color:var(--ve)">87% · #1D7A5F</span></div></div>
+<p class="mono" style="margin-top:16px">Fraunces é a alternativa de fonte retrô-serifada para o lettering; substitua por Cormorant ou Playfair se preferir um tom mais clássico.</p></div></section>
+
+<!-- 05 -->
+<section><div><div class="num">05</div><div class="lab">Ilustração</div></div><div>
+<h2>Formas cheias, <em>movimento</em></h2>
+<div class="grid">
+<div class="card" style="background:#F6E4EB"><svg viewBox="0 0 320 400" style="max-height:330px;margin:auto;display:block;--bg:#F6E4EB"><use href="#fig"/></svg><p style="color:#18181B">Atleta em movimento, cabelo como onda.</p></div>
+<div class="card"><svg viewBox="0 0 300 220" width="100%"><use href="#lf" x="60" y="60" width="90" height="90" style="color:#1D7A5F"/><use href="#lf" x="150" y="40" width="90" height="90" style="color:#1D7A5F;transform:scaleX(-1);transform-origin:195px 0"/><use href="#fl" x="80" y="20" width="110" height="110" style="color:#C84673"/><use href="#fl" x="190" y="110" width="70" height="70" style="color:#2E7DA6"/><use href="#fl" x="30" y="130" width="60" height="60" style="color:#1D7A5F"/><use href="#sp" x="230" y="20" width="26" height="26" style="color:#C84673"/><use href="#sp" x="30" y="40" width="18" height="18" style="color:#2E7DA6"/></svg><p>Flora baiana: flores, folhas e faíscas.</p></div>
+<div class="card"><svg viewBox="0 0 300 220" width="100%"><use href="#wv" x="0" y="40" width="300" height="60" style="color:#2E7DA6"/><use href="#wv" x="0" y="80" width="300" height="60" style="color:#1D7A5F"/><use href="#wv" x="0" y="120" width="300" height="60" style="color:#C84673"/></svg><p>Ondas em camadas: Modo Maré.</p></div>
+<div class="card"><svg viewBox="0 0 300 220" width="100%"><circle cx="150" cy="110" r="84" fill="none" stroke="#1D7A5F" stroke-width="4"/><path d="M66 110h168M150 26v168" stroke="#1D7A5F" stroke-width="2"/><circle cx="150" cy="110" r="22" fill="none" stroke="#1D7A5F" stroke-width="4"/><use href="#sp" x="30" y="10" width="30" height="30" style="color:#C84673"/><use href="#sp" x="64" y="10" width="30" height="30" style="color:#1D7A5F"/><use href="#sp" x="98" y="10" width="30" height="30" style="color:#2E7DA6"/></svg><p>Linhas de campo e o trio de faíscas.</p></div></div>
+<div class="card" style="margin-top:20px"><div class="lab">Iconografia · traço 2px, pontas redondas</div>
+<svg viewBox="0 0 330 56" width="330" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:12px"><circle cx="28" cy="28" r="18" stroke="#1D7A5F"/><path d="M28 14l10 7-4 12H22l-4-12Z" stroke="#1D7A5F"/><path d="M84 32c8-14 14-14 22 0s14 14 22 0" stroke="#2E7DA6"/><path d="M180 44V12l24 16Z" stroke="#C84673"/><path d="M250 16c-14 4-18 22-4 28 14-4 20-22 4-28Z" stroke="#1D7A5F"/><circle cx="302" cy="28" r="18" stroke="#2E7DA6"/><path d="M302 18v11l7 5" stroke="#2E7DA6"/></svg></div></div></section>
+
+<!-- 06 -->
+<section><div><div class="num">06</div><div class="lab">Aplicações</div></div><div>
+<h2>Maré em <em>uso</em></h2>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="phone"><svg width="64" viewBox="0 0 100 100" style="margin:12px auto 0;display:block"><use href="#emb"/></svg>
+<div class="wm" style="text-align:center;font-size:48px"><span style="color:var(--ro)">maré</span><br><span style="color:var(--ve);font-size:.6em">em campo</span></div><p style="text-align:center;font-size:13px;margin:0 auto">Seu corpo tem ritmo. O campo também.</p><div style="flex:1"></div>
+<button class="btn">Entrar como Atleta</button><button class="btn o">Entrar como Comissão Técnica</button></div>
+<div class="phone" style="gap:14px"><div class="lab">Olá, atleta · Dia 9</div>
+<div style="display:flex;gap:14px;align-items:center"><svg width="76" viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="none" stroke="var(--ln)" stroke-width="8"/><circle cx="40" cy="40" r="32" fill="none" stroke="var(--ve)" stroke-width="8" stroke-dasharray="175 201" stroke-linecap="round" transform="rotate(-90 40 40)"/></svg><div><div class="f" style="color:var(--ve);font-size:34px">87%</div><div class="lab">Prontidão física</div></div></div>
+<div class="card" style="padding:14px;border-radius:18px"><div class="lab" style="color:var(--az)">Modo Maré · Folicular</div><svg viewBox="0 0 200 40" width="100%"><use href="#wv" x="0" y="8" width="200" height="32" style="color:var(--az)"/><circle cx="62" cy="14" r="5" fill="var(--ro)"/></svg></div>
+<div class="card" style="padding:14px;border-radius:18px"><div class="lab">Termômetro Dendê · carga invisível</div><div class="bar" style="margin:8px 0"><i style="width:68%"></i></div><div class="mono">68 / 100 · atenção LCA</div></div>
+<div class="card" style="padding:14px;border-radius:18px;background:var(--ro);color:#fff;border:0"><div class="lab" style="color:#fff">Passaporte da Cria</div><div class="f" style="font-size:24px;margin-top:4px">Sub-17 · Salvador ✦✦✦</div></div></div></div>
+<div class="lab" style="margin:40px 0 12px">Slide 16:9 · Demo Day</div>
+<div class="slide"><div><div class="lab" style="color:var(--ro)">Hackathon BTX 2026</div><h3 style="margin-top:1.4cqw">Cuidar da <span style="color:var(--az)">maré</span><br>é vencer o <span style="color:var(--ro)">jogo.</span></h3><p style="font-size:1.4cqw;margin-top:2cqw">Prontidão, ciclo e carreira em um só ecossistema para a base do futebol feminino.</p><div class="mono" style="font-size:1.2cqw;margin-top:2cqw">UNEB — THE POWERPUFF GIRLS</div></div><svg viewBox="0 0 320 400" style="max-height:100%"><use href="#fig"/></svg></div>
+</div></section>
+
+<section style="display:block;text-align:center"><svg width="56" viewBox="0 0 100 100"><use href="#emb"/></svg><p class="mono" style="margin:12px auto">MARÉ EM CAMPO · BRANDBOOK 2026 · PDF: Export → PDF</p></section>
+
+<script>
+function copyHex(hex){
+  try{
+    var el=document.createElement('textarea');
+    el.value=hex;
+    el.setAttribute('readonly','');
+    el.style.position='absolute';
+    el.style.left='-9999px';
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+  }catch(e){}
+}
+</script>
+</body>
+</html>

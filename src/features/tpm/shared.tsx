@@ -83,7 +83,7 @@ export function pageHead(title: string, description: string) {
 }
 export function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="TPM — início">
+    <Link to="/" className="brand" aria-label="TPM — Toca Pra Mim — início">
       <span className="brand-icon">
         <Activity size={24} />
       </span>
