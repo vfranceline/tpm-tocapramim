@@ -1099,6 +1099,12 @@ textarea.input {
   display: flex;
   align-items: flex-start;
   gap: 13px;
+  min-width: 0;
+}
+.timeline-item > div {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
 }
 .timeline-item::before {
   position: absolute;
@@ -1273,7 +1279,10 @@ textarea.input {
 .phone-content {
   padding: 25px 23px;
   flex: 1;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1385,15 +1394,20 @@ textarea.input {
 .bottom-nav {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
   background: var(--card);
   border-top: 0.5px solid var(--border);
-  padding: 12px 4px 18px;
+  padding: 10px 4px 16px;
   flex-shrink: 0;
 }
 .bottom-nav .bottom-item {
   min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 2px;
   white-space: nowrap;
-  font-size: 9px;
+  font-size: 10px;
+  line-height: 1.15;
 }
 .bottom-item svg {
   width: 19px;
@@ -1401,6 +1415,191 @@ textarea.input {
 }
 .bottom-nav .bottom-item.active {
   color: var(--primary);
+}
+.athlete-nutrition {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+}
+.athlete-nutrition .panel {
+  margin-bottom: 0;
+}
+.athlete-nutrition-header .eyebrow {
+  margin-bottom: 6px;
+}
+.athlete-nutrition-header .intro-text {
+  margin-bottom: 0;
+}
+.athlete-nutrition-hydration-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.athlete-nutrition-hydration-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.athlete-nutrition-hydration-label span {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.athlete-nutrition-hydration-label small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-hydration-value {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--data);
+  white-space: nowrap;
+}
+.athlete-nutrition-hydration-track {
+  height: 7px;
+  margin-top: 12px;
+  border: 0.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  overflow: hidden;
+}
+.athlete-nutrition-hydration-fill {
+  width: clamp(0%, var(--hydration-width, 0%), 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--data);
+  transition: width 220ms ease;
+}
+.athlete-nutrition-focus {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--border);
+}
+.athlete-nutrition-focus-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--readiness);
+}
+.athlete-nutrition-focus-badge svg {
+  flex: 0 0 16px;
+  margin-top: 2px;
+}
+.athlete-nutrition-focus-badge strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.athlete-nutrition-focus p {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-section {
+  min-width: 0;
+  max-width: 100%;
+}
+.athlete-nutrition-section .phone-section-title {
+  margin-bottom: 4px;
+}
+.athlete-nutrition-cycle-card {
+  background: color-mix(in srgb, var(--primary) 6%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+}
+.athlete-nutrition-cycle-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.athlete-nutrition-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.athlete-nutrition-cycle-card h2 {
+  font-size: 16px;
+  line-height: 1.3;
+  margin-bottom: 6px;
+}
+.athlete-nutrition-cycle-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-plan-body {
+  min-width: 0;
+  flex: 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.athlete-nutrition-plan-body strong,
+.athlete-nutrition-plan-body p,
+.athlete-nutrition-plan-body time {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.athlete-nutrition-plan-body p {
+  white-space: pre-line;
+}
+.athlete-nutrition-question {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 8px !important;
+  padding: 8px 10px;
+  border: 0.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground) !important;
+  font-size: 12px !important;
+}
+.athlete-nutrition-question svg {
+  flex: 0 0 13px;
+  margin-top: 2px;
+  color: var(--data);
+}
+.athlete-nutrition-question span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.athlete-nutrition-empty strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+.athlete-nutrition-empty p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  padding-left: 18px;
+  border-top: 0.5px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--foreground);
 }
 .checkin-stepper {
   display: flex;
@@ -2745,6 +2944,11 @@ textarea.input {
   .confirm-modal {
     width: calc(100% - 30px);
     padding: 25px;
+  }
+}
+@media (max-width: 400px) {
+  .bottom-nav .bottom-item {
+    font-size: 9px;
   }
 }
 .health-role-bar {
