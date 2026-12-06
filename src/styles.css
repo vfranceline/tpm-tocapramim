@@ -2804,6 +2804,7 @@ textarea.input {
   font-size: 12px;
 }
 .cie-card {
+  display: block;
   width: min(278px, calc(100% - 20px));
   aspect-ratio: 1 / 1.55;
   margin: 0 auto;
@@ -2824,6 +2825,9 @@ textarea.input {
   transform-style: preserve-3d;
   transition: transform 0.6s ease;
   box-shadow: 0 18px 38px rgba(15,23,42,.18);
+}
+.cie-card.is-flipped .cie-card-inner {
+  transform: rotateY(180deg);
 }
 .cie-face {
   position: absolute;
