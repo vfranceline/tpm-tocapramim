@@ -3,6 +3,7 @@ import {
   addClubShare,
   createSeed,
   evaluateAlert,
+  saveClinicalRecord,
   revokeClubShare,
   selectForProfile,
   updateCycleConsent,
@@ -72,5 +73,38 @@ describe("athlete privacy controls", () => {
     lastThree[2]!.regions = ["joelho"];
     lastThree[2]!.pains = { joelho: 2 };
     expect(evaluateAlert(seed, "camila")).toBeNull();
+  });
+
+  it("saves clinician-entered records and updates the athlete without exposing notes to coaches", () => {
+    const seed = createSeed();
+    const next = saveClinicalRecord(
+      seed,
+      {
+        id: "clinical-1",
+        athleteId: "camila",
+        kind: "Avaliação funcional",
+        date: "2026-12-06",
+        title: "Avaliação de mobilidade",
+        region: "coxa direita",
+        details: "Mobilidade em acompanhamento.",
+        treatment: "Reavaliar em sete dias.",
+      },
+      {
+        status: "Em acompanhamento",
+        availability: "Treino adaptado",
+        load: 110,
+        functional: "Evitar sprints até a reavaliação.",
+      },
+    );
+
+    expect(next.athletes.find((item) => item.id === "camila")?.status).toBe("Em acompanhamento");
+    expect(selectForProfile(next, "health").clinicalRecords?.[0]?.details).toBe(
+      "Mobilidade em acompanhamento.",
+    );
+    expect(selectForProfile(next, "athlete").clinicalRecords?.[0]?.treatment).toBe(
+      "Reavaliar em sete dias.",
+    );
+    expect("clinicalRecords" in selectForProfile(next, "coach")).toBe(false);
+    expect(next.providencias).toHaveLength(seed.providencias.length);
   });
 });

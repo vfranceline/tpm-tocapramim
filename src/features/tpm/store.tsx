@@ -7,11 +7,14 @@ import {
   addClubShare,
   revokeClubShare,
   addAccessLog,
+  saveClinicalRecord,
   type DemoState,
   type CheckIn,
   type Providencia,
   type ClubShare,
   type AccessLog,
+  type ClinicalRecord,
+  type Athlete,
 } from "@/data/demo";
 const STORAGE_KEY = "tpm-demo-v1";
 type Store = {
@@ -22,6 +25,12 @@ type Store = {
   shareWithClub: (data: Omit<ClubShare, "id" | "athleteId" | "createdAt" | "revokedAt">) => void;
   revokeShare: (shareId: string) => void;
   logAccess: (data: Omit<AccessLog, "id" | "athleteId" | "accessedAt">) => void;
+  addClinicalRecord: (
+    record: Omit<ClinicalRecord, "id" | "athleteId">,
+    athleteId: string,
+    update: Pick<Athlete, "status" | "availability" | "load" | "functional">,
+    publishGuidance: boolean,
+  ) => void;
   reset: () => void;
 };
 const Context = createContext<Store | null>(null);
@@ -45,6 +54,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
           setState({
             ...createSeed(),
             ...data,
+            clinicalRecords: Array.isArray(data.clinicalRecords) ? data.clinicalRecords : [],
             clubShares: Array.isArray(data.clubShares) ? data.clubShares : [],
             accessLog: Array.isArray(data.accessLog) ? data.accessLog : [],
           });
@@ -93,6 +103,31 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         accessedAt: new Date().toISOString(),
       }),
     );
+  const addClinicalRecord: Store["addClinicalRecord"] = (
+    record,
+    athleteId,
+    update,
+    publishGuidance,
+  ) =>
+    setState((current) => {
+      const clinicalRecord: ClinicalRecord = {
+        ...record,
+        id: crypto.randomUUID(),
+        athleteId,
+      };
+      const providencia: Providencia | null = publishGuidance
+        ? {
+            id: crypto.randomUUID(),
+            athleteId,
+            action: "Orientação funcional da equipe de saúde",
+            note: `Registro de ${record.kind}: ${record.title}`,
+            guidance: update.functional,
+            published: true,
+            date: record.date,
+          }
+        : null;
+      return saveClinicalRecord(current, clinicalRecord, update, providencia ?? undefined);
+    });
   return (
     <Context.Provider
       value={{
@@ -103,6 +138,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         shareWithClub,
         revokeShare,
         logAccess,
+        addClinicalRecord,
         reset: () => setState(createSeed()),
       }}
     >

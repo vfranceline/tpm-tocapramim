@@ -612,6 +612,27 @@ export function AthleteApp() {
                   Histórico de cuidado
                 </h2>
                 <div className="timeline">
+                  {(state.clinicalRecords ?? [])
+                    .filter((record) => record.athleteId === "camila")
+                    .slice()
+                    .reverse()
+                    .map((record) => (
+                      <div className="timeline-item" key={record.id}>
+                        <span className="timeline-icon">
+                          <ClipboardList />
+                        </span>
+                        <div>
+                          <strong>{record.title}</strong>
+                          <p>
+                            {record.kind}
+                            {record.region ? ` · ${record.region}` : ""}
+                          </p>
+                          <p>{record.details}</p>
+                          {record.treatment && <p>{record.treatment}</p>}
+                          <time>{record.date} · Equipe de saúde</time>
+                        </div>
+                      </div>
+                    ))}
                   {(view.providencias ?? [])
                     .slice()
                     .reverse()
@@ -843,6 +864,27 @@ function IdentityTab() {
           <ClipboardList />
           Avaliações físicas e funcionais
         </h2>
+        {(state.clinicalRecords ?? [])
+          .filter((record) => record.athleteId === "camila")
+          .slice()
+          .reverse()
+          .map((record) => (
+            <article className="panel identity-record" key={record.id}>
+              <span className="identity-record-icon">
+                <ClipboardList />
+              </span>
+              <div>
+                <strong>{record.title}</strong>
+                <p>
+                  {record.kind}
+                  {record.region ? ` · ${record.region}` : ""}
+                </p>
+                <p>{record.details}</p>
+                {record.treatment && <p>{record.treatment}</p>}
+                <time>{record.date} · Equipe de saúde</time>
+              </div>
+            </article>
+          ))}
         <article className="panel">
           <div className="identity-evaluation">
             <span>

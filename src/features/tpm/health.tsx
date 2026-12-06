@@ -16,6 +16,10 @@ import {
   Users,
   Info,
   Check,
+  Plus,
+  Save,
+  FileText,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -31,9 +35,10 @@ import {
   LockedCycle,
   CareNote,
 } from "./shared";
-import { selectForProfile, sleepLabel, type Alert, type Athlete } from "@/data/demo";
+import { selectForProfile, sleepLabel, type Alert, type Athlete, type Status } from "@/data/demo";
+import { buildLoadReportHtml } from "@/lib/load-report";
 export function HealthWorkspace() {
-  const { state, record, logAccess } = useDemo();
+  const { state, record, logAccess, addClinicalRecord } = useDemo();
   const view = selectForProfile(state, "health");
   const [tab, setTab] = useState("alerts");
   const [selectedId, setSelectedId] = useState("");
@@ -46,15 +51,38 @@ export function HealthWorkspace() {
   );
   const [publish, setPublish] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [reportPopupBlocked, setReportPopupBlocked] = useState(false);
   const alerts = view.alerts.filter((a): a is Alert => "region" in a);
   const alert = alerts.find((a) => a.id === selectedId);
   const athlete = view.athletes.find((a) => a.id === alert?.athleteId);
   const checks = (view.checkIns ?? []).filter((c) => c.athleteId === alert?.athleteId);
   const records = (view.providencias ?? []).filter((p) => p.athleteId === alert?.athleteId);
+  const activeAthlete = selectedAthlete
+    ? (view.athletes.find((item) => item.id === selectedAthlete.id) ?? selectedAthlete)
+    : null;
   function openAlert(id: string) {
     setSelectedId(id);
     setSaved(false);
     setNote("");
+  }
+  function openLoadReport() {
+    if (!athlete || !alert) return;
+    const reportWindow = window.open("", "_blank");
+    if (!reportWindow) {
+      setReportPopupBlocked(true);
+      return;
+    }
+    setReportPopupBlocked(false);
+    reportWindow.opener = null;
+    reportWindow.document.write(
+      buildLoadReportHtml({
+        athlete,
+        alert,
+        checkIns: checks,
+        generatedAt: new Date().toLocaleString("pt-BR"),
+      }),
+    );
+    reportWindow.document.close();
   }
   return (
     <Workspace
@@ -309,6 +337,25 @@ export function HealthWorkspace() {
                         ))}
                       </select>
                     </div>
+                    {action === "Revisar a carga de treino" && (
+                      <div className="load-report-action">
+                        <p>
+                          Consulte a evolução de carga, sono e recuperação em uma visualização
+                          ampliada.
+                        </p>
+                        <Button type="button" variant="outline" onClick={openLoadReport}>
+                          <FileText />
+                          Abrir relatório em nova aba
+                          <ExternalLink />
+                        </Button>
+                        {reportPopupBlocked && (
+                          <span role="alert">
+                            A nova aba foi bloqueada pelo navegador. Permita pop-ups para este site
+                            e tente novamente.
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <div className="field">
                       <label htmlFor="clinical-note">Nota do atendimento</label>
                       <textarea
@@ -475,21 +522,22 @@ export function HealthWorkspace() {
             <SheetContent className="detail-drawer">
               <SheetTitle>Ficha da atleta</SheetTitle>
               <SheetDescription>Histórico clínico-esportivo e acompanhamento.</SheetDescription>
-              {selectedAthlete && (
+              {activeAthlete && (
                 <>
                   <div className="drawer-profile">
-                    <span className="avatar">{selectedAthlete.initials}</span>
+                    <span className="avatar">{activeAthlete.initials}</span>
                     <div>
-                      <h2 className="text-2xl mb-2">{selectedAthlete.name}</h2>
-                      <StatusBadge status={selectedAthlete.status} />
+                      <h2 className="text-2xl mb-2">{activeAthlete.name}</h2>
+                      <StatusBadge status={activeAthlete.status} />
                     </div>
                   </div>
+                  <ClinicalRecordForm athlete={activeAthlete} onSave={addClinicalRecord} />
                   <section className="drawer-section">
                     <h3>Evolução recente</h3>
-                    {(view.checkIns ?? []).some((c) => c.athleteId === selectedAthlete.id) ? (
+                    {(view.checkIns ?? []).some((c) => c.athleteId === activeAthlete.id) ? (
                       <EvolutionChart
                         checks={(view.checkIns ?? []).filter(
-                          (c) => c.athleteId === selectedAthlete.id,
+                          (c) => c.athleteId === activeAthlete.id,
                         )}
                       />
                     ) : (
@@ -501,7 +549,7 @@ export function HealthWorkspace() {
                   <section className="drawer-section">
                     <h3>Relatos dos check-ins</h3>
                     {(view.checkIns ?? [])
-                      .filter((check) => check.athleteId === selectedAthlete.id)
+                      .filter((check) => check.athleteId === activeAthlete.id)
                       .slice(-3)
                       .reverse()
                       .map((check) => (
@@ -534,11 +582,11 @@ export function HealthWorkspace() {
                   </section>
                   <section className="drawer-section">
                     <h3>Lesões e tratamentos</h3>
-                    {(view.injuries ?? []).filter((i) => i.athleteId === selectedAthlete.id)
+                    {(view.injuries ?? []).filter((i) => i.athleteId === activeAthlete.id)
                       .length ? (
                       <div className="timeline">
                         {(view.injuries ?? [])
-                          .filter((i) => i.athleteId === selectedAthlete.id)
+                          .filter((i) => i.athleteId === activeAthlete.id)
                           .map((i) => (
                             <div className="timeline-item" key={i.id}>
                               <span className="timeline-icon">
@@ -558,15 +606,45 @@ export function HealthWorkspace() {
                       </p>
                     )}
                   </section>
+                  {(view.clinicalRecords ?? []).some(
+                    (item) => item.athleteId === activeAthlete.id,
+                  ) && (
+                    <section className="drawer-section">
+                      <h3>Avaliações e registros de saúde</h3>
+                      <div className="timeline">
+                        {(view.clinicalRecords ?? [])
+                          .filter((item) => item.athleteId === activeAthlete.id)
+                          .slice()
+                          .reverse()
+                          .map((item) => (
+                            <div className="timeline-item" key={item.id}>
+                              <span className="timeline-icon">
+                                <ClipboardCheck />
+                              </span>
+                              <div>
+                                <strong>{item.title}</strong>
+                                <p>
+                                  {item.kind}
+                                  {item.region ? ` · ${item.region}` : ""}
+                                </p>
+                                <p>{item.details}</p>
+                                {item.treatment && <p>{item.treatment}</p>}
+                                <time>{item.date}</time>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </section>
+                  )}
                   <section className="drawer-section">
                     {(view.consents ?? []).some(
-                      (c) => c.athleteId === selectedAthlete.id && c.cycle,
+                      (c) => c.athleteId === activeAthlete.id && c.cycle,
                     ) ? (
                       <>
                         <h3>Registro do ciclo</h3>
                         <p>
                           {(view.checkIns ?? [])
-                            .filter((c) => c.athleteId === selectedAthlete.id)
+                            .filter((c) => c.athleteId === activeAthlete.id)
                             .at(-1)?.cycle || "Não informado"}
                         </p>
                       </>
@@ -577,7 +655,7 @@ export function HealthWorkspace() {
                   <section className="drawer-section">
                     <h3>Providências e orientações</h3>
                     {(view.providencias ?? [])
-                      .filter((p) => p.athleteId === selectedAthlete.id)
+                      .filter((p) => p.athleteId === activeAthlete.id)
                       .map((p) => (
                         <div className="guidance" key={p.id}>
                           <p>{p.guidance || p.note}</p>
@@ -593,5 +671,244 @@ export function HealthWorkspace() {
         </>
       )}
     </Workspace>
+  );
+}
+
+const healthStatuses: Status[] = [
+  "Estável",
+  "Atenção",
+  "Em acompanhamento",
+  "Avaliação necessária",
+];
+const availabilityOptions = ["Disponível", "Treino adaptado", "Em avaliação"];
+
+function ClinicalRecordForm({
+  athlete,
+  onSave,
+}: {
+  athlete: Athlete;
+  onSave: ReturnType<typeof useDemo>["addClinicalRecord"];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [kind, setKind] = useState<
+    "Lesão/ocorrência" | "Avaliação funcional" | "Tratamento/recuperação"
+  >("Avaliação funcional");
+  const [date, setDate] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate(),
+    ).padStart(2, "0")}`;
+  });
+  const [title, setTitle] = useState("");
+  const [region, setRegion] = useState("");
+  const [details, setDetails] = useState("");
+  const [treatment, setTreatment] = useState("");
+  const [status, setStatus] = useState<Status>(athlete.status);
+  const [availability, setAvailability] = useState(athlete.availability);
+  const [load, setLoad] = useState(String(athlete.load));
+  const [functional, setFunctional] = useState(athlete.functional);
+  const [publishGuidance, setPublishGuidance] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  return (
+    <section className="drawer-section clinical-record-section">
+      <div className="clinical-record-heading">
+        <div>
+          <h3>Dados da atleta</h3>
+          <p>Registre avaliações e atualize o acompanhamento clínico-esportivo.</p>
+        </div>
+        <Button
+          variant={expanded ? "outline" : "default"}
+          onClick={() => {
+            setExpanded((open) => !open);
+            setSaved(false);
+          }}
+        >
+          {expanded ? <ArrowLeft /> : <Plus />}
+          {expanded ? "Fechar" : "Novo registro"}
+        </Button>
+      </div>
+      {saved && (
+        <div className="success" role="status">
+          <CircleCheck size={19} />
+          <span>
+            Registro salvo. Os dados clínicos ficam visíveis apenas para a atleta e profissionais de
+            saúde.
+          </span>
+        </div>
+      )}
+      {expanded && (
+        <form
+          className="clinical-record-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave(
+              {
+                kind,
+                date,
+                title: title.trim(),
+                region: region.trim(),
+                details: details.trim(),
+                treatment: treatment.trim(),
+              },
+              athlete.id,
+              {
+                status,
+                availability,
+                load: Number(load),
+                functional: functional.trim() || athlete.functional,
+              },
+              publishGuidance && Boolean(functional.trim()),
+            );
+            setSaved(true);
+            setExpanded(false);
+            setTitle("");
+            setRegion("");
+            setDetails("");
+            setTreatment("");
+          }}
+        >
+          <p className="clinical-record-privacy">
+            <LockKeyhole size={15} />
+            Notas clínicas não são compartilhadas com a comissão técnica.
+          </p>
+          <label className="field">
+            <span>Tipo de registro</span>
+            <select
+              className="input"
+              value={kind}
+              onChange={(event) => setKind(event.target.value as typeof kind)}
+            >
+              <option>Avaliação funcional</option>
+              <option>Lesão/ocorrência</option>
+              <option>Tratamento/recuperação</option>
+            </select>
+          </label>
+          <div className="clinical-record-grid">
+            <label className="field">
+              <span>Data do registro</span>
+              <input
+                className="input"
+                type="date"
+                required
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Região / contexto</span>
+              <input
+                className="input"
+                maxLength={100}
+                value={region}
+                onChange={(event) => setRegion(event.target.value)}
+                placeholder="Ex.: coxa direita"
+              />
+            </label>
+          </div>
+          <label className="field">
+            <span>Título do registro</span>
+            <input
+              className="input"
+              required
+              maxLength={140}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Ex.: Avaliação de mobilidade"
+            />
+          </label>
+          <label className="field">
+            <span>Observações clínicas e achados</span>
+            <textarea
+              className="input"
+              required
+              maxLength={2000}
+              value={details}
+              onChange={(event) => setDetails(event.target.value)}
+              placeholder="Registre os achados e o contexto do atendimento."
+            />
+          </label>
+          <label className="field">
+            <span>Tratamento ou plano de recuperação</span>
+            <textarea
+              className="input"
+              maxLength={2000}
+              value={treatment}
+              onChange={(event) => setTreatment(event.target.value)}
+              placeholder="Condutas e próximos passos do acompanhamento."
+            />
+          </label>
+          <div className="clinical-plan-fields">
+            <h4>Atualizar acompanhamento esportivo</h4>
+            <div className="clinical-record-grid">
+              <label className="field">
+                <span>Status</span>
+                <select
+                  className="input"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value as Status)}
+                >
+                  {healthStatuses.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Disponibilidade</span>
+                <select
+                  className="input"
+                  value={availability}
+                  onChange={(event) => setAvailability(event.target.value)}
+                >
+                  {availabilityOptions.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="field">
+              <span>Carga semanal relativa · % da média</span>
+              <input
+                className="input"
+                type="number"
+                min="0"
+                max="300"
+                required
+                value={load}
+                onChange={(event) => setLoad(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Orientação funcional</span>
+              <textarea
+                className="input"
+                maxLength={1000}
+                value={functional}
+                onChange={(event) => setFunctional(event.target.value)}
+              />
+            </label>
+            <div className="record-switch">
+              <label htmlFor={`publish-guidance-${athlete.id}`}>
+                Compartilhar somente a orientação funcional com a comissão
+              </label>
+              <Switch
+                id={`publish-guidance-${athlete.id}`}
+                checked={publishGuidance}
+                onCheckedChange={setPublishGuidance}
+              />
+            </div>
+          </div>
+          <div className="clinical-record-actions">
+            <Button type="button" variant="outline" onClick={() => setExpanded(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit">
+              <Save />
+              Salvar dados da atleta
+            </Button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

@@ -44,6 +44,16 @@ export type Injury = {
   description: string;
   treatment: string;
 };
+export type ClinicalRecord = {
+  id: string;
+  athleteId: string;
+  kind: "Lesão/ocorrência" | "Avaliação funcional" | "Tratamento/recuperação";
+  date: string;
+  title: string;
+  region: string;
+  details: string;
+  treatment: string;
+};
 export type Alert = {
   id: string;
   athleteId: string;
@@ -94,6 +104,7 @@ export type DemoState = {
   athletes: Athlete[];
   checkIns: CheckIn[];
   injuries: Injury[];
+  clinicalRecords: ClinicalRecord[];
   alerts: Alert[];
   providencias: Providencia[];
   consents: Consent[];
@@ -183,6 +194,7 @@ export function createSeed(): DemoState {
         treatment: "Fisioterapia em andamento; retorno progressivo.",
       },
     ],
+    clinicalRecords: [],
     alerts: [],
     providencias: [
       {
@@ -317,6 +329,23 @@ export function saveProvidencia(state: DemoState, item: Providencia): DemoState 
     ),
   };
 }
+export function saveClinicalRecord(
+  state: DemoState,
+  record: ClinicalRecord,
+  update: Pick<Athlete, "status" | "availability" | "load" | "functional">,
+  publishedGuidance?: Providencia,
+): DemoState {
+  return {
+    ...state,
+    clinicalRecords: [...state.clinicalRecords, record],
+    providencias: publishedGuidance
+      ? [...state.providencias, publishedGuidance]
+      : state.providencias,
+    athletes: state.athletes.map((athlete) =>
+      athlete.id === record.athleteId ? { ...athlete, ...update, updated: "Agora" } : athlete,
+    ),
+  };
+}
 export function selectForProfile(state: DemoState, profile: Profile, athleteId = "camila") {
   const athletes =
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
@@ -361,6 +390,7 @@ export function selectForProfile(state: DemoState, profile: Profile, athleteId =
     alerts: state.alerts.filter((a) => profile === "health" || a.athleteId === athleteId),
     checkIns,
     injuries: state.injuries.filter((i) => profile === "health" || i.athleteId === athleteId),
+    clinicalRecords: state.clinicalRecords.filter((record) => record.athleteId === athleteId),
     providencias: state.providencias.filter(
       (p) => profile === "health" || p.athleteId === athleteId,
     ),

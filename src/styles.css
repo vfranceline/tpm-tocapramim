@@ -939,6 +939,29 @@ textarea.input {
   flex-direction: column;
   gap: 19px;
 }
+.load-report-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 14px;
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+}
+.load-report-action p,
+.load-report-action span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.load-report-action button {
+  min-height: 44px;
+}
+.load-report-action button svg:last-child {
+  width: 15px;
+  height: 15px;
+}
 .record-form h2 {
   font-size: 21px;
 }
@@ -1602,6 +1625,84 @@ textarea.input {
 }
 .health-checkin-record .health-checkin-cycle {
   color: var(--data);
+}
+.clinical-record-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.clinical-record-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.clinical-record-heading h3 {
+  margin-bottom: 5px;
+}
+.clinical-record-heading p {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.clinical-record-heading button {
+  flex: 0 0 auto;
+}
+.clinical-record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 16px;
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--background);
+}
+.clinical-record-form .field > span {
+  font-size: 13px;
+  font-weight: 500;
+}
+.clinical-record-form textarea.input {
+  min-height: 82px;
+}
+.clinical-record-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.clinical-record-privacy svg {
+  flex: 0 0 15px;
+  color: var(--readiness);
+}
+.clinical-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.clinical-plan-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 15px;
+  border-top: 0.5px solid var(--border);
+}
+.clinical-plan-fields h4 {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.clinical-plan-fields .record-switch {
+  align-items: flex-start;
+}
+.clinical-plan-fields .record-switch label {
+  max-width: 80%;
+  line-height: 1.5;
+}
+.clinical-record-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
 }
 .locked {
   border: 0.5px dashed var(--border);
