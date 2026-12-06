@@ -123,7 +123,11 @@ export function Brand() {
           <span className="brand-letter-green">P</span>
           <span className="brand-letter-blue">M</span>
         </span>
-        <span className="brand-subtitle block">Toca Pra Mim</span>
+        <span className="brand-subtitle block">
+          <span className="brand-letter-pink">Toca</span>
+          <span className="brand-letter-green">Pra</span>
+          <span className="brand-letter-blue">Mim</span>
+        </span>
       </span>
     </Link>
   );
