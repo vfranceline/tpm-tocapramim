@@ -21,7 +21,6 @@ import {
   Eye,
   EyeOff,
   Clock3,
-  Stethoscope,
   ClipboardList,
   Building2,
   ChevronRight,
@@ -29,13 +28,24 @@ import {
   Watch,
   Smartphone,
   Info,
+  Users,
+  CreditCard,
+  RotateCcw,
+  Share2,
+  Download,
+  BadgeCheck,
+  Shield,
+  QrCode,
+  Droplets,
+  Phone,
+  Stethoscope,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
 import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
-type Tab = "home" | "checkin" | "history" | "identity" | "privacy";
+type Tab = "home" | "checkin" | "history" | "identity" | "privacy" | "wallet";
 function Rating({
   label,
   value,
@@ -111,6 +121,7 @@ export function AthleteApp() {
     { key: "history" as const, label: "Histórico", icon: History },
     { key: "identity" as const, label: "Identidade", icon: UserRound },
     { key: "privacy" as const, label: "Privacidade", icon: ShieldCheck },
+    { key: "wallet" as const, label: "Carteira", icon: CreditCard },
   ];
   function openCheckIn() {
     setSent(false);
@@ -673,6 +684,7 @@ export function AthleteApp() {
             )}
             {tab === "identity" && <IdentityTab />}
             {tab === "privacy" && <PrivacyTab />}
+            {tab === "wallet" && <WalletTab />}
           </div>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
             {nav.map((n) => (
@@ -1244,6 +1256,118 @@ function ClubPreview({
           !sections.recommendations &&
           !sections.cycle && <p>Nenhuma seção foi autorizada para compartilhamento.</p>}
       </div>
+    </div>
+  );
+}
+
+function WalletTab() {
+  const [flipped, setFlipped] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  async function shareWallet() {
+    const text = "Carteira da Atleta Camila S. — TPM-2026-0482 — Identidade esportiva ativa.";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Carteira da Atleta | TPM", text });
+        setNotice("Carteira compartilhada.");
+      } else {
+        await navigator.clipboard.writeText(text);
+        setNotice("Dados da carteira copiados.");
+      }
+    } catch {
+      setNotice("Compartilhamento cancelado.");
+    }
+  }
+
+  function saveOffline() {
+    const content = [
+      "TPM — Carteira da Atleta",
+      "Camila S.",
+      "Meio-campista · Sub-20",
+      "Clube Exemplo FC",
+      "Código: TPM-2026-0482",
+      "Emissão: 06 dez 2026",
+      "Validade: 06 dez 2027",
+      "Status: Ativa / Verificada",
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "TPM-carteira-Camila-S.txt";
+    link.click();
+    URL.revokeObjectURL(url);
+    setNotice("Carteira preparada para uso offline.");
+  }
+
+  return (
+    <div className="fade-in wallet-page">
+      <header className="wallet-heading">
+        <p className="eyebrow">DOCUMENTO DIGITAL PORTÁTIL</p>
+        <h1>Carteira da Atleta</h1>
+      </header>
+
+      <section className={`wallet-card ${flipped ? "wallet-card-back" : ""}`} aria-label="Carteirinha digital">
+        {!flipped ? (
+          <>
+            <div className="wallet-card-top">
+              <span className="wallet-brand">
+                <span className="wallet-brand-mark"><Activity /></span>
+                <strong>TPM</strong>
+              </span>
+              <span className="wallet-status"><BadgeCheck /> Ativa / Verificada</span>
+            </div>
+
+            <div className="wallet-profile">
+              <span className="wallet-avatar">CS</span>
+              <div>
+                <h2>Camila S.</h2>
+                <p>Meio-campista · Sub-20</p>
+                <span><Building2 /> Clube Exemplo FC</span>
+              </div>
+              <Shield className="wallet-shield" />
+            </div>
+
+            <div className="wallet-code">
+              <div><span>Código único</span><strong>TPM-2026-0482</strong></div>
+              <div><span>Emissão</span><strong>06 dez 2026</strong></div>
+              <div><span>Validade</span><strong>06 dez 2027</strong></div>
+            </div>
+
+            <div className="wallet-validation">
+              <span className="wallet-qr" aria-label="QR Code de validação"><QrCode /></span>
+              <p>Apresente este código para validação rápida da identidade esportiva</p>
+            </div>
+          </>
+        ) : (
+          <div className="wallet-back-content">
+            <div className="wallet-card-top">
+              <span className="wallet-brand">
+                <span className="wallet-brand-mark"><Activity /></span>
+                <strong>TPM</strong>
+              </span>
+              <span className="wallet-status"><Shield /> Resumo de saúde</span>
+            </div>
+            <h2>Informações rápidas</h2>
+            <div className="wallet-health-grid">
+              <div><span><Droplets /> Tipo sanguíneo</span><strong>Não informado</strong></div>
+              <div><span><Phone /> Contato de emergência</span><strong>Equipe TPM · 0800</strong></div>
+              <div><span><Stethoscope /> Profissional responsável</span><strong>Dra. Helena Duarte</strong><small>Fisioterapia</small></div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <Button variant="outline" className="wallet-flip" onClick={() => setFlipped((value) => !value)}>
+        <RotateCcw /> {flipped ? "Ver frente" : "Virar carteira · Verso"}
+      </Button>
+
+      <div className="wallet-actions">
+        <Button size="lg" onClick={shareWallet}><Share2 /> Compartilhar carteira</Button>
+        <Button variant="outline" size="lg" onClick={saveOffline}><Download /> Baixar / Salvar offline</Button>
+      </div>
+
+      {notice && <p className="wallet-notice" role="status"><Check /> {notice}</p>}
+      <CareNote className="phone-care-note" />
     </div>
   );
 }
