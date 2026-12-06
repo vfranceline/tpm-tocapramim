@@ -3686,6 +3686,150 @@ textarea.input {
 .wallet-toast svg {
   width: 14px;
 }
+.athlete-nutrition {
+  min-width: 0;
+}
+.nutrition-athlete-header .eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--data);
+  margin-bottom: 6px;
+}
+.nutrition-energy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.nutrition-energy-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.nutrition-energy-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+  margin-bottom: 4px;
+}
+.nutrition-energy-top h2,
+.nutrition-cycle-banner-head h2 {
+  font-size: 16px;
+  line-height: 1.35;
+}
+.nutrition-energy-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--readiness);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.nutrition-hydration-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--border);
+}
+.nutrition-hydration-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nutrition-hydration-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.nutrition-hydration-label svg {
+  color: var(--data);
+}
+.nutrition-mono-metric {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.nutrition-hydration-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--background);
+  overflow: hidden;
+}
+.nutrition-hydration-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--data);
+  transition: width 220ms ease;
+}
+.nutrition-energy-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.nutrition-cycle-banner {
+  border-left: 3px solid var(--data);
+}
+.nutrition-cycle-banner-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.nutrition-cycle-banner-head svg {
+  color: var(--data);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.nutrition-cycle-banner p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.nutrition-guidance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.nutrition-guidance-head .phone-section-title {
+  margin-bottom: 0;
+}
+.nutrition-author-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--data);
+}
+.nutrition-plan-note {
+  color: var(--foreground);
+}
+.nutrition-athlete-empty {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--background);
+}
+.nutrition-athlete-empty p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --background: #0f172a;
