@@ -107,6 +107,7 @@ export type Providencia = {
   date: string;
   authorRole: Profile;
   authorName: string;
+  authorSpecialty?: string;
 };
 export type Consent = { athleteId: string; cycle: CycleConsentMatrix };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
@@ -159,6 +160,8 @@ export type FunctionalProvidencia = {
   guidance: string;
   action: string;
   date: string;
+  authorName?: string;
+  authorSpecialty?: string;
 };
 export type AthleteIdentity = Pick<Athlete, "id" | "name" | "initials">;
 export type NutritionAthleteIdentity = Pick<
@@ -416,6 +419,7 @@ export function createSeed(): DemoState {
         date: "04 dez · 14:30",
         authorRole: "medical-physio",
         authorName: "Dra. Helena Duarte",
+        authorSpecialty: "Fisioterapia",
       },
     ],
     consents: [
@@ -847,12 +851,14 @@ export function selectForProfile(
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
   const functional: FunctionalProvidencia[] = state.providencias
     .filter((p) => p.published && (profile !== "athlete" || p.athleteId === athleteId))
-    .map(({ id, athleteId: idAthlete, guidance, action, date }) => ({
+    .map(({ id, athleteId: idAthlete, guidance, action, date, authorName, authorSpecialty }) => ({
       id,
       athleteId: idAthlete,
       guidance,
       action,
       date,
+      ...(authorName ? { authorName } : {}),
+      ...(authorSpecialty ? { authorSpecialty } : {}),
     }));
 
   if (profile === "coach") {

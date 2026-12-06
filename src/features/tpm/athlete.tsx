@@ -314,38 +314,35 @@ export function AthleteApp() {
           .filter(Boolean)
           .join(" · ")
       : "";
-    checkIn(
-      {
-        energy,
-        fatigue,
-        recovery,
-        sleep: Number(hours) + Number(minutes) / 60,
-        region: savedRegions[0] ?? "",
-        pain: savedPains[savedRegions[0] ?? ""] ?? 0,
-        regions: savedRegions,
-        pains: savedPains,
-        otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
-        energyObservation: energyObservation.trim(),
-        fatigueObservation: fatigueObservation.trim(),
-        recoveryObservation: recoveryObservation.trim(),
-        sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
-        ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
-        cycle: cycleDetails,
-        ...(includeCycle
-          ? {
-              ...(cyclePhase ? { cyclePhase } : {}),
-              ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
-              ...(cycleSymptoms.length ? { cycleIntensity } : {}),
-              ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
-            }
-          : {
-              cyclePhase: "",
-              cycleSymptoms: [],
-              cycleOther: "",
-            }),
-      },
-      activeAthleteId,
-    );
+    checkIn({
+      energy,
+      fatigue,
+      recovery,
+      sleep: Number(hours) + Number(minutes) / 60,
+      region: savedRegions[0] ?? "",
+      pain: savedPains[savedRegions[0] ?? ""] ?? 0,
+      regions: savedRegions,
+      pains: savedPains,
+      otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
+      energyObservation: energyObservation.trim(),
+      fatigueObservation: fatigueObservation.trim(),
+      recoveryObservation: recoveryObservation.trim(),
+      sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
+      ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
+      cycle: cycleDetails,
+      ...(includeCycle
+        ? {
+            ...(cyclePhase ? { cyclePhase } : {}),
+            ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
+            ...(cycleSymptoms.length ? { cycleIntensity } : {}),
+            ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
+          }
+        : {
+            cyclePhase: "",
+            cycleSymptoms: [],
+            cycleOther: "",
+          }),
+    });
     resetCheckInForm();
     setSent(true);
   }
@@ -455,20 +452,31 @@ export function AthleteApp() {
                   <HeartPulse />
                   Quem cuida de você
                 </h2>
-                {guidance.slice(0, 2).map((p) => (
-                  <article className="panel" key={p.id}>
-                    <div className="recommendation-person">
-                      <span className="avatar">HD</span>
-                      <div>
-                        <strong>Dra. Helena Duarte</strong>
-                        <span>Orientação da fisioterapia</span>
+                {guidance.slice(0, 2).map((p) => {
+                  const authorName = p.authorName ?? "Dra. Helena Duarte";
+                  const authorSpecialty = p.authorSpecialty ?? "Fisioterapia";
+                  const authorInitials = authorName
+                    .replace(/^Dra?\.\s*/i, "")
+                    .split(" ")
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part) => part[0]?.toUpperCase() ?? "")
+                    .join("");
+                  return (
+                    <article className="panel" key={p.id}>
+                      <div className="recommendation-person">
+                        <span className="avatar">{authorInitials || "HD"}</span>
+                        <div>
+                          <strong>{authorName}</strong>
+                          <span>Orientação · {authorSpecialty}</span>
+                        </div>
+                        <CircleCheck size={17} className="ml-auto text-data" />
                       </div>
-                      <CircleCheck size={17} className="ml-auto text-data" />
-                    </div>
-                    <p className="recommendation-text">{p.guidance}</p>
-                    <time className="recommendation-date">{p.date}</time>
-                  </article>
-                ))}
+                      <p className="recommendation-text">{p.guidance}</p>
+                      <time className="recommendation-date">{p.date}</time>
+                    </article>
+                  );
+                })}
                 <CareNote className="phone-care-note" />
               </div>
             )}
@@ -1253,7 +1261,10 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
             .reverse()
             .map((item) => (
               <article className="panel identity-recommendation" key={item.id}>
-                <strong>Dra. Helena Duarte · Fisioterapia</strong>
+                <strong>
+                  {item.authorName ?? "Dra. Helena Duarte"} ·{" "}
+                  {item.authorSpecialty ?? "Fisioterapia"}
+                </strong>
                 <p>{item.guidance}</p>
                 <time>{item.date}</time>
               </article>
