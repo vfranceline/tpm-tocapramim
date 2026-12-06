@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -41,13 +41,15 @@ import {
   Stethoscope,
   Trash2,
   Utensils,
+  BatteryCharging,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
 import { sleepLabel, selectForProfile, type Athlete, type ClubShareSections } from "@/data/demo";
-type Tab = "home" | "checkin" | "nutrition" | "history" | "identity" | "wallet";
+type Tab = "home" | "checkin" | "nutrition" | "history" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
 
 const CHECKIN_STEPS: readonly { kicker: string; title: string }[] = [
@@ -931,6 +933,7 @@ export function AthleteApp() {
                   </form>
                 </div>
               ))}
+            {tab === "nutrition" && <NutritionTab />}
             {tab === "history" && (
               <div className="fade-in">
                 <h1>Sua trajetória</h1>
@@ -1002,8 +1005,8 @@ export function AthleteApp() {
                 <CareNote className="phone-care-note" />
               </div>
             )}
-            {tab === "nutrition" && <NutritionTab />}
             {tab === "identity" && <IdentityTab onOpenWallet={() => setTab("wallet")} />}
+            {tab === "privacy" && <PrivacyTab />}
             {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}
           </div>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
@@ -1028,6 +1031,249 @@ export function AthleteApp() {
         <Footer />
       </main>
     </>
+  );
+}
+
+const CYCLE_NUTRITION_GUIDANCE: Record<string, { title: string; tip: string }> = {
+  Menstrual: {
+    title: "Fase menstrual",
+    tip: "Capriche em alimentos ricos em ferro (feijões, folhas escuras, carnes ou leguminosas) combinados com vitamina C, além de magnésio e hidratação regular para apoiar seu conforto e energia.",
+  },
+  Folicular: {
+    title: "Fase folicular",
+    tip: "Bom momento para manter suporte energético consistente com carboidratos variados e proteínas ao longo do dia, sustentando treinos intensos e adaptação.",
+  },
+  Ovulatória: {
+    title: "Fase ovulatória",
+    tip: "Mantenha constância hídrica antes e depois dos treinos e garanta refeições de recuperação completas para acompanhar a intensidade em campo.",
+  },
+  Lútea: {
+    title: "Fase lútea",
+    tip: "Prefira refeições equilibradas com carboidratos complexos, fibras suaves e fontes de magnésio para conforto digestivo e energia estável durante o dia.",
+  },
+};
+
+const DAILY_HYDRATION_GOAL_ML = 2500;
+
+function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
+  const normalized = `${cyclePhase ?? ""} ${cycleLabel ?? ""}`.toLowerCase();
+  if (normalized.includes("menstrual")) return CYCLE_NUTRITION_GUIDANCE.Menstrual;
+  if (normalized.includes("folicular")) return CYCLE_NUTRITION_GUIDANCE.Folicular;
+  if (normalized.includes("ovulat")) return CYCLE_NUTRITION_GUIDANCE.Ovulatória;
+  if (normalized.includes("lútea") || normalized.includes("lutea"))
+    return CYCLE_NUTRITION_GUIDANCE.Lútea;
+  return {
+    title: "Escuta do corpo ao longo do ciclo",
+    tip: "Suas necessidades de energia disponível e hidratação variam naturalmente ao longo do mês. Se quiser, registre a fase no check-in para receber dicas alinhadas ao seu momento.",
+  };
+}
+
+export function NutritionTab() {
+  const { state, activeAthleteId } = useDemo();
+  const view = selectForProfile(state, "athlete", activeAthleteId);
+  const athlete = view.athletes[0];
+  if (!athlete) return null;
+
+  const latestHydrationLog = view.hydrationLogs.at(-1);
+  const latestCheckInHydration = [...view.checkIns]
+    .reverse()
+    .find((item) => typeof item.hydrationMl === "number" && item.hydrationMl > 0)?.hydrationMl;
+  const dayKey = latestHydrationLog ? latestHydrationLog.date.slice(0, 10) : null;
+  const loggedHydrationMl = dayKey
+    ? view.hydrationLogs
+        .filter((log) => log.date.slice(0, 10) === dayKey)
+        .reduce((sum, log) => sum + log.amountMl, 0)
+    : 0;
+  const hasHydrationRecord = loggedHydrationMl > 0 || typeof latestCheckInHydration === "number";
+  const hydrationMl = loggedHydrationMl > 0 ? loggedHydrationMl : (latestCheckInHydration ?? 1800);
+  const hydrationLiters = (hydrationMl / 1000).toFixed(1);
+  const hydrationGoalLiters = (DAILY_HYDRATION_GOAL_ML / 1000).toFixed(1);
+  const hydrationPercent = Math.min(100, Math.round((hydrationMl / DAILY_HYDRATION_GOAL_ML) * 100));
+
+  const highLoadWeek = athlete.load >= 115;
+  const weeklyFocusTitle = highLoadWeek
+    ? "Semana de carga alta · prioridade em reposição"
+    : "Ritmo equilibrado · foco em energia constante";
+  const weeklyFocusNote = highLoadWeek
+    ? "Com o volume elevado de treinos, garantir energia disponível evita fadiga acumulada e protege sua recuperação."
+    : "Mantenha refeições regulares ao longo do dia para sustentar sua disposição em campo e fora dele.";
+
+  const latestCycleCheckIn = [...view.checkIns]
+    .reverse()
+    .find((item) => item.cyclePhase || item.cycle);
+  const cycleGuidance = getCycleNutritionGuidance(
+    latestCycleCheckIn?.cyclePhase,
+    latestCycleCheckIn?.cycle,
+  );
+
+  const plans = [...view.nutritionPlans].reverse();
+
+  return (
+    <div className="fade-in athlete-nutrition">
+      <div className="athlete-nutrition-header">
+        <p className="eyebrow">Cuidado e energia</p>
+        <h1>Sua energia em campo</h1>
+        <p className="intro-text">
+          Nutrir o corpo é cuidar da sua força e recuperação, sem pressões.
+        </p>
+      </div>
+
+      <section
+        className="panel athlete-nutrition-energy-card"
+        aria-label="Resumo de energia e hidratação"
+      >
+        <div className="athlete-nutrition-hydration-row">
+          <div className="athlete-nutrition-hydration-label">
+            <Droplets size={17} className="text-data" />
+            <div>
+              <span>Hidratação do dia</span>
+              <small>
+                {hasHydrationRecord
+                  ? "Registro recente de hidratação"
+                  : "Referência diária acolhedora"}
+              </small>
+            </div>
+          </div>
+          <strong className="athlete-nutrition-hydration-value">
+            {hydrationLiters}L / {hydrationGoalLiters}L
+          </strong>
+        </div>
+        <div
+          className="athlete-nutrition-hydration-track"
+          role="progressbar"
+          aria-label={`Hidratação: ${hydrationLiters}L de ${hydrationGoalLiters}L`}
+          aria-valuenow={hydrationPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="athlete-nutrition-hydration-fill"
+            style={{ "--hydration-width": `${hydrationPercent}%` } as CSSProperties}
+          />
+        </div>
+        <div className="athlete-nutrition-focus">
+          <div className="athlete-nutrition-focus-badge">
+            <BatteryCharging size={16} />
+            <strong>{weeklyFocusTitle}</strong>
+          </div>
+          <p>{weeklyFocusNote}</p>
+        </div>
+      </section>
+
+      <section className="athlete-nutrition-section" aria-labelledby="nutrition-windows-title">
+        <h2 id="nutrition-windows-title" className="phone-section-title">
+          <Clock3 />
+          Janelas de cuidado no treino
+        </h2>
+        <div className="timeline">
+          <div className="timeline-item">
+            <span className="timeline-icon">
+              <BatteryCharging />
+            </span>
+            <div>
+              <strong>Pré-treino · 60 a 90 min antes</strong>
+              <p>
+                Carboidratos de fácil digestão (ex.: fruta, pão ou tapioca) e um copo de água para
+                entrar em campo com energia estável.
+              </p>
+            </div>
+          </div>
+          <div className="timeline-item">
+            <span className="timeline-icon">
+              <Droplets />
+            </span>
+            <div>
+              <strong>Durante o treino · pausas e intervalo</strong>
+              <p>
+                Pequenos goles de água com frequência e reposição leve em sessões mais longas ou de
+                calor intenso.
+              </p>
+            </div>
+          </div>
+          <div className="timeline-item">
+            <span className="timeline-icon">
+              <HeartPulse />
+            </span>
+            <div>
+              <strong>Pós-treino · até 45 min após</strong>
+              <p>
+                Combine carboidratos e proteínas (ex.: iogurte com aveia, vitamina ou refeição
+                completa) para recuperar força e disposição.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="panel athlete-nutrition-cycle-card"
+        aria-labelledby="nutrition-cycle-title"
+      >
+        <div className="athlete-nutrition-cycle-header">
+          <HeartPulse size={16} className="text-primary" />
+          <span className="athlete-nutrition-eyebrow">Cuidado por fase do ciclo</span>
+        </div>
+        <h2 id="nutrition-cycle-title">{cycleGuidance.title}</h2>
+        <p>{cycleGuidance.tip}</p>
+      </section>
+
+      <section className="athlete-nutrition-section" aria-labelledby="nutrition-guidance-title">
+        <h2 id="nutrition-guidance-title" className="phone-section-title">
+          <Stethoscope />
+          Orientações da Nutrição
+        </h2>
+        {plans.length > 0 ? (
+          <div className="timeline">
+            {plans.map((plan) => {
+              const author =
+                !plan.authorName || plan.authorName === "Nutricionista esportiva"
+                  ? "Nut. Sofia Ribeiro"
+                  : plan.authorName;
+              return (
+                <article className="timeline-item" key={plan.id}>
+                  <span className="timeline-icon">
+                    <Utensils />
+                  </span>
+                  <div className="athlete-nutrition-plan-body">
+                    <strong>{plan.title}</strong>
+                    <p>{plan.plan}</p>
+                    {plan.athleteQuestion && (
+                      <p className="athlete-nutrition-question">
+                        <MessageCircle size={13} />
+                        <span>Sua dúvida: {plan.athleteQuestion}</span>
+                      </p>
+                    )}
+                    <time>
+                      {author} · {plan.date}
+                    </time>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <article className="panel athlete-nutrition-empty">
+            <strong>Suas orientações individuais aparecerão aqui</strong>
+            <p>
+              Ainda não há um plano individual publicado por Nut. Sofia Ribeiro. Quando a nutrição
+              registrar combinados para sua rotina, tudo ficará reunido neste espaço. Leve suas
+              dúvidas e percepções para a próxima conversa com a equipe.
+            </p>
+            <ul className="athlete-nutrition-tips">
+              <li>
+                Leve sua garrafinha para o treino e hidrate-se em pequenos goles ao longo do dia.
+              </li>
+              <li>
+                Evite ficar longos períodos sem comer após treinos intensos: repor energia protege
+                sua recuperação.
+              </li>
+            </ul>
+          </article>
+        )}
+      </section>
+
+      <CareNote className="phone-care-note" />
+    </div>
   );
 }
 
@@ -1973,215 +2219,6 @@ export function PrivacyTab() {
         <ShieldCheck />
         <p>Você decide quem vê. Pode revogar a qualquer momento. Tratamento conforme a LGPD.</p>
       </div>
-    </div>
-  );
-}
-
-const HYDRATION_GOAL_ML = 2500;
-
-function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
-  const normalized = (cyclePhase || cycleLabel || "").toLowerCase();
-  if (normalized.includes("menstrual")) {
-    return {
-      title: "Fase menstrual",
-      text: "Priorize fontes de ferro (feijão, folhas verde-escuras, carnes ou leguminosas com vitamina C) e magnésio para apoiar energia e conforto.",
-    };
-  }
-  if (normalized.includes("folicular")) {
-    return {
-      title: "Fase folicular",
-      text: "Boa janela para sustentar o ritmo dos treinos com carboidratos antes de entrar em campo e hidratação constante ao longo do dia.",
-    };
-  }
-  if (normalized.includes("ovulat")) {
-    return {
-      title: "Fase ovulatória",
-      text: "Mantenha a reposição regular de líquidos e lanches de recuperação após treinos intensos para preservar sua disposição.",
-    };
-  }
-  if (normalized.includes("lútea") || normalized.includes("lutea")) {
-    return {
-      title: "Fase lútea",
-      text: "Reforçar carboidratos complexos, magnésio e água ao longo do dia ajuda na estabilidade de energia, recuperação e sono.",
-    };
-  }
-  return {
-    title: "Escuta do ciclo",
-    text: "Quando quiser registrar a fase do ciclo no check-in, você recebe sugestões suaves de ferro, magnésio e hidratação para o seu momento.",
-  };
-}
-
-export function NutritionTab() {
-  const { state, activeAthleteId } = useDemo();
-  const view = selectForProfile(state, "athlete", activeAthleteId);
-  const athlete = view.athletes[0];
-  if (!athlete) return null;
-
-  const checkIns = view.checkIns ?? [];
-  const latestCheckIn = checkIns.at(-1);
-  const nutritionPlans = (view.nutritionPlans ?? []).slice().reverse();
-  const hydrationLogs = view.hydrationLogs ?? [];
-
-  const loggedHydrationMl = hydrationLogs.reduce((sum, entry) => sum + entry.amountMl, 0);
-  const latestCheckInHydration = [...checkIns]
-    .reverse()
-    .find((item) => item.hydrationMl !== undefined)?.hydrationMl;
-  const currentHydrationMl =
-    loggedHydrationMl > 0
-      ? loggedHydrationMl
-      : latestCheckInHydration !== undefined
-        ? latestCheckInHydration
-        : 1800;
-  const hydrationLiters = (currentHydrationMl / 1000).toFixed(1);
-  const hydrationGoalLiters = (HYDRATION_GOAL_ML / 1000).toFixed(1);
-  const hydrationPct = Math.min(100, Math.round((currentHydrationMl / HYDRATION_GOAL_ML) * 100));
-
-  const cycleGuidance = getCycleNutritionGuidance(latestCheckIn?.cyclePhase, latestCheckIn?.cycle);
-
-  return (
-    <div className="fade-in athlete-nutrition">
-      <div className="nutrition-athlete-header">
-        <p className="eyebrow">Energia disponível · cuidado contínuo</p>
-        <h1>Sua energia em campo</h1>
-        <p className="intro-text">
-          Nutrir o corpo é cuidar da sua força e recuperação, sem pressões.
-        </p>
-      </div>
-
-      <section className="panel nutrition-energy-card" aria-labelledby="nutrition-energy-title">
-        <div className="nutrition-energy-top">
-          <div>
-            <span className="nutrition-energy-kicker">Foco da semana</span>
-            <h2 id="nutrition-energy-title">Semana de carga alta · prioridade em reposição</h2>
-          </div>
-          <span className="nutrition-energy-badge" aria-hidden="true">
-            <BatteryFull size={18} />
-          </span>
-        </div>
-
-        <div className="nutrition-hydration-summary">
-          <div className="nutrition-hydration-row">
-            <span className="nutrition-hydration-label">
-              <Droplets size={15} />
-              Hidratação do dia
-            </span>
-            <strong className="nutrition-mono-metric">
-              {hydrationLiters}L / {hydrationGoalLiters}L
-            </strong>
-          </div>
-          <div
-            className="nutrition-hydration-bar"
-            role="progressbar"
-            aria-label="Progresso de hidratação do dia"
-            aria-valuenow={hydrationPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span style={{ width: `${hydrationPct}%` }} />
-          </div>
-          <p className="nutrition-energy-note">
-            Energia disponível protege seus treinos, o sono e a saúde óssea e hormonal.
-          </p>
-        </div>
-      </section>
-
-      <section className="panel" aria-labelledby="nutrition-windows-title">
-        <h2 className="phone-section-title" id="nutrition-windows-title">
-          <Clock3 />
-          Janelas de treino e recuperação
-        </h2>
-        <div className="timeline">
-          <div className="timeline-item">
-            <span className="timeline-icon">
-              <Utensils />
-            </span>
-            <div>
-              <strong>Pré-treino · 60 a 90 min antes</strong>
-              <p>
-                Carboidratos de fácil digestão (ex.: fruta, pão ou tapioca) e um copo de água para
-                entrar em campo com energia estável.
-              </p>
-            </div>
-          </div>
-          <div className="timeline-item">
-            <span className="timeline-icon">
-              <Droplets />
-            </span>
-            <div>
-              <strong>Durante o treino · pausas e intervalo</strong>
-              <p>
-                Pequenos goles de água com frequência e reposição leve em sessões mais longas ou de
-                calor intenso.
-              </p>
-            </div>
-          </div>
-          <div className="timeline-item">
-            <span className="timeline-icon">
-              <HeartPulse />
-            </span>
-            <div>
-              <strong>Pós-treino · até 45 min após</strong>
-              <p>
-                Combine carboidratos e proteínas (ex.: iogurte com aveia, vitamina ou refeição
-                completa) para recuperar força e disposição.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel nutrition-cycle-banner" aria-labelledby="nutrition-cycle-title">
-        <div className="nutrition-cycle-banner-head">
-          <Moon size={18} />
-          <div>
-            <span className="nutrition-energy-kicker">Ajuste suave do ciclo</span>
-            <h2 id="nutrition-cycle-title">{cycleGuidance.title}</h2>
-          </div>
-        </div>
-        <p>{cycleGuidance.text}</p>
-      </section>
-
-      <section className="panel" aria-labelledby="nutrition-guidance-title">
-        <div className="nutrition-guidance-head">
-          <h2 className="phone-section-title" id="nutrition-guidance-title">
-            <Stethoscope />
-            Orientações da Nutricionista
-          </h2>
-          <span className="nutrition-author-tag">Nut. Sofia Ribeiro</span>
-        </div>
-
-        {nutritionPlans.length > 0 ? (
-          <div className="timeline">
-            {nutritionPlans.map((plan) => (
-              <div className="timeline-item" key={plan.id}>
-                <span className="timeline-icon">
-                  <Utensils />
-                </span>
-                <div>
-                  <strong>{plan.title}</strong>
-                  <p>{plan.plan}</p>
-                  {plan.athleteQuestion && (
-                    <p className="nutrition-plan-note">Sua dúvida: {plan.athleteQuestion}</p>
-                  )}
-                  <time>
-                    {plan.date} · {plan.authorName}
-                  </time>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="nutrition-athlete-empty">
-            <p>
-              Ainda não há um plano individual publicado por Nut. Sofia Ribeiro. Enquanto isso,
-              mantenha sua garrafinha por perto ao longo do dia, evite treinar em jejum e faça uma
-              boa refeição de recuperação após o treino.
-            </p>
-          </div>
-        )}
-      </section>
-
-      <CareNote className="phone-care-note" />
     </div>
   );
 }

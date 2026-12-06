@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createSeed } from "@/data/demo";
+
+import { createSeed, type DemoState } from "@/data/demo";
 import { AthleteApp } from "@/features/tpm/athlete";
 import { DemoProvider } from "@/features/tpm/store";
 
@@ -29,42 +30,131 @@ afterEach(() => {
 });
 
 describe("AthleteApp nutrition tab", () => {
-  it("renders 5 slots in .bottom-nav in the expected order and opens Alimentação", () => {
+  it("shows the five navigation slots and supportive nutrition defaults", () => {
     renderAthlete();
 
     const nav = screen.getByRole("navigation", { name: "Navegação da atleta" });
-    const buttons = nav.querySelectorAll("button");
+    const buttons = within(nav).getAllByRole("button");
     expect(buttons).toHaveLength(5);
-    expect(Array.from(buttons).map((btn) => btn.textContent?.trim())).toEqual([
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       "Início",
       "Check-in",
       "Alimentação",
       "Histórico",
       "Identidade",
     ]);
+    expect(within(nav).queryByRole("button", { name: "Privacidade" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
 
     expect(screen.getByRole("heading", { name: "Sua energia em campo" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Nutrir o corpo é cuidar da sua força e recuperação, sem pressões."),
+    ).toBeInTheDocument();
     expect(screen.getByText("1.8L / 2.5L")).toBeInTheDocument();
     expect(screen.getByText("Semana de carga alta · prioridade em reposição")).toBeInTheDocument();
     expect(screen.getByText(/Pré-treino · 60 a 90 min antes/)).toBeInTheDocument();
+    expect(screen.getByText(/Durante o treino · pausas e intervalo/)).toBeInTheDocument();
     expect(screen.getByText(/Pós-treino · até 45 min após/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Escuta do corpo ao longo do ciclo" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Suas orientações individuais aparecerão aqui")).toBeInTheDocument();
     expect(
       screen.getByText(/Ainda não há um plano individual publicado por Nut\. Sofia Ribeiro/),
     ).toBeInTheDocument();
-    const nutritionPanel = document.querySelector(".athlete-nutrition");
-    expect(nutritionPanel).not.toBeNull();
-    expect(nutritionPanel?.textContent).toMatch(
-      /O TPM identifica padrões e apoia decisões\. Não substitui avaliação profissional\./,
+
+    const nutritionView = document.querySelector(".athlete-nutrition");
+    expect(nutritionView).not.toBeNull();
+    expect(
+      within(nutritionView as HTMLElement).getByText(/não substitui avaliação profissional/i),
+    ).toBeInTheDocument();
+    expect(nutritionView?.textContent).not.toMatch(
+      /déficit calórico|déficit|kcal|calorias|emagrec|perder peso|queima|restrição/i,
     );
-    expect(nutritionPanel?.textContent).not.toMatch(/déficit|kcal|calorias|emagrec|peso/i);
   });
 
-  it("displays published nutrition plans and logged hydration from demo state", () => {
+  it("uses daily hydration totals, published plans, and cycle-specific guidance", () => {
+    const seed = createSeed();
+    const customState: DemoState = {
+      ...seed,
+      athletes: seed.athletes.map((athlete) =>
+        athlete.id === "camila" ? { ...athlete, load: 96 } : athlete,
+      ),
+      checkIns: [
+        ...seed.checkIns,
+        {
+          id: "checkin-cycle",
+          athleteId: "camila",
+          day: "Hoje",
+          energy: 4,
+          fatigue: 2,
+          recovery: 4,
+          sleep: 7.5,
+          region: "",
+          pain: 0,
+          cycle: "Fase: Menstrual",
+          cyclePhase: "Menstrual",
+        },
+      ],
+      hydrationLogs: [
+        {
+          id: "hyd-old",
+          athleteId: "camila",
+          date: "2026-12-05T15:00:00.000Z",
+          amountMl: 750,
+        },
+        {
+          id: "hyd-1",
+          athleteId: "camila",
+          date: "2026-12-06T09:00:00.000Z",
+          amountMl: 1200,
+        },
+        {
+          id: "hyd-2",
+          athleteId: "camila",
+          date: "2026-12-06T15:00:00.000Z",
+          amountMl: 900,
+        },
+      ],
+      nutritionPlans: [
+        {
+          id: "plan-1",
+          athleteId: "camila",
+          date: "2026-12-06",
+          authorName: "Nutricionista esportiva",
+          title: "Reposição pós-treino em dobro",
+          plan: "Incluir vitamina de frutas com aveia após treinos de dois turnos.",
+          athleteQuestion: "Posso levar banana e água de coco para o vestiário?",
+        },
+      ],
+    };
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(customState));
+
+    renderAthlete();
+    fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
+
+    expect(screen.getByText("2.1L / 2.5L")).toBeInTheDocument();
+    expect(screen.getByText("Ritmo equilibrado · foco em energia constante")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fase menstrual" })).toBeInTheDocument();
+    expect(screen.getByText(/ricos em ferro/i)).toBeInTheDocument();
+    expect(screen.getByText("Reposição pós-treino em dobro")).toBeInTheDocument();
+    expect(
+      screen.getByText("Incluir vitamina de frutas com aveia após treinos de dois turnos."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Sua dúvida: Posso levar banana e água de coco para o vestiário?"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Nut. Sofia Ribeiro · 2026-12-06")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Suas orientações individuais aparecerão aqui"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders a saved nutrition plan and logged hydration from demo state", () => {
     const seeded = createSeed();
     seeded.nutritionPlans.push({
-      id: "plan-1",
+      id: "plan-2",
       athleteId: "camila",
       date: "06 dez · 10:00",
       authorName: "Nut. Sofia Ribeiro",
@@ -72,7 +162,7 @@ describe("AthleteApp nutrition tab", () => {
       plan: "Incluir lanche com fruta e pão 60 min antes do treino.",
     });
     seeded.hydrationLogs.push({
-      id: "hyd-1",
+      id: "hyd-3",
       athleteId: "camila",
       date: "2026-12-06T10:00:00.000Z",
       amountMl: 2100,
