@@ -1,0 +1,264 @@
+import type { ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DemoState } from "@/data/demo";
+import { AthleteApp } from "@/features/tpm/athlete";
+import { DemoProvider } from "@/features/tpm/store";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to, ...props }: { children: ReactNode; to?: string }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => vi.fn(),
+  ClientOnly: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+
+function renderAthlete() {
+  return render(
+    <DemoProvider>
+      <AthleteApp />
+    </DemoProvider>,
+  );
+}
+
+function openCheckInFlow() {
+  fireEvent.click(screen.getByRole("button", { name: /fazer check-in de hoje/i }));
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe("AthleteApp check-in stepper", () => {
+  it("navigates across the 3 steps while preserving form state and expandable observations", () => {
+    renderAthlete();
+    openCheckInFlow();
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Como você acordou?" })).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Quer contar algo sobre sua disposição?"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Como está sua disposição?: 5" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quanto cansaço você sente?: 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Como está sua recuperação?: 4" }));
+
+    const toggleButtons = screen.getAllByRole("button", { name: /\+ adicionar observação/i });
+    expect(toggleButtons).toHaveLength(3);
+    expect(toggleButtons[0]).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggleButtons[0]!);
+    expect(
+      screen.getByRole("button", { name: /ocultar observação sobre disposição/i }),
+    ).toHaveAttribute("aria-expanded", "true");
+
+    const energyTextarea = screen.getByPlaceholderText("Quer contar algo sobre sua disposição?");
+    fireEvent.change(energyTextarea, { target: { value: "Dormi bem e acordei disposta." } });
+
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    expect(screen.getByText("2/3")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Sinais do corpo" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /voltar/i }));
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Como está sua disposição?: 5" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Quanto cansaço você sente?: 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Como está sua recuperação?: 4" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByPlaceholderText("Quer contar algo sobre sua disposição?")).toHaveValue(
+      "Dormi bem e acordei disposta.",
+    );
+  });
+
+  it("validates sleep hours and minutes before advancing to step 2", () => {
+    renderAthlete();
+    openCheckInFlow();
+
+    fireEvent.click(screen.getByText("Sem relógio? Informar duração manualmente"));
+
+    const hoursInput = screen.getByLabelText("Horas");
+    const minutesInput = screen.getByLabelText("Minutos");
+
+    fireEvent.change(hoursInput, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/horas entre 0 e 24/i);
+    expect(hoursInput).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.change(hoursInput, { target: { value: "7" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.change(minutesInput, { target: { value: "75" } });
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/minutos entre 0 e 59/i);
+    expect(minutesInput).toHaveAttribute("aria-invalid", "true");
+
+    fireEvent.change(minutesInput, { target: { value: "30" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.change(hoursInput, { target: { value: "24" } });
+    fireEvent.change(minutesInput, { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/informe 0 minutos/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /sincronizar sono/i }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    expect(screen.getByText("2/3")).toBeInTheDocument();
+  });
+
+  it("supports multi-region selection, intensity sliders, and clearing via Sem desconforto", () => {
+    renderAthlete();
+    openCheckInFlow();
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    const rightThigh = screen.getByRole("button", { name: "coxa direita" });
+    const knee = screen.getByRole("button", { name: "joelho" });
+    const noDiscomfort = screen.getByRole("button", { name: "Sem desconforto" });
+
+    fireEvent.click(rightThigh);
+    fireEvent.click(knee);
+
+    expect(rightThigh).toHaveAttribute("aria-pressed", "true");
+    expect(knee).toHaveAttribute("aria-pressed", "true");
+    expect(noDiscomfort).toHaveAttribute("aria-pressed", "false");
+
+    const kneeSlider = screen.getByLabelText(/intensidade · joelho/i);
+    fireEvent.change(kneeSlider, { target: { value: "7" } });
+    expect(kneeSlider).toHaveValue("7");
+
+    fireEvent.click(noDiscomfort);
+    expect(noDiscomfort).toHaveAttribute("aria-pressed", "true");
+    expect(rightThigh).toHaveAttribute("aria-pressed", "false");
+    expect(knee).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByLabelText(/intensidade · joelho/i)).not.toBeInTheDocument();
+
+    fireEvent.click(rightThigh);
+    fireEvent.click(screen.getByRole("button", { name: "outra" }));
+    fireEvent.change(screen.getByLabelText("Especifique a região"), {
+      target: { value: "panturrilha" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    expect(screen.getByText("3/3")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ciclo menstrual (opcional)" })).toBeInTheDocument();
+  });
+
+  it("associates #cycle-phase label and submits without cycle data when skipping", async () => {
+    renderAthlete();
+    openCheckInFlow();
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    expect(screen.getByText("Só você vê. Você escolhe com quem compartilhar.")).toBeInTheDocument();
+
+    const cycleSelect = screen.getByLabelText(/fase do ciclo/i);
+    expect(cycleSelect).toHaveAttribute("id", "cycle-phase");
+    fireEvent.change(cycleSelect, { target: { value: "Folicular" } });
+    fireEvent.click(screen.getByLabelText("Cólicas"));
+
+    fireEvent.click(screen.getByRole("button", { name: /pular e enviar check-in/i }));
+
+    expect(screen.getByRole("heading", { name: "Check-in registrado." })).toBeInTheDocument();
+
+    await waitFor(() => {
+      const raw = localStorage.getItem("tpm-demo-v1");
+      expect(raw).toBeTruthy();
+      const saved = JSON.parse(raw!) as DemoState;
+      const latest = saved.checkIns.at(-1);
+      expect(latest?.day).toBe("Hoje");
+      expect(latest?.cycle).toBe("");
+      expect(latest?.cyclePhase).toBe("");
+      expect(latest?.cycleSymptoms).toEqual([]);
+      expect(latest?.cycleIntensity).toBeUndefined();
+      expect(latest?.cycleOther).toBe("");
+    });
+  });
+
+  it("resets all check-in fields, steps, and observations for a clean second check-in", () => {
+    renderAthlete();
+    openCheckInFlow();
+
+    fireEvent.click(screen.getByRole("button", { name: "Como está sua disposição?: 1" }));
+    const toggleButtons = screen.getAllByRole("button", { name: /\+ adicionar observação/i });
+    fireEvent.click(toggleButtons[0]!);
+    fireEvent.change(screen.getByPlaceholderText("Quer contar algo sobre sua disposição?"), {
+      target: { value: "Observação do primeiro check-in" },
+    });
+
+    fireEvent.click(screen.getByText("Sem relógio? Informar duração manualmente"));
+    fireEvent.change(screen.getByLabelText("Horas"), { target: { value: "8" } });
+    fireEvent.change(screen.getByLabelText("Minutos"), { target: { value: "15" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    fireEvent.click(screen.getByRole("button", { name: "coxa direita" }));
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    fireEvent.change(screen.getByLabelText(/fase do ciclo/i), { target: { value: "Lútea" } });
+    fireEvent.click(screen.getByRole("button", { name: /^enviar check-in$/i }));
+
+    expect(screen.getByRole("heading", { name: "Check-in registrado." })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /voltar ao início/i }));
+    openCheckInFlow();
+
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Como você acordou?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Como está sua disposição?: 3" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Quanto cansaço você sente?: 4" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Como está sua recuperação?: 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.queryByPlaceholderText("Quer contar algo sobre sua disposição?"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("5h40")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    expect(screen.getByRole("button", { name: "Sem desconforto" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "coxa direita" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    expect(screen.getByLabelText(/fase do ciclo/i)).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: /^enviar check-in$/i }));
+    expect(screen.getByRole("heading", { name: "Check-in registrado." })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Check-in" }));
+    expect(screen.getByText("1/3")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Como você acordou?" })).toBeInTheDocument();
+  });
+});
