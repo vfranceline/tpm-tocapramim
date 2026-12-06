@@ -42,6 +42,7 @@ import {
 } from "recharts";
 import { useState, type ReactNode } from "react";
 import { useDemo } from "./store";
+import { ThemeToggle } from "./theme-toggle";
 import type { Profile, Status, CheckIn } from "@/data/demo";
 export const profiles = [
   {
@@ -116,6 +117,7 @@ export function Header({ profile }: { profile?: Profile }) {
         )}
       </div>
       <div className="header-right">
+        <ThemeToggle />
         <DemoLabel />
         {profile ? (
           <DropdownMenu>
