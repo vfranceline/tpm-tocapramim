@@ -491,6 +491,7 @@ export function AthleteApp() {
                         </div>
                         <CircleCheck size={17} className="ml-auto text-readiness" />
                       </div>
+                      <span className="nutrition-approved-seal">Aprovada com supervisão</span>
                       <p className="recommendation-text">{item.texto_final}</p>
                       <time className="recommendation-date">{item.date}</time>
                     </article>

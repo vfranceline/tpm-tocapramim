@@ -3156,6 +3156,136 @@ textarea.input {
   font-size: 10px;
   font-weight: 700;
 }
-.nutrition-drawer-card { padding: 16px; background: var(--card); }
-.nutrition-fallback { display:flex; align-items:center; gap:8px; color:var(--muted-foreground); font-size:12px; }
-.nutrition-fallback svg { width:16px; }
+.nutrition-suggestion-badge {
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+.nutrition-suggestion-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(29, 122, 95, 0.12);
+}
+.nutrition-approved-badge {
+  color: #ffffff;
+  border-color: #1d7a5f;
+  background: #1d7a5f;
+}
+:root[data-theme="dark"] .nutrition-approved-badge,
+:root:not([data-theme="light"])[data-theme="dark"] .nutrition-approved-badge {
+  background: #10b981;
+  border-color: #10b981;
+  color: #0f172a;
+}
+.nutrition-review-modal {
+  max-width: 620px;
+  border-radius: 20px;
+  background: #faf8f5;
+}
+:root[data-theme="dark"] .nutrition-review-modal {
+  background: #16213a;
+}
+.nutrition-review-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 12px;
+}
+.nutrition-review-profile > div {
+  display: grid;
+  gap: 6px;
+}
+.nutrition-review-profile > div small {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.nutrition-review-risk {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.nutrition-review-risk.tone-pink { color: #c84673; background: rgba(200,70,115,.12); }
+.nutrition-review-risk.tone-blue { color: #2e7da6; background: rgba(46,125,166,.12); }
+.nutrition-review-risk.tone-green { color: #1d7a5f; background: rgba(29,122,95,.12); }
+:root[data-theme="dark"] .nutrition-review-risk.tone-pink { color: #f43f5e; }
+:root[data-theme="dark"] .nutrition-review-risk.tone-blue { color: #38bdf8; }
+:root[data-theme="dark"] .nutrition-review-risk.tone-green { color: #10b981; }
+.nutrition-signal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.nutrition-signal-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.nutrition-signal-card svg { width: 17px; color: var(--data); }
+.nutrition-signal-card div { display: grid; gap: 3px; }
+.nutrition-signal-card small { color: var(--muted-foreground); font-size: 9px; }
+.nutrition-signal-card strong { font-size: 12px; }
+.nutrition-review-card {
+  background: #ffffff;
+  padding: 16px;
+}
+:root[data-theme="dark"] .nutrition-review-card { background: #16213a; }
+.nutrition-document {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #faf8f5;
+  color: var(--foreground);
+  line-height: 1.65;
+  font-size: 13px;
+}
+:root[data-theme="dark"] .nutrition-document { background: #0f172a; }
+.nutrition-document-spark {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 15px;
+  color: #1d7a5f;
+}
+:root[data-theme="dark"] .nutrition-document-spark { color: #10b981; }
+.nutrition-document-line { padding-right: 18px; }
+.nutrition-document-line strong { color: #1d7a5f; }
+:root[data-theme="dark"] .nutrition-document-line strong { color: #10b981; }
+.nutrition-document-line.bullet { position: relative; padding-left: 16px; }
+.nutrition-document-line.bullet::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: .72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c84673;
+}
+:root[data-theme="dark"] .nutrition-document-line.bullet::before { background: #f43f5e; }
+.nutrition-review-card .nutrition-editor {
+  border: 1.5px solid #2e7da6;
+  background: var(--card);
+  line-height: 1.65;
+  font-size: 13px;
+}
+:root[data-theme="dark"] .nutrition-review-card .nutrition-editor { border-color: #38bdf8; }
+.nutrition-review-disclaimer {
+  margin: 12px 2px 0;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .nutrition-signal-grid { grid-template-columns: 1fr; }
+  .nutrition-signal-card { min-height: 54px; }
+}

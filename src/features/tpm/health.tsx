@@ -20,6 +20,8 @@ import {
   Save,
   FileText,
   ExternalLink,
+  Droplets,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -61,6 +63,8 @@ export function HealthWorkspace() {
   const [nutritionDraftByAthlete, setNutritionDraftByAthlete] = useState<Record<string, NutritionDraft>>({});
   const [nutritionEditingId, setNutritionEditingId] = useState<string | null>(null);
   const [nutritionEditedText, setNutritionEditedText] = useState<Record<string, string>>({});
+  const [nutritionModalAthlete, setNutritionModalAthlete] = useState<Athlete | null>(null);
+  const [nutritionModalLoading, setNutritionModalLoading] = useState(false);
   const alerts = view.alerts;
   const alert = alerts.find((a) => a.id === selectedId);
   const athlete = view.athletes.find((a) => a.id === alert?.athleteId);
@@ -93,7 +97,7 @@ export function HealthWorkspace() {
     );
     reportWindow.document.close();
   }
-  async function loadNutritionDrafts() {
+  async function loadNutritionDrafts(): Promise<NutritionDraft[]> {
     setNutritionLoading(true);
     setNutritionError("");
     try {
@@ -109,8 +113,10 @@ export function HealthWorkspace() {
           return map;
         }, {}),
       );
+      return drafts;
     } catch (error) {
       setNutritionError(error instanceof Error ? error.message : "Erro ao conectar à API nutricional.");
+      return [];
     } finally {
       setNutritionLoading(false);
     }
@@ -149,14 +155,29 @@ export function HealthWorkspace() {
         ),
       );
       setEditingDraftId(null);
+      setNutritionEditingId(null);
+      setNutritionModalAthlete(null);
     } catch (error) {
       setNutritionError(error instanceof Error ? error.message : "Erro ao enviar a orientação.");
     }
   }
-  async function openNutritionAnalysis(activeAthlete: Athlete) {
+  async function openNutritionReview(activeAthlete: Athlete) {
     if (healthRole !== "Nutricionista") return;
+    setNutritionModalAthlete(activeAthlete);
     setNutritionError("");
-    await loadNutritionDrafts();
+
+    const existing = nutritionDraftByAthlete[activeAthlete.id];
+    if (existing) return;
+
+    setNutritionModalLoading(true);
+    const loadedDrafts = await loadNutritionDrafts();
+    const loadedForAthlete = loadedDrafts.find(
+      (draft) => (draft.athleteId ?? "camila") === activeAthlete.id,
+    );
+    if (loadedForAthlete) {
+      setNutritionModalLoading(false);
+      return;
+    }
 
     const latestCheck = (view.checkIns ?? [])
       .filter((check) => check.athleteId === activeAthlete.id)
@@ -199,10 +220,12 @@ export function HealthWorkspace() {
           ...current.filter((draft) => draft.athleteId !== activeAthlete.id),
         ]);
       }
-    } catch (error) {
+    } catch {
       setNutritionError(
         "A API local de IA nutricional está offline no momento. Use os rascunhos disponíveis ou tente novamente em instantes.",
       );
+    } finally {
+      setNutritionModalLoading(false);
     }
   }
   return (
@@ -232,6 +255,166 @@ export function HealthWorkspace() {
           </select>
         </label>
       </div>
+      <Dialog
+        open={!!nutritionModalAthlete}
+        onOpenChange={(open) => {
+          if (!open) setNutritionModalAthlete(null);
+        }}
+      >
+        <DialogContent className="nutrition-review-modal">
+          {nutritionModalAthlete && (() => {
+            const modalAthlete = nutritionModalAthlete;
+            const draft = nutritionDraftByAthlete[modalAthlete.id];
+            const approved = (state.approvedNutrition ?? []).find(
+              (item) => item.athleteId === modalAthlete.id,
+            );
+            const isEditing = !!draft && nutritionEditingId === draft.id;
+            const isSent = !!draft && draft.status === "enviado";
+            const text = draft
+              ? nutritionEditedText[draft.id] ?? draft.rascunho_ia
+              : "";
+            const modalLatestCheck = (view.checkIns ?? [])
+              .filter((check) => check.athleteId === modalAthlete.id)
+              .slice()
+              .reverse()[0];
+            const sleepSummary = modalLatestCheck?.sleep
+              ? `${modalLatestCheck.sleep.toFixed(1).replace(".", ",")}h`
+              : "6,3h";
+            const loadSummary = `${modalAthlete.load >= 100 ? "+" : ""}${modalAthlete.load - 100}%`;
+            const focusSummary = modalLatestCheck?.cyclePhase || "Recuperação";
+
+            return (
+              <>
+                <DialogTitle>Revisão Nutricional · IA</DialogTitle>
+                <DialogDescription>
+                  Revisão humana obrigatória antes do envio à atleta.
+                </DialogDescription>
+                <div className="nutrition-review-profile">
+                  <span className="avatar">{modalAthlete.initials}</span>
+                  <div>
+                    <strong>{modalAthlete.name}</strong>
+                    <span
+                      className={`nutrition-review-risk ${draft?.risco === "Alto" ? "tone-pink" : draft?.risco === "Baixo" ? "tone-green" : "tone-blue"}`}
+                    >
+                      {draft?.risco ?? (modalAthlete.status === "Avaliação necessária" ? "Alto" : "Atenção")}
+                    </span>
+                    <small>Sugestão gerada por IA · Aguardando revisão da nutricionista</small>
+                  </div>
+                </div>
+                <div className="nutrition-review-seal">
+                  Rascunho gerado por IA · Aguardando revisão
+                </div>
+
+                {approved ? (
+                  <div className="nutrition-review-approved">
+                    <CircleCheck />
+                    <div>
+                      <strong>Aprovada com supervisão</strong>
+                      <p>{approved.texto_final}</p>
+                      <small>Dra. Mariana Costa · Nutricionista</small>
+                    </div>
+                  </div>
+                ) : nutritionModalLoading ? (
+                  <div className="nutrition-review-loading">
+                    <span className="nutrition-loading-spinner" />
+                    Gerando sugestão personalizada...
+                  </div>
+                ) : draft ? (
+                  <>
+                    <div className="nutrition-signal-grid">
+                      <div className="nutrition-signal-card">
+                        <Moon />
+                        <div><small>Sono médio</small><strong>{sleepSummary}</strong></div>
+                      </div>
+                      <div className="nutrition-signal-card">
+                        <TrendingUp />
+                        <div><small>Carga semanal</small><strong>{loadSummary}</strong></div>
+                      </div>
+                      <div className="nutrition-signal-card">
+                        <Droplets />
+                        <div><small>Fase / Foco</small><strong>{focusSummary}</strong></div>
+                      </div>
+                    </div>
+                    <article className="nutrition-review-card">
+                      {isEditing ? (
+                        <textarea
+                          className="input nutrition-editor"
+                          rows={9}
+                          value={text}
+                          onChange={(event) =>
+                            setNutritionEditedText((current) => ({
+                              ...current,
+                              [draft.id]: event.target.value,
+                            }))
+                          }
+                          aria-label={`Editar sugestão de ${modalAthlete.name}`}
+                        />
+                      ) : (
+                        <div className="nutrition-document">
+                          <Sparkles className="nutrition-document-spark" />
+                          {formatNutritionDraft(draft.rascunho_ia).map((line, index) => (
+                            <div
+                              className={line.isBullet ? "nutrition-document-line bullet" : "nutrition-document-line"}
+                              key={`${index}-${line.parts.join("")}`}
+                            >
+                              {line.parts.map((part, partIndex) =>
+                                /^\*\*(.*)\*\*$/.test(part) || /^(pré-treino:|pós-treino:|hidratação:)$/i.test(part) ? (
+                                  <strong key={`${partIndex}-${part}`}>
+                                    {part.replace(/^\*\*|\*\*$/g, "")}
+                                  </strong>
+                                ) : (
+                                  <span key={`${partIndex}-${part}`}>{part}</span>
+                                ),
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div className="nutrition-actions">
+                        {!isSent && (
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              setNutritionEditingId(isEditing ? null : draft.id);
+                              setNutritionEditedText((current) =>
+                                current[draft.id] === undefined
+                                  ? { ...current, [draft.id]: draft.rascunho_ia }
+                                  : current,
+                              );
+                            }}
+                          >
+                            {isEditing ? "Cancelar edição" : "Editar"}
+                          </Button>
+                        )}
+                        {!isSent && (
+                          <Button
+                            className="nutrition-approve"
+                            onClick={() => void approveDraft(draft)}
+                          >
+                            <Check /> Aprovar e enviar para a atleta
+                          </Button>
+                        )}
+                      </div>
+                    </article>
+                    <p className="nutrition-review-disclaimer">
+                      A IA apoia a triagem. A conduta final é definida pela nutricionista.
+                    </p>
+                  </>
+                ) : (
+                  <div className="nutrition-fallback">
+                    <Info />
+                    <p>Nenhuma sugestão disponível. Verifique a conexão com a API local.</p>
+                  </div>
+                )}
+
+                {nutritionError && (
+                  <p className="nutrition-modal-error">{nutritionError}</p>
+                )}
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
       {tab === "alerts" && (
         <>
           <PageHeading
@@ -625,18 +808,34 @@ export function HealthWorkspace() {
                 </div>
                 <StatusBadge status={a.status} />
                 {healthRole === "Nutricionista" &&
-                  (a.status === "Avaliação necessária" || a.status === "Atenção") && (
-                    <span className="nutrition-suggestion-badge">
+                  (a.status === "Avaliação necessária" || a.status === "Atenção") &&
+                  (state.approvedNutrition ?? []).some((item) => item.athleteId === a.id) ? (
+                    <button
+                      type="button"
+                      className="nutrition-suggestion-badge nutrition-approved-badge"
+                      onClick={() => void openNutritionReview(a)}
+                    >
+                      ✓ Aprovada com supervisão
+                    </button>
+                  ) : healthRole === "Nutricionista" ? (
+                    <button
+                      type="button"
+                      className="nutrition-suggestion-badge"
+                      onClick={() => void openNutritionReview(a)}
+                    >
                       ✨ Sugestão nutricional da IA disponível
-                    </span>
-                  )}
+                    </button>
+                  ) : null}
                 <p className="text-muted-foreground text-sm">{a.functional}</p>
                 <Button
                   variant="outline"
                   className="justify-between"
                   onClick={() => {
                     setSelectedAthlete(a);
-                    if (healthRole === "Nutricionista") void openNutritionAnalysis(a);
+                    if (healthRole === "Nutricionista") {
+                      void openNutritionReview(a);
+                      setSelectedAthlete(null);
+                    }
                     logAccess({
                       viewer: "Dra. Helena Duarte · Profissional de saúde",
                       dataViewed: `Ficha clínico-esportiva de ${a.name}`,
@@ -751,36 +950,32 @@ export function HealthWorkspace() {
                       </p>
                     )}
                   </section>
-                  {(view.clinicalRecords ?? []).some(
-                    (item) => item.athleteId === activeAthlete.id,
-                  ) && (
-                    <section className="drawer-section">
-                      <h3>Avaliações e registros de saúde</h3>
-                      <div className="timeline">
-                        {(view.clinicalRecords ?? [])
-                          .filter((item) => item.athleteId === activeAthlete.id)
-                          .slice()
-                          .reverse()
-                          .map((item) => (
-                            <div className="timeline-item" key={item.id}>
-                              <span className="timeline-icon">
-                                <ClipboardCheck />
-                              </span>
-                              <div>
-                                <strong>{item.title}</strong>
-                                <p>
-                                  {item.kind}
-                                  {item.region ? ` · ${item.region}` : ""}
-                                </p>
-                                <p>{item.details}</p>
-                                {item.treatment && <p>{item.treatment}</p>}
-                                <time>{item.date}</time>
-                              </div>
+                  <section className="drawer-section">
+                    <h3>Avaliações e registros de saúde</h3>
+                    <div className="timeline">
+                      {(view.clinicalRecords ?? [])
+                        .filter((item) => item.athleteId === activeAthlete.id)
+                        .slice()
+                        .reverse()
+                        .map((item) => (
+                          <div className="timeline-item" key={item.id}>
+                            <span className="timeline-icon">
+                              <ClipboardCheck />
+                            </span>
+                            <div>
+                              <strong>{item.title}</strong>
+                              <p>
+                                {item.kind}
+                                {item.region ? ` · ${item.region}` : ""}
+                              </p>
+                              <p>{item.details}</p>
+                              {item.treatment && <p>{item.treatment}</p>}
+                              <time>{item.date}</time>
                             </div>
-                          ))}
-                      </div>
-                    </section>
-                  )}
+                          </div>
+                        ))}
+                    </div>
+                  </section>
                   <section className="drawer-section">
                     {(view.consents ?? []).some(
                       (c) => c.athleteId === activeAthlete.id && c.cycle,
@@ -946,7 +1141,25 @@ export function HealthWorkspace() {
                         aria-label={`Editar rascunho de ${athleteName}`}
                       />
                     ) : (
-                      <p className="nutrition-draft-text">{draft.rascunho_ia}</p>
+                      <div className="nutrition-document">
+                        <Sparkles className="nutrition-document-spark" />
+                        {formatNutritionDraft(draft.rascunho_ia).map((line, index) => (
+                          <div
+                            className={line.isBullet ? "nutrition-document-line bullet" : "nutrition-document-line"}
+                            key={`${index}-${line.parts.join("")}`}
+                          >
+                            {line.parts.map((part, partIndex) =>
+                              /^\*\*(.*)\*\*$/.test(part) || /^(pré-treino:|pós-treino:|hidratação:)$/i.test(part) ? (
+                                <strong key={`${partIndex}-${part}`}>
+                                  {part.replace(/^\*\*|\*\*$/g, "")}
+                                </strong>
+                              ) : (
+                                <span key={`${partIndex}-${part}`}>{part}</span>
+                              ),
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     )}
                     {!sent && (
                       <div className="nutrition-actions">
@@ -1027,12 +1240,6 @@ export function HealthWorkspace() {
   );
 }
 
-const healthStatuses: Status[] = [
-  "Estável",
-  "Atenção",
-  "Em acompanhamento",
-  "Avaliação necessária",
-];
 const availabilityOptions = ["Disponível", "Treino adaptado", "Em avaliação"];
 
 function ClinicalRecordForm({
@@ -1264,3 +1471,70 @@ function ClinicalRecordForm({
     </section>
   );
 }
+
+function cleanNutritionDraft(text: string) {
+  return text
+    .replace(/^\s*\[Modo Offline\]\s*/i, "")
+    .replace(/^\s*Modo Offline\s*[:\-]?\s*/i, "")
+    .trim();
+}
+
+function NutritionDraftDocument({ text }: { text: string }) {
+  const cleaned = cleanNutritionDraft(text);
+  const lines = cleaned.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+
+  return (
+    <div className="nutrition-draft-document">
+      {lines.map((line, index) => {
+        const bullet = /^[•*-]\s*/.test(line);
+        const content = line.replace(/^[•*-]\s*/, "");
+        const parts = content.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+
+        return bullet ? (
+          <div className="nutrition-draft-bullet" key={`${index}-${content}`}>
+            <span aria-hidden="true" />
+            <p>
+              {parts.map((part, partIndex) =>
+                part.startsWith("**") && part.endsWith("**") ? (
+                  <strong key={`${partIndex}-${part}`}>{part.slice(2, -2)}</strong>
+                ) : (
+                  <span key={`${partIndex}-${part}`}>{part}</span>
+                ),
+              )}
+            </p>
+          </div>
+        ) : (
+          <p className="nutrition-draft-paragraph" key={`${index}-${content}`}>
+            {parts.map((part, partIndex) =>
+              part.startsWith("**") && part.endsWith("**") ? (
+                <strong key={partIndex}>{part.slice(2, -2)}</strong>
+              ) : (
+                <span key={partIndex}>{part}</span>
+              ),
+            )}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function formatNutritionDraft(value: string) {
+    const cleaned = value.replace(/^\s*\[Modo Offline\]\s*/i, "").trim();
+    return cleaned
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const bullet = line.replace(/^[-*•]\s*/, "");
+        const parts = bullet.split(/(\*\*[^*]+\*\*|Pré-treino:|Pós-treino:|Hidratação:)/i);
+        return { isBullet: /^[-*•]\s/.test(line), parts };
+      });
+  }
+
+const healthStatuses: Status[] = [
+  "Estável",
+  "Atenção",
+  "Em acompanhamento",
+  "Avaliação necessária",
+];
