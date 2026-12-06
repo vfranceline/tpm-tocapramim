@@ -340,7 +340,6 @@ export function AthleteApp() {
         : {
             cyclePhase: "",
             cycleSymptoms: [],
-            cycleIntensity: undefined,
             cycleOther: "",
           }),
     });
@@ -512,14 +511,14 @@ export function AthleteApp() {
                   <p className="intro-text">Um momento para ouvir o seu corpo.</p>
                   <div className="checkin-stepper">
                     <div className="checkin-stepper-top">
-                      <span className="checkin-step-kicker">{currentStepMeta.kicker}</span>
+                      <span className="checkin-step-kicker">{currentStepMeta?.kicker}</span>
                       <span className="checkin-step-count">{step + 1}/3</span>
                     </div>
-                    <h2 className="checkin-step-title">{currentStepMeta.title}</h2>
+                    <h2 className="checkin-step-title">{currentStepMeta?.title}</h2>
                     <div
                       className="checkin-progress"
                       role="progressbar"
-                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta.title}`}
+                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta?.title ?? ""}`}
                       aria-valuemin={1}
                       aria-valuemax={3}
                       aria-valuenow={step + 1}
