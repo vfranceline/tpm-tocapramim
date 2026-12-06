@@ -24,7 +24,7 @@ describe("HealthWorkspace", () => {
     localStorage.clear();
     const seed = createSeed();
     localStorage.setItem(
-      "tpm-demo-v1",
+      "tpm-demo-v2",
       JSON.stringify({
         ...seed,
         alerts: [
@@ -98,7 +98,7 @@ describe("HealthWorkspace", () => {
     const statusSelect = screen.getByLabelText("Status");
     expect((statusSelect as HTMLSelectElement).value).toBe("Estável");
 
-    const stored = JSON.parse(localStorage.getItem("tpm-demo-v1") ?? "{}") as {
+    const stored = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
       accessLog?: { athleteId: string }[];
     };
     expect(stored.accessLog?.some((entry) => entry.athleteId === "beatriz")).toBe(true);

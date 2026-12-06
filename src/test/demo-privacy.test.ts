@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  addAccessLog,
   addClubShare,
   createSeed,
   evaluateAlert,
+  migrateDemoState,
+  addHydrationLog,
+  saveNutritionPlan,
+  savePsychologyRecord,
   saveClinicalRecord,
   revokeClubShare,
   selectForProfile,
@@ -16,16 +21,22 @@ describe("athlete privacy controls", () => {
     seed.checkIns[0]!.cyclePhase = "Menstrual";
     seed.checkIns[0]!.cycleSymptoms = ["Cólicas"];
 
-    const denied = selectForProfile(seed, "health");
+    const denied = selectForProfile(seed, "medical-physio");
     expect(denied.checkIns?.[0]?.cycle).toBe("");
     expect(denied.checkIns?.[0]?.cyclePhase).toBeUndefined();
     expect(denied.checkIns?.[0]?.cycleSymptoms).toBeUndefined();
 
-    const allowed = selectForProfile(updateCycleConsent(seed, "camila", true), "health");
+    const allowed = selectForProfile(
+      updateCycleConsent(seed, "camila", "medicalPhysio", true),
+      "medical-physio",
+    );
     expect(allowed.checkIns?.[0]?.cycle).toBe("Cólica");
     expect(allowed.checkIns?.[0]?.cyclePhase).toBe("Menstrual");
 
-    const coach = selectForProfile(updateCycleConsent(seed, "camila", true), "coach");
+    const coach = selectForProfile(
+      updateCycleConsent(seed, "camila", "medicalPhysio", true),
+      "coach",
+    );
     expect("checkIns" in coach).toBe(false);
   });
 
@@ -60,7 +71,7 @@ describe("athlete privacy controls", () => {
 
   it("finds a recurring painful region when check-ins include multiple regions", () => {
     const seed = createSeed();
-    const lastThree = seed.checkIns.slice(-3);
+    const lastThree = seed.checkIns.filter((c) => c.athleteId === "camila").slice(-3);
     for (const check of lastThree) {
       check.regions = ["joelho", "coxa direita"];
       check.pains = { joelho: 0, "coxa direita": 4 };
@@ -98,7 +109,7 @@ describe("athlete privacy controls", () => {
     );
 
     expect(next.athletes.find((item) => item.id === "camila")?.status).toBe("Em acompanhamento");
-    expect(selectForProfile(next, "health").clinicalRecords?.[0]?.details).toBe(
+    expect(selectForProfile(next, "medical-physio").clinicalRecords?.[0]?.details).toBe(
       "Mobilidade em acompanhamento.",
     );
     expect(selectForProfile(next, "athlete").clinicalRecords?.[0]?.treatment).toBe(
@@ -106,5 +117,233 @@ describe("athlete privacy controls", () => {
     );
     expect("clinicalRecords" in selectForProfile(next, "coach")).toBe(false);
     expect(next.providencias).toHaveLength(seed.providencias.length);
+  });
+
+  it("initializes coherent alerts, check-ins and consents for all athletes in createSeed()", () => {
+    const seed = createSeed();
+
+    expect(seed.alerts.length).toBeGreaterThanOrEqual(2);
+    expect(seed.alerts.some((a) => a.athleteId === "camila" && a.isNew && !a.resolved)).toBe(true);
+    expect(seed.alerts.some((a) => a.athleteId === "dandara" && a.isNew && !a.resolved)).toBe(true);
+    expect(evaluateAlert(seed, "camila")?.region).toBe("coxa direita");
+
+    for (const id of ["camila", "beatriz", "larissa", "dandara"]) {
+      expect(seed.checkIns.filter((c) => c.athleteId === id)).toHaveLength(14);
+      expect(seed.consents.some((c) => c.athleteId === id)).toBe(true);
+    }
+  });
+
+  it("supports saveClinicalRecord, selectForProfile and addAccessLog for beatriz, larissa and dandara", () => {
+    let state = createSeed();
+
+    state = saveClinicalRecord(
+      state,
+      {
+        id: "rec-beatriz",
+        athleteId: "beatriz",
+        kind: "Avaliação funcional",
+        date: "2026-12-06",
+        title: "Controle preventivo",
+        region: "joelho",
+        details: "Sem dor à palpação.",
+        treatment: "Manter rotina normal.",
+      },
+      {
+        status: "Estável",
+        availability: "Disponível",
+        load: 95,
+        functional: "Liberada para treinos completos.",
+      },
+    );
+
+    state = saveClinicalRecord(
+      state,
+      {
+        id: "rec-larissa",
+        athleteId: "larissa",
+        kind: "Tratamento/recuperação",
+        date: "2026-12-06",
+        title: "Evolução tornozelo",
+        region: "tornozelo",
+        details: "Boa resposta ao fortalecimento.",
+        treatment: "Seguir treino adaptado.",
+      },
+      {
+        status: "Em acompanhamento",
+        availability: "Treino adaptado",
+        load: 72,
+        functional: "Progressão de campo sem contato.",
+      },
+    );
+
+    state = addAccessLog(state, {
+      id: "access-dandara",
+      athleteId: "dandara",
+      viewer: "Dra. Helena Duarte · Profissional de saúde",
+      dataViewed: "Ficha clínico-esportiva de Dandara L.",
+      accessedAt: "2026-12-06T12:00:00.000Z",
+      event: "viewed",
+    });
+
+    const healthView = selectForProfile(state, "medical-physio");
+    expect(healthView.clinicalRecords.map((r) => r.athleteId)).toEqual(["beatriz", "larissa"]);
+
+    const beatrizView = selectForProfile(state, "athlete", "beatriz");
+    expect(beatrizView.athletes).toHaveLength(1);
+    expect(beatrizView.athletes[0]?.id).toBe("beatriz");
+    expect(beatrizView.clinicalRecords).toHaveLength(1);
+    expect(beatrizView.clinicalRecords[0]?.id).toBe("rec-beatriz");
+
+    const larissaView = selectForProfile(state, "athlete", "larissa");
+    expect(larissaView.clinicalRecords).toHaveLength(1);
+    expect(larissaView.clinicalRecords[0]?.id).toBe("rec-larissa");
+
+    expect(state.accessLog.some((entry) => entry.athleteId === "dandara")).toBe(true);
+  });
+
+  it("isolates each profile to its approved health data", () => {
+    let state = createSeed();
+    state.checkIns[0]!.cycle = "Cólicas";
+    state.checkIns[0]!.cyclePhase = "Menstrual";
+    state.checkIns[0]!.emotionalState = "Ansiedade antes da partida";
+    state.checkIns[0]!.mentalFatigue = 4;
+    state.checkIns[0]!.preGameStress = 5;
+    state.checkIns[0]!.hydrationMl = 1800;
+    state.checkIns[0]!.nutritionQuestion = "O que comer antes do jogo?";
+    state.psychologyRecords = [
+      {
+        id: "psych-1",
+        athleteId: "camila",
+        date: "2026-12-06",
+        authorName: "Dra. Psicóloga",
+        emotionalIndicators: ["Ansiedade"],
+        preGameStress: 5,
+        confidentialNotes: "Nota sigilosa de acolhimento",
+      },
+    ];
+    state = saveNutritionPlan(state, {
+      id: "nutrition-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Nutricionista",
+      title: "Plano pré-jogo",
+      plan: "Hidratação distribuída ao longo do dia",
+    });
+    state = addHydrationLog(state, {
+      id: "hydration-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      amountMl: 1800,
+    });
+    const medical = selectForProfile(state, "medical-physio");
+    const psychology = selectForProfile(state, "psychology");
+    const nutrition = selectForProfile(state, "nutrition");
+    const coach = selectForProfile(state, "coach");
+
+    expect(medical.checkIns[0]?.cycle).toBe("");
+    expect("emotionalState" in medical.checkIns[0]!).toBe(false);
+    expect("psychologyRecords" in medical).toBe(false);
+    expect(psychology.checkIns[0]?.preGameStress).toBe(5);
+    expect(psychology.psychologyRecords[0]?.confidentialNotes).toBe("Nota sigilosa de acolhimento");
+    expect("injuries" in psychology).toBe(false);
+    expect("functional" in psychology).toBe(false);
+    expect("load" in psychology.athletes[0]!).toBe(false);
+    expect(nutrition.checkIns[0]?.energy).toBe(3);
+    expect(nutrition.checkIns[0]?.hydrationMl).toBe(1800);
+    expect(nutrition.checkIns[0]?.cycle).toBe("");
+    expect(nutrition.nutritionPlans[0]?.plan).toContain("Hidratação");
+    expect("psychologyRecords" in nutrition).toBe(false);
+    expect("functional" in nutrition).toBe(false);
+    expect("load" in nutrition.athletes[0]!).toBe(false);
+    expect("checkIns" in coach).toBe(false);
+    expect("psychologyRecords" in coach).toBe(false);
+    expect("nutritionPlans" in coach).toBe(false);
+    expect("hydrationLogs" in coach).toBe(false);
+  });
+
+  it("grants cycle visibility only to the explicitly consented specialty", () => {
+    const state = createSeed();
+    state.checkIns[0]!.cycle = "Cólicas";
+    const nutritionConsent = updateCycleConsent(state, "camila", "nutrition", true);
+
+    expect(selectForProfile(nutritionConsent, "nutrition").checkIns[0]?.cycle).toBe("Cólicas");
+    expect(selectForProfile(nutritionConsent, "medical-physio").checkIns[0]?.cycle).toBe("");
+    expect(selectForProfile(nutritionConsent, "psychology").checkIns[0]?.cycle).toBe("");
+    expect("checkIns" in selectForProfile(nutritionConsent, "coach")).toBe(false);
+
+    const psychologyConsent = updateCycleConsent(nutritionConsent, "camila", "psychology", true);
+    expect(selectForProfile(psychologyConsent, "psychology").checkIns[0]?.cycle).toBe("Cólicas");
+    expect(selectForProfile(psychologyConsent, "medical-physio").checkIns[0]?.cycle).toBe("");
+  });
+
+  it("keeps psychology notes confidential from every other profile", () => {
+    const state = savePsychologyRecord(createSeed(), {
+      id: "psych-private",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Psicóloga",
+      emotionalIndicators: ["Estresse"],
+      confidentialNotes: "Conteúdo reservado",
+    });
+
+    expect(selectForProfile(state, "psychology").psychologyRecords[0]?.confidentialNotes).toBe(
+      "Conteúdo reservado",
+    );
+    expect("psychologyRecords" in selectForProfile(state, "medical-physio")).toBe(false);
+    expect("psychologyRecords" in selectForProfile(state, "nutrition")).toBe(false);
+    expect("psychologyRecords" in selectForProfile(state, "coach")).toBe(false);
+    expect("emotionalState" in selectForProfile(state, "medical-physio").checkIns[0]!).toBe(false);
+  });
+
+  it("migrates valid v1 data and resets invalid payloads safely", () => {
+    const seed = createSeed();
+    const { schemaVersion: _schemaVersion, ...legacySeed } = seed;
+    const legacy = {
+      ...legacySeed,
+      consents: [{ athleteId: "camila", cycle: true }],
+      grants: [{ athleteId: "camila", profile: "health", functional: true }],
+      clubShares: [
+        {
+          id: "legacy-share",
+          athleteId: "camila",
+          club: "Atlântico FC",
+          professionals: ["Fisioterapeuta"],
+          sections: {
+            injuries: true,
+            treatments: true,
+            evaluations: true,
+            recommendations: true,
+            cycle: false,
+          },
+          validUntil: "2027-01-05",
+          createdAt: "2026-12-06",
+        },
+      ],
+      accessLog: [
+        {
+          id: "legacy-access",
+          athleteId: "camila",
+          viewer: "Atlântico FC",
+          dataViewed: "Identidade esportiva",
+          accessedAt: "2026-12-06",
+          event: "granted" as const,
+        },
+      ],
+    };
+
+    const migrated = migrateDemoState(legacy, 1);
+    expect(migrated?.schemaVersion).toBe(2);
+    expect(migrated?.consents[0]?.cycle).toEqual({
+      medicalPhysio: true,
+      psychology: false,
+      nutrition: false,
+    });
+    expect(migrated?.checkIns).toHaveLength(seed.checkIns.length);
+    expect(migrated?.injuries).toHaveLength(seed.injuries.length);
+    expect(migrated?.clubShares[0]?.id).toBe("legacy-share");
+    expect(migrated?.accessLog[0]?.id).toBe("legacy-access");
+    expect(migrated?.grants[0]?.profile).toBe("medical-physio");
+    expect(migrateDemoState("not valid json", 1)).toBeNull();
+    expect(migrateDemoState({ athletes: [], checkIns: [] }, 1)).toBeNull();
   });
 });

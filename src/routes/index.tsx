@@ -26,7 +26,11 @@ function Index() {
             <span className="entry-letter-green">P</span>
             <span className="entry-letter-blue">M</span>
           </h1>
-          <h2 className="entry-subtitle">Toca Pra Mim</h2>
+          <h2 className="entry-subtitle" aria-label="Toca Pra Mim">
+            <span className="entry-letter-pink">Toca</span>
+            <span className="entry-letter-green">Pra</span>
+            <span className="entry-letter-blue">Mim</span>
+          </h2>
           <p className="entry-tagline">
             Cuidar da saúde e da trajetória de cada atleta em campo, sem perder nenhum dado pelo
             caminho.

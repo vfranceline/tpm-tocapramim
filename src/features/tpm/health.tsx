@@ -20,6 +20,8 @@ import {
   Save,
   FileText,
   ExternalLink,
+  Droplets,
+  Utensils,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -35,7 +37,13 @@ import {
   LockedCycle,
   CareNote,
 } from "./shared";
-import { selectForProfile, sleepLabel, type Athlete, type Status } from "@/data/demo";
+import {
+  selectForProfile,
+  sleepLabel,
+  type Athlete,
+  type NutritionPlan,
+  type Status,
+} from "@/data/demo";
 import { buildLoadReportHtml } from "@/lib/load-report";
 const specialtyByRole: Record<string, string> = {
   Fisioterapeuta: "Fisioterapia",
@@ -45,10 +53,20 @@ const specialtyByRole: Record<string, string> = {
 };
 
 export function HealthWorkspace() {
-  const { state, record, logAccess, addClinicalRecord } = useDemo();
-  const view = selectForProfile(state, "health");
+  const {
+    state,
+    record,
+    logAccess,
+    addClinicalRecord,
+    addPsychologyRecord,
+    addNutritionPlan,
+    addHydrationLog,
+  } = useDemo();
+  const view = selectForProfile(state, "medical-physio");
   const [tab, setTab] = useState("alerts");
-  const [healthRole, setHealthRole] = useState("Fisioterapeuta");
+  const [healthRole, setHealthRole] = useState<"medical-physio" | "psychology" | "nutrition">(
+    "medical-physio",
+  );
   const [selectedId, setSelectedId] = useState("");
   const [why, setWhy] = useState(false);
   const [selectedAthlete, setSelectedAthlete] = useState<Athlete | null>(null);
@@ -110,11 +128,26 @@ export function HealthWorkspace() {
     );
     reportWindow.document.close();
   }
+  if (healthRole !== "medical-physio")
+    return (
+      <SpecialtyWorkspace
+        profile={healthRole}
+        onProfileChange={setHealthRole}
+        onReturnToMedical={(nextTab) => {
+          setHealthRole("medical-physio");
+          setTab(nextTab);
+        }}
+        addPsychologyRecord={addPsychologyRecord}
+        addNutritionPlan={addNutritionPlan}
+        addHydrationLog={addHydrationLog}
+      />
+    );
+  const roleLabel = specialtyLabel(healthRole);
   return (
     <Workspace
-      profile="health"
+      profile="medical-physio"
       tab={tab}
-      healthRole={healthRole}
+      healthRole={roleLabel}
       setTab={(value) => {
         setTab(value);
         setSelectedId("");
@@ -128,12 +161,15 @@ export function HealthWorkspace() {
             id="health-role"
             className="input"
             value={healthRole}
-            onChange={(event) => setHealthRole(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (next === "medical-physio" || next === "psychology" || next === "nutrition")
+                setHealthRole(next);
+            }}
           >
-            <option>Fisioterapeuta</option>
-            <option>Médico / Médica</option>
-            <option>Nutricionista</option>
-            <option>Psicólogo / Psicóloga</option>
+            <option value="medical-physio">Medicina e fisioterapia</option>
+            <option value="nutrition">Nutrição esportiva</option>
+            <option value="psychology">Psicologia esportiva</option>
           </select>
         </label>
       </div>
@@ -346,7 +382,6 @@ export function HealthWorkspace() {
                           note: note.trim(),
                           guidance: guidance.trim(),
                           published: publish,
-                          authorName: "Dra. Helena Duarte",
                           authorSpecialty: specialtyByRole[healthRole] ?? healthRole,
                         },
                         athlete.id,
@@ -561,21 +596,27 @@ export function HealthWorkspace() {
                   className="justify-between"
                   onClick={() => {
                     setSelectedAthlete(a);
-                    logAccess({
-                      athleteId: a.id,
-                      viewer: "Dra. Helena Duarte · Profissional de saúde",
-                      dataViewed: `Ficha clínico-esportiva de ${a.name}`,
-                      event: "viewed",
-                    });
-                    if (
-                      view.consents?.some((consent) => consent.athleteId === a.id && consent.cycle)
-                    )
-                      logAccess({
-                        athleteId: a.id,
+                    logAccess(
+                      {
                         viewer: "Dra. Helena Duarte · Profissional de saúde",
-                        dataViewed: `Registro do ciclo de ${a.name}`,
+                        dataViewed: `Ficha clínico-esportiva de ${a.name}`,
                         event: "viewed",
-                      });
+                      },
+                      a.id,
+                    );
+                    if (
+                      view.consents?.some(
+                        (consent) => consent.athleteId === a.id && consent.cycle.medicalPhysio,
+                      )
+                    )
+                      logAccess(
+                        {
+                          viewer: "Dra. Helena Duarte · Profissional de saúde",
+                          dataViewed: `Registro do ciclo de ${a.name}`,
+                          event: "viewed",
+                        },
+                        a.id,
+                      );
                   }}
                 >
                   Ver ficha da atleta
@@ -794,6 +835,549 @@ export function HealthWorkspace() {
         </>
       )}
     </Workspace>
+  );
+}
+
+type HealthSpecialty = "medical-physio" | "psychology" | "nutrition";
+function specialtyLabel(profile: HealthSpecialty) {
+  if (profile === "psychology") return "Psicologia esportiva";
+  if (profile === "nutrition") return "Nutrição esportiva";
+  return "Medicina e fisioterapia";
+}
+function SpecialtyWorkspace({
+  profile,
+  onProfileChange,
+  onReturnToMedical,
+  addPsychologyRecord,
+  addNutritionPlan,
+  addHydrationLog,
+}: {
+  profile: Exclude<HealthSpecialty, "medical-physio">;
+  onProfileChange: (profile: HealthSpecialty) => void;
+  onReturnToMedical: (tab: string) => void;
+  addPsychologyRecord: ReturnType<typeof useDemo>["addPsychologyRecord"];
+  addNutritionPlan: ReturnType<typeof useDemo>["addNutritionPlan"];
+  addHydrationLog: ReturnType<typeof useDemo>["addHydrationLog"];
+}) {
+  const { state } = useDemo();
+  const [indicators, setIndicators] = useState("");
+  const [stress, setStress] = useState("3");
+  const [confidentialNotes, setConfidentialNotes] = useState("");
+  const [followUp, setFollowUp] = useState("");
+  const [planTitle, setPlanTitle] = useState("");
+  const [planText, setPlanText] = useState("");
+  const [athleteQuestion, setAthleteQuestion] = useState("");
+  const [planDate, setPlanDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [hydration, setHydration] = useState("");
+  const [hydrationNote, setHydrationNote] = useState("");
+  const [selectedNutritionAthleteId, setSelectedNutritionAthleteId] = useState<string | null>(null);
+  const [showAllNutritionCheckIns, setShowAllNutritionCheckIns] = useState(false);
+  const today = new Date().toISOString().slice(0, 10);
+  const heading = specialtyLabel(profile);
+  const roleSelector = (
+    <div className="health-role-bar">
+      <label htmlFor="health-role-specialty">
+        Área profissional
+        <select
+          id="health-role-specialty"
+          className="input"
+          value={profile}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (next === "medical-physio" || next === "psychology" || next === "nutrition")
+              onProfileChange(next);
+          }}
+        >
+          <option value="medical-physio">Medicina e fisioterapia</option>
+          <option value="nutrition">Nutrição esportiva</option>
+          <option value="psychology">Psicologia esportiva</option>
+        </select>
+      </label>
+    </div>
+  );
+  const shell = (children: React.ReactNode) => (
+    <Workspace
+      profile="medical-physio"
+      tab="specialty"
+      healthRole={heading}
+      setTab={onReturnToMedical}
+    >
+      {roleSelector}
+      {children}
+    </Workspace>
+  );
+
+  if (profile === "psychology") {
+    const view = selectForProfile(state, "psychology");
+    const cycleGranted = state.consents.some(
+      (consent) => consent.athleteId === "camila" && consent.cycle.psychology,
+    );
+    return shell(
+      <>
+        <PageHeading
+          title="Acolhimento e bem-estar"
+          description="Indicadores emocionais para apoiar uma escuta cuidadosa. Anotações sigilosas ficam restritas à Psicologia Esportiva."
+        />
+        <section className="specialty-checkins">
+          {view.checkIns.map((check) => (
+            <article className="panel" key={check.id}>
+              <strong>{check.day}</strong>
+              <p>
+                Sono {sleepLabel(check.sleep)} · Fadiga {check.fatigue}/5
+                {check.mentalFatigue !== undefined
+                  ? ` · Fadiga mental ${check.mentalFatigue}/5`
+                  : ""}
+              </p>
+              {check.emotionalState && <p>Como se sente: {check.emotionalState}</p>}
+              {check.preGameStress !== undefined && (
+                <p>Estresse pré-jogo: {check.preGameStress}/5</p>
+              )}
+              {check.cycle && cycleGranted && (
+                <p className="health-checkin-cycle">Registro íntimo autorizado: {check.cycle}</p>
+              )}
+            </article>
+          ))}
+          {!view.checkIns.some(
+            (check) =>
+              check.emotionalState ||
+              check.mentalFatigue !== undefined ||
+              check.preGameStress !== undefined,
+          ) && <p className="small-muted">Ainda não há indicadores emocionais registrados.</p>}
+        </section>
+        <section className="panel specialty-entry">
+          <h2>Novo registro de acolhimento</h2>
+          <p>Notas confidenciais visíveis somente no perfil de Psicologia Esportiva.</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              addPsychologyRecord(
+                {
+                  date: today,
+                  authorName: "Psicóloga esportiva",
+                  emotionalIndicators: indicators
+                    .split(",")
+                    .map((item) => item.trim())
+                    .filter(Boolean),
+                  preGameStress: Number(stress),
+                  confidentialNotes: confidentialNotes.trim(),
+                  followUp: followUp.trim(),
+                },
+                "camila",
+              );
+              setIndicators("");
+              setConfidentialNotes("");
+              setFollowUp("");
+            }}
+          >
+            <label className="field">
+              <span>Indicadores emocionais (separados por vírgula)</span>
+              <input
+                className="input"
+                value={indicators}
+                onChange={(event) => setIndicators(event.target.value)}
+                placeholder="Ex.: ansiedade pré-jogo, confiança"
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Estresse pré-jogo · 1 a 5</span>
+              <input
+                className="input"
+                type="number"
+                min="1"
+                max="5"
+                value={stress}
+                onChange={(event) => setStress(event.target.value)}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Nota confidencial de acolhimento</span>
+              <textarea
+                className="input"
+                value={confidentialNotes}
+                onChange={(event) => setConfidentialNotes(event.target.value)}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Próximo acompanhamento</span>
+              <textarea
+                className="input"
+                value={followUp}
+                onChange={(event) => setFollowUp(event.target.value)}
+              />
+            </label>
+            <Button type="submit">Salvar registro confidencial</Button>
+          </form>
+        </section>
+        <section className="specialty-checkins">
+          {view.psychologyRecords.map((record) => (
+            <article className="panel" key={record.id}>
+              <strong>
+                {record.date} · {record.authorName}
+              </strong>
+              <p>Indicadores: {record.emotionalIndicators.join(", ")}</p>
+              <p>{record.confidentialNotes}</p>
+              {record.followUp && <p>Próximo passo: {record.followUp}</p>}
+            </article>
+          ))}
+        </section>
+        {cycleGranted ? (
+          <section className="panel">
+            <h2>Registro do ciclo autorizado</h2>
+            <p>
+              Informação fornecida voluntariamente pela atleta. Não determina diagnóstico nem risco
+              de lesão.
+            </p>
+          </section>
+        ) : (
+          <LockedCycle />
+        )}
+      </>,
+    );
+  }
+
+  const view = selectForProfile(state, "nutrition");
+  const selectedNutritionAthlete =
+    view.athletes.find((athlete) => athlete.id === selectedNutritionAthleteId) ?? view.athletes[0];
+  const athleteId = selectedNutritionAthlete?.id;
+  const nutritionCheckIns = [...view.checkIns]
+    .filter((check) => check.athleteId === athleteId)
+    .reverse();
+  const nutritionPlans = view.nutritionPlans.filter((plan) => plan.athleteId === athleteId);
+  const hydrationLogs = view.hydrationLogs.filter((log) => log.athleteId === athleteId);
+  const cycleGranted = state.consents.some(
+    (consent) => consent.athleteId === athleteId && consent.cycle.nutrition,
+  );
+  const visibleNutritionCheckIns = showAllNutritionCheckIns
+    ? nutritionCheckIns
+    : nutritionCheckIns.slice(0, 4);
+  const latestCheckIn = nutritionCheckIns[0];
+  return shell(
+    <>
+      <PageHeading
+        title="Atendimentos nutricionais"
+        description="Acompanhe cada atleta individualmente e registre os acordos de cada encontro."
+      />
+      <section className="nutrition-roster" aria-labelledby="nutrition-roster-title">
+        <div className="nutrition-roster-heading">
+          <div>
+            <span className="nutrition-eyebrow">Equipe sub-20</span>
+            <h2 id="nutrition-roster-title">Selecione uma atleta</h2>
+          </div>
+        </div>
+        {view.athletes.length > 0 ? (
+          <div className="nutrition-roster-list">
+            {view.athletes.map((athlete) => (
+              <Button
+                key={athlete.id}
+                type="button"
+                variant="outline"
+                className={`nutrition-athlete-option ${athlete.id === athleteId ? "selected" : ""}`}
+                aria-pressed={athlete.id === athleteId}
+                onClick={() => {
+                  setSelectedNutritionAthleteId(athlete.id);
+                  setShowAllNutritionCheckIns(false);
+                }}
+              >
+                <span className="nutrition-athlete-avatar">{athlete.initials}</span>
+                <span className="nutrition-athlete-option-copy">
+                  <strong>{athlete.name}</strong>
+                  <small>
+                    #{athlete.number} · {athlete.position}
+                  </small>
+                </span>
+                <ArrowRight size={16} />
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <div className="nutrition-history-empty">
+            Nenhuma atleta disponível para acompanhamento.
+          </div>
+        )}
+      </section>
+      {selectedNutritionAthlete && athleteId ? (
+        <>
+          <section className="panel nutrition-athlete-summary">
+            <span className="nutrition-athlete-avatar large">
+              {selectedNutritionAthlete.initials}
+            </span>
+            <div>
+              <span className="nutrition-eyebrow">Prontuário nutricional</span>
+              <h2>{selectedNutritionAthlete.name}</h2>
+              <p>
+                #{selectedNutritionAthlete.number} · {selectedNutritionAthlete.position}
+              </p>
+            </div>
+            <div className="nutrition-athlete-last-checkin">
+              <span>Último check-in</span>
+              {latestCheckIn ? (
+                <strong>
+                  {latestCheckIn.day} · disposição {latestCheckIn.energy}/5 · recuperação{" "}
+                  {latestCheckIn.recovery}/5
+                </strong>
+              ) : (
+                <strong>Ainda sem check-ins registrados</strong>
+              )}
+            </div>
+          </section>
+          <div className="nutrition-workspace">
+            <div className="nutrition-session-column">
+              <section className="panel nutrition-session-form">
+                <div className="nutrition-section-heading">
+                  <div>
+                    <span className="nutrition-eyebrow">Consulta individual</span>
+                    <h2>Registrar atendimento</h2>
+                  </div>
+                </div>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    addNutritionPlan(
+                      {
+                        date: planDate,
+                        authorName: "Nutricionista esportiva",
+                        title: planTitle.trim(),
+                        plan: planText.trim(),
+                        ...(athleteQuestion.trim()
+                          ? { athleteQuestion: athleteQuestion.trim() }
+                          : {}),
+                      },
+                      athleteId,
+                    );
+                    if (hydration.trim()) {
+                      addHydrationLog(
+                        {
+                          date: new Date(`${planDate}T12:00:00`).toISOString(),
+                          amountMl: Number(hydration),
+                          ...(hydrationNote.trim() ? { note: hydrationNote.trim() } : {}),
+                        },
+                        athleteId,
+                      );
+                    }
+                    setPlanTitle("");
+                    setPlanText("");
+                    setAthleteQuestion("");
+                    setPlanDate(today);
+                    setHydration("");
+                    setHydrationNote("");
+                  }}
+                >
+                  <label className="field">
+                    <span>Data do atendimento</span>
+                    <input
+                      className="input"
+                      type="date"
+                      value={planDate}
+                      onChange={(event) => setPlanDate(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Foco do atendimento</span>
+                    <input
+                      className="input"
+                      value={planTitle}
+                      onChange={(event) => setPlanTitle(event.target.value)}
+                      placeholder="Ex.: Estratégia para semana de jogos"
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Orientações e combinados</span>
+                    <textarea
+                      className="input"
+                      value={planText}
+                      onChange={(event) => setPlanText(event.target.value)}
+                      placeholder="Registre os pontos combinados com a atleta."
+                      rows={4}
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>
+                      Dúvida ou relato da atleta <small>(opcional)</small>
+                    </span>
+                    <textarea
+                      className="input"
+                      value={athleteQuestion}
+                      onChange={(event) => setAthleteQuestion(event.target.value)}
+                      rows={2}
+                    />
+                  </label>
+                  <fieldset className="nutrition-hydration-fields">
+                    <legend>
+                      <Droplets size={16} />
+                      Hidratação discutida na consulta
+                      <small>Opcional</small>
+                    </legend>
+                    <div className="nutrition-hydration-inputs">
+                      <label className="field">
+                        <span>Volume (ml)</span>
+                        <input
+                          className="input"
+                          type="number"
+                          min="1"
+                          step="50"
+                          value={hydration}
+                          onChange={(event) => setHydration(event.target.value)}
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Observação</span>
+                        <input
+                          className="input"
+                          value={hydrationNote}
+                          onChange={(event) => setHydrationNote(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                  </fieldset>
+                  <Button type="submit">Salvar atendimento</Button>
+                </form>
+              </section>
+              <section className="panel nutrition-history" aria-labelledby="nutrition-plans-title">
+                <div className="nutrition-section-heading">
+                  <div>
+                    <span className="nutrition-eyebrow">Prontuário</span>
+                    <h2 id="nutrition-plans-title">Atendimentos anteriores</h2>
+                  </div>
+                  <span className="nutrition-history-count">{nutritionPlans.length}</span>
+                </div>
+                {nutritionPlans.length ? (
+                  [...nutritionPlans].reverse().map((plan: NutritionPlan) => (
+                    <article className="nutrition-plan" key={plan.id}>
+                      <time>{plan.date}</time>
+                      <strong>{plan.title}</strong>
+                      <p>{plan.plan}</p>
+                      {plan.athleteQuestion && (
+                        <p className="nutrition-plan-question">
+                          <span>Dúvida/relato</span>
+                          {plan.athleteQuestion}
+                        </p>
+                      )}
+                      <small>{plan.authorName}</small>
+                    </article>
+                  ))
+                ) : (
+                  <p className="nutrition-history-empty">
+                    Nenhum atendimento registrado para esta atleta.
+                  </p>
+                )}
+              </section>
+            </div>
+            <aside className="nutrition-context-column">
+              <section
+                className="panel nutrition-checkins-section"
+                aria-labelledby="nutrition-checkins-title"
+              >
+                <div className="nutrition-section-heading">
+                  <div>
+                    <span className="nutrition-eyebrow">Relato da atleta</span>
+                    <h2 id="nutrition-checkins-title">Check-ins</h2>
+                  </div>
+                  {nutritionCheckIns.length > 4 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowAllNutritionCheckIns((visible) => !visible)}
+                    >
+                      {showAllNutritionCheckIns ? "Menos" : "Todos"}
+                    </Button>
+                  )}
+                </div>
+                {visibleNutritionCheckIns.length ? (
+                  <div className="nutrition-checkins-list">
+                    {visibleNutritionCheckIns.map((check) => (
+                      <article className="nutrition-checkin" key={check.id}>
+                        <div className="nutrition-checkin-date">
+                          <strong>{check.day}</strong>
+                          {check.hydrationMl !== undefined && (
+                            <span>
+                              <Droplets size={14} />
+                              {check.hydrationMl} ml
+                            </span>
+                          )}
+                        </div>
+                        <div className="nutrition-checkin-metrics">
+                          <span>
+                            <small>Disposição</small>
+                            <strong>{check.energy}/5</strong>
+                          </span>
+                          <span>
+                            <small>Recuperação</small>
+                            <strong>{check.recovery}/5</strong>
+                          </span>
+                        </div>
+                        {check.nutritionQuestion && (
+                          <p className="nutrition-checkin-question">
+                            <Utensils size={15} />
+                            <span>{check.nutritionQuestion}</span>
+                          </p>
+                        )}
+                        {check.cycle && cycleGranted && (
+                          <p className="health-checkin-cycle">Ciclo compartilhado: {check.cycle}</p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="nutrition-history-empty">Ainda sem check-ins.</p>
+                )}
+              </section>
+              <section
+                className="panel nutrition-history"
+                aria-labelledby="hydration-history-title"
+              >
+                <div className="nutrition-section-heading">
+                  <div>
+                    <span className="nutrition-eyebrow">Prontuário</span>
+                    <h2 id="hydration-history-title">Hidratação recente</h2>
+                  </div>
+                  <Droplets size={18} />
+                </div>
+                {hydrationLogs.length ? (
+                  <ul className="hydration-history-list">
+                    {[...hydrationLogs]
+                      .reverse()
+                      .slice(0, 5)
+                      .map((log) => (
+                        <li key={log.id}>
+                          <span>
+                            <Droplets size={15} />
+                            {log.amountMl} ml
+                          </span>
+                          <div>
+                            <time dateTime={log.date}>
+                              {new Date(log.date).toLocaleString("pt-BR")}
+                            </time>
+                            {log.note && <small>{log.note}</small>}
+                          </div>
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p className="nutrition-history-empty">Nenhum volume registrado.</p>
+                )}
+              </section>
+            </aside>
+          </div>
+          {cycleGranted ? (
+            <section className="panel nutrition-cycle-note">
+              <LockKeyhole size={17} />
+              <p>
+                Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
+                Use somente como contexto da conversa nutricional.
+              </p>
+            </section>
+          ) : (
+            <LockedCycle />
+          )}
+        </>
+      ) : null}
+    </>,
   );
 }
 

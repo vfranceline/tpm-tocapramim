@@ -87,7 +87,7 @@ describe("CoachWorkspace", () => {
     const viewButtons = screen.getAllByRole("button", { name: /Ver atleta/i });
     fireEvent.click(viewButtons[0]!);
 
-    const stored = JSON.parse(localStorage.getItem("tpm-demo-v1") ?? "{}") as {
+    const stored = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
       accessLog?: { athleteId: string; viewer: string }[];
     };
     expect(
