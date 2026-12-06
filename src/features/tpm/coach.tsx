@@ -219,6 +219,7 @@ export function CoachWorkspace() {
                             onClick={() => {
                               setSelected(a);
                               logAccess({
+                                athleteId: a.id,
                                 viewer: "Marcos Lima · Comissão técnica",
                                 dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
                                 event: "viewed",

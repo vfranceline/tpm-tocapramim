@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addAccessLog,
   addClubShare,
   createSeed,
   evaluateAlert,
@@ -60,7 +61,7 @@ describe("athlete privacy controls", () => {
 
   it("finds a recurring painful region when check-ins include multiple regions", () => {
     const seed = createSeed();
-    const lastThree = seed.checkIns.slice(-3);
+    const lastThree = seed.checkIns.filter((c) => c.athleteId === "camila").slice(-3);
     for (const check of lastThree) {
       check.regions = ["joelho", "coxa direita"];
       check.pains = { joelho: 0, "coxa direita": 4 };
@@ -106,5 +107,87 @@ describe("athlete privacy controls", () => {
     );
     expect("clinicalRecords" in selectForProfile(next, "coach")).toBe(false);
     expect(next.providencias).toHaveLength(seed.providencias.length);
+  });
+
+  it("initializes coherent alerts, check-ins and consents for all athletes in createSeed()", () => {
+    const seed = createSeed();
+
+    expect(seed.alerts.length).toBeGreaterThanOrEqual(2);
+    expect(seed.alerts.some((a) => a.athleteId === "camila" && a.isNew && !a.resolved)).toBe(true);
+    expect(seed.alerts.some((a) => a.athleteId === "dandara" && a.isNew && !a.resolved)).toBe(true);
+    expect(evaluateAlert(seed, "camila")?.region).toBe("coxa direita");
+
+    for (const id of ["camila", "beatriz", "larissa", "dandara"]) {
+      expect(seed.checkIns.filter((c) => c.athleteId === id)).toHaveLength(14);
+      expect(seed.consents.some((c) => c.athleteId === id)).toBe(true);
+    }
+  });
+
+  it("supports saveClinicalRecord, selectForProfile and addAccessLog for beatriz, larissa and dandara", () => {
+    let state = createSeed();
+
+    state = saveClinicalRecord(
+      state,
+      {
+        id: "rec-beatriz",
+        athleteId: "beatriz",
+        kind: "Avaliação funcional",
+        date: "2026-12-06",
+        title: "Controle preventivo",
+        region: "joelho",
+        details: "Sem dor à palpação.",
+        treatment: "Manter rotina normal.",
+      },
+      {
+        status: "Estável",
+        availability: "Disponível",
+        load: 95,
+        functional: "Liberada para treinos completos.",
+      },
+    );
+
+    state = saveClinicalRecord(
+      state,
+      {
+        id: "rec-larissa",
+        athleteId: "larissa",
+        kind: "Tratamento/recuperação",
+        date: "2026-12-06",
+        title: "Evolução tornozelo",
+        region: "tornozelo",
+        details: "Boa resposta ao fortalecimento.",
+        treatment: "Seguir treino adaptado.",
+      },
+      {
+        status: "Em acompanhamento",
+        availability: "Treino adaptado",
+        load: 72,
+        functional: "Progressão de campo sem contato.",
+      },
+    );
+
+    state = addAccessLog(state, {
+      id: "access-dandara",
+      athleteId: "dandara",
+      viewer: "Dra. Helena Duarte · Profissional de saúde",
+      dataViewed: "Ficha clínico-esportiva de Dandara L.",
+      accessedAt: "2026-12-06T12:00:00.000Z",
+      event: "viewed",
+    });
+
+    const healthView = selectForProfile(state, "health");
+    expect(healthView.clinicalRecords.map((r) => r.athleteId)).toEqual(["beatriz", "larissa"]);
+
+    const beatrizView = selectForProfile(state, "athlete", "beatriz");
+    expect(beatrizView.athletes).toHaveLength(1);
+    expect(beatrizView.athletes[0]?.id).toBe("beatriz");
+    expect(beatrizView.clinicalRecords).toHaveLength(1);
+    expect(beatrizView.clinicalRecords[0]?.id).toBe("rec-beatriz");
+
+    const larissaView = selectForProfile(state, "athlete", "larissa");
+    expect(larissaView.clinicalRecords).toHaveLength(1);
+    expect(larissaView.clinicalRecords[0]?.id).toBe("rec-larissa");
+
+    expect(state.accessLog.some((entry) => entry.athleteId === "dandara")).toBe(true);
   });
 });

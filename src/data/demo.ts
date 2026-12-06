@@ -146,6 +146,38 @@ export type AthleteProfileView = {
   providencias: Providencia[];
   consents: Consent[];
 };
+function createAthleteCheckIns(
+  athleteId: string,
+  config: {
+    energy: number;
+    fatigue: number | number[];
+    recovery: number | ((index: number) => number);
+    sleep: number | number[];
+    region?: (index: number) => string;
+    pain?: (index: number) => number;
+  },
+): CheckIn[] {
+  return Array.from({ length: 14 }, (_, i) => {
+    const dayNum = 23 + i > 30 ? 23 + i - 30 : 23 + i;
+    const month = 23 + i > 30 ? "12" : "11";
+    const fatigue = Array.isArray(config.fatigue) ? (config.fatigue[i] ?? 3) : config.fatigue;
+    const sleep = Array.isArray(config.sleep) ? (config.sleep[i] ?? 6) : config.sleep;
+    const recovery = typeof config.recovery === "function" ? config.recovery(i) : config.recovery;
+    return {
+      id: `seed-${athleteId}-${i}`,
+      athleteId,
+      day: `${dayNum}/${month}`,
+      energy: config.energy,
+      fatigue,
+      recovery,
+      sleep,
+      region: config.region ? config.region(i) : "",
+      pain: config.pain ? config.pain(i) : 0,
+      cycle: "",
+    };
+  });
+}
+
 export function createSeed(): DemoState {
   return {
     athletes: [
@@ -198,18 +230,38 @@ export function createSeed(): DemoState {
         updated: "Hoje, 07:48",
       },
     ],
-    checkIns: Array.from({ length: 14 }, (_, i) => ({
-      id: `seed-${i}`,
-      athleteId: "camila",
-      day: `${23 + i > 30 ? 23 + i - 30 : 23 + i}/${23 + i > 30 ? "12" : "11"}`,
-      energy: 3,
-      fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4][i] ?? 3,
-      recovery: 2,
-      sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33][i] ?? 5.67,
-      region: i >= 12 ? "coxa direita" : "",
-      pain: i >= 12 ? 4 : 0,
-      cycle: "",
-    })),
+    checkIns: [
+      ...createAthleteCheckIns("camila", {
+        energy: 3,
+        fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4],
+        recovery: 2,
+        sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33],
+        region: (i) => (i >= 11 ? "coxa direita" : ""),
+        pain: (i) => (i >= 11 ? 4 : 0),
+      }),
+      ...createAthleteCheckIns("beatriz", {
+        energy: 4,
+        fatigue: 2,
+        recovery: 4,
+        sleep: 7.5,
+      }),
+      ...createAthleteCheckIns("larissa", {
+        energy: 3,
+        fatigue: 3,
+        recovery: 3,
+        sleep: 7,
+        region: (i) => (i >= 12 ? "tornozelo" : ""),
+        pain: (i) => (i >= 12 ? 2 : 0),
+      }),
+      ...createAthleteCheckIns("dandara", {
+        energy: 2,
+        fatigue: 4,
+        recovery: (i) => (i >= 11 ? 1 : 2),
+        sleep: 5.6,
+        region: (i) => (i >= 11 ? "posterior da coxa" : ""),
+        pain: (i) => (i >= 11 ? 5 : 0),
+      }),
+    ],
     injuries: [
       {
         id: "injury-1",
@@ -229,7 +281,28 @@ export function createSeed(): DemoState {
       },
     ],
     clinicalRecords: [],
-    alerts: [],
+    alerts: [
+      {
+        id: "seed-alert-camila",
+        athleteId: "camila",
+        region: "coxa direita",
+        consecutive: 3,
+        loadIncrease: 24,
+        sleepAverage: 5.67,
+        isNew: true,
+        resolved: false,
+      },
+      {
+        id: "seed-alert-dandara",
+        athleteId: "dandara",
+        region: "posterior da coxa",
+        consecutive: 3,
+        loadIncrease: 12,
+        sleepAverage: 5.6,
+        isNew: true,
+        resolved: false,
+      },
+    ],
     providencias: [
       {
         id: "seed-guidance",
@@ -241,8 +314,18 @@ export function createSeed(): DemoState {
         date: "04 dez · 14:30",
       },
     ],
-    consents: [{ athleteId: "camila", cycle: false }],
-    grants: [{ athleteId: "camila", profile: "coach", functional: true }],
+    consents: [
+      { athleteId: "camila", cycle: false },
+      { athleteId: "beatriz", cycle: false },
+      { athleteId: "larissa", cycle: false },
+      { athleteId: "dandara", cycle: false },
+    ],
+    grants: [
+      { athleteId: "camila", profile: "coach", functional: true },
+      { athleteId: "beatriz", profile: "coach", functional: true },
+      { athleteId: "larissa", profile: "coach", functional: true },
+      { athleteId: "dandara", profile: "coach", functional: true },
+    ],
     clubShares: [],
     accessLog: [],
   };
@@ -460,7 +543,9 @@ export function selectForProfile(
     alerts: state.alerts.filter((a) => profile === "health" || a.athleteId === athleteId),
     checkIns,
     injuries: state.injuries.filter((i) => profile === "health" || i.athleteId === athleteId),
-    clinicalRecords: state.clinicalRecords.filter((record) => record.athleteId === athleteId),
+    clinicalRecords: state.clinicalRecords.filter(
+      (record) => profile === "health" || record.athleteId === athleteId,
+    ),
     providencias: state.providencias.filter(
       (p) => profile === "health" || p.athleteId === athleteId,
     ),

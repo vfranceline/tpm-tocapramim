@@ -511,6 +511,7 @@ export function HealthWorkspace() {
                   onClick={() => {
                     setSelectedAthlete(a);
                     logAccess({
+                      athleteId: a.id,
                       viewer: "Dra. Helena Duarte · Profissional de saúde",
                       dataViewed: `Ficha clínico-esportiva de ${a.name}`,
                       event: "viewed",
@@ -519,6 +520,7 @@ export function HealthWorkspace() {
                       view.consents?.some((consent) => consent.athleteId === a.id && consent.cycle)
                     )
                       logAccess({
+                        athleteId: a.id,
                         viewer: "Dra. Helena Duarte · Profissional de saúde",
                         dataViewed: `Registro do ciclo de ${a.name}`,
                         event: "viewed",
