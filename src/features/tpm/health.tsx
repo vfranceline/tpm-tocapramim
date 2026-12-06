@@ -35,7 +35,7 @@ import {
   LockedCycle,
   CareNote,
 } from "./shared";
-import { selectForProfile, sleepLabel, type Alert, type Athlete, type Status } from "@/data/demo";
+import { selectForProfile, sleepLabel, type Athlete, type Status } from "@/data/demo";
 import { buildLoadReportHtml } from "@/lib/load-report";
 export function HealthWorkspace() {
   const { state, record, logAccess, addClinicalRecord } = useDemo();
@@ -53,7 +53,7 @@ export function HealthWorkspace() {
   const [publish, setPublish] = useState(true);
   const [saved, setSaved] = useState(false);
   const [reportPopupBlocked, setReportPopupBlocked] = useState(false);
-  const alerts = view.alerts.filter((a): a is Alert => "region" in a);
+  const alerts = view.alerts;
   const alert = alerts.find((a) => a.id === selectedId);
   const athlete = view.athletes.find((a) => a.id === alert?.athleteId);
   const checks = (view.checkIns ?? []).filter((c) => c.athleteId === alert?.athleteId);

@@ -112,6 +112,40 @@ export type DemoState = {
   clubShares: ClubShare[];
   accessLog: AccessLog[];
 };
+
+export type SanitizedAlert = Pick<Alert, "id" | "athleteId" | "isNew" | "resolved">;
+export type FunctionalProvidencia = {
+  id: string;
+  athleteId: string;
+  guidance: string;
+  action: string;
+  date: string;
+};
+export type CoachProfileView = {
+  athletes: Athlete[];
+  functional: FunctionalProvidencia[];
+  alerts: SanitizedAlert[];
+};
+export type HealthProfileView = {
+  athletes: Athlete[];
+  functional: FunctionalProvidencia[];
+  alerts: Alert[];
+  checkIns: CheckIn[];
+  injuries: Injury[];
+  clinicalRecords: ClinicalRecord[];
+  providencias: Providencia[];
+  consents: Consent[];
+};
+export type AthleteProfileView = {
+  athletes: Athlete[];
+  functional: FunctionalProvidencia[];
+  alerts: Alert[];
+  checkIns: CheckIn[];
+  injuries: Injury[];
+  clinicalRecords: ClinicalRecord[];
+  providencias: Providencia[];
+  consents: Consent[];
+};
 export function createSeed(): DemoState {
   return {
     athletes: [
@@ -346,10 +380,29 @@ export function saveClinicalRecord(
     ),
   };
 }
-export function selectForProfile(state: DemoState, profile: Profile, athleteId = "camila") {
+export function selectForProfile(
+  state: DemoState,
+  profile: "coach",
+  athleteId?: string,
+): CoachProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  athleteId?: string,
+): HealthProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "athlete",
+  athleteId?: string,
+): AthleteProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: Profile,
+  athleteId = "camila",
+): CoachProfileView | HealthProfileView | AthleteProfileView {
   const athletes =
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
-  const functional = state.providencias
+  const functional: FunctionalProvidencia[] = state.providencias
     .filter((p) => p.published && (profile !== "athlete" || p.athleteId === athleteId))
     .map(({ id, athleteId: idAthlete, guidance, action, date }) => ({
       id,
@@ -358,32 +411,49 @@ export function selectForProfile(state: DemoState, profile: Profile, athleteId =
       action,
       date,
     }));
-  if (profile === "coach")
-    return {
-      athletes,
-      functional,
-      alerts: state.alerts.map(({ id, athleteId: idAthlete, isNew, resolved }) => ({
+
+  if (profile === "coach") {
+    const alerts: SanitizedAlert[] = state.alerts.map(
+      ({ id, athleteId: idAthlete, isNew, resolved }) => ({
         id,
         athleteId: idAthlete,
         isNew,
         resolved,
-      })),
+      }),
+    );
+    return { athletes, functional, alerts };
+  }
+
+  const sanitizeCycle = (checkIn: CheckIn): CheckIn => {
+    const consented = state.consents.some((s) => s.athleteId === checkIn.athleteId && s.cycle);
+    if (profile === "athlete" || consented) return checkIn;
+
+    return {
+      id: checkIn.id,
+      athleteId: checkIn.athleteId,
+      day: checkIn.day,
+      energy: checkIn.energy,
+      fatigue: checkIn.fatigue,
+      recovery: checkIn.recovery,
+      sleep: checkIn.sleep,
+      region: checkIn.region,
+      pain: checkIn.pain,
+      cycle: "",
+      ...(checkIn.regions ? { regions: checkIn.regions } : {}),
+      ...(checkIn.pains ? { pains: checkIn.pains } : {}),
+      ...(checkIn.otherRegion ? { otherRegion: checkIn.otherRegion } : {}),
+      ...(checkIn.energyObservation ? { energyObservation: checkIn.energyObservation } : {}),
+      ...(checkIn.fatigueObservation ? { fatigueObservation: checkIn.fatigueObservation } : {}),
+      ...(checkIn.recoveryObservation ? { recoveryObservation: checkIn.recoveryObservation } : {}),
+      ...(checkIn.sleepSource ? { sleepSource: checkIn.sleepSource } : {}),
+      ...(checkIn.sleepSyncedAt ? { sleepSyncedAt: checkIn.sleepSyncedAt } : {}),
     };
+  };
+
   const checkIns = state.checkIns
     .filter((c) => profile === "health" || c.athleteId === athleteId)
-    .map((c) => ({
-      ...c,
-      ...(profile === "athlete" ||
-      state.consents.some((s) => s.athleteId === c.athleteId && s.cycle)
-        ? {}
-        : {
-            cycle: "",
-            cyclePhase: undefined,
-            cycleSymptoms: undefined,
-            cycleIntensity: undefined,
-            cycleOther: undefined,
-          }),
-    }));
+    .map(sanitizeCycle);
+
   return {
     athletes,
     functional,
