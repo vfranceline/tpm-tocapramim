@@ -550,7 +550,7 @@
   font-size: 12px;
   border-radius: 5px;
   background: var(--primary);
-  color: var(--card);
+  color: var(--primary-foreground);
   min-width: 21px;
   text-align: center;
 }
@@ -663,7 +663,7 @@
   background: var(--card);
 }
 .status-evaluation {
-  color: var(--card);
+  color: var(--primary-foreground);
   background: var(--primary);
 }
 .stat-grid {
@@ -806,22 +806,10 @@
   margin-top: 8px;
 }
 .load-track div {
-  width: var(--load-width);
+  width: clamp(0%, var(--load-width, 0%), 100%);
   height: 100%;
   background: var(--data);
   border-radius: inherit;
-}
-.load-124 {
-  --load-width: 89%;
-}
-.load-92 {
-  --load-width: 66%;
-}
-.load-68 {
-  --load-width: 49%;
-}
-.load-112 {
-  --load-width: 80%;
 }
 .field {
   display: flex;
@@ -1536,7 +1524,7 @@ textarea.input {
 }
 .rating .rating-button.selected {
   background: var(--primary);
-  color: var(--card);
+  color: var(--primary-foreground);
   border-color: var(--primary);
 }
 .scale-ends {

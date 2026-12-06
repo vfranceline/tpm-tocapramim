@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   Activity,
@@ -25,6 +25,11 @@ import {
 } from "./shared";
 import { selectForProfile, type Athlete, type Status } from "@/data/demo";
 const statuses: Status[] = ["Estável", "Atenção", "Em acompanhamento", "Avaliação necessária"];
+
+function getLoadWidthPercent(load: number): number {
+  return Math.max(0, Math.min(100, Math.round((load / 140) * 100)));
+}
+
 export function CoachWorkspace() {
   const { state, logAccess } = useDemo();
   const view = selectForProfile(state, "coach");
@@ -125,7 +130,9 @@ export function CoachWorkspace() {
               <div className="flex items-center gap-3">
                 <Users size={20} />
                 <h2>Seu elenco</h2>
-                <span className="small-muted">4 atletas</span>
+                <span className="small-muted">
+                  {view.athletes.length} {view.athletes.length === 1 ? "atleta" : "atletas"}
+                </span>
               </div>
               <div className="search-control">
                 <Search />
@@ -158,61 +165,72 @@ export function CoachWorkspace() {
                   </tr>
                 </thead>
                 <tbody>
-                  {roster.map((a) => (
-                    <tr key={a.id}>
-                      <td>
-                        <div className="athlete-cell">
-                          <span className="avatar">{a.initials}</span>
-                          <div>
-                            <strong>{a.name}</strong>
-                            <span>
-                              #{a.number} · {a.position}
-                            </span>
+                  {roster.map((a) => {
+                    const loadWidth = getLoadWidthPercent(a.load);
+                    return (
+                      <tr key={a.id}>
+                        <td>
+                          <div className="athlete-cell">
+                            <span className="avatar">{a.initials}</span>
+                            <div>
+                              <strong>{a.name}</strong>
+                              <span>
+                                #{a.number} · {a.position}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <StatusBadge status={a.status} />
-                      </td>
-                      <td className="functional-cell">{a.functional}</td>
-                      <td>
-                        <span className="flex items-center gap-1.5 whitespace-nowrap">
-                          {a.availability === "Disponível" ? (
-                            <CircleCheck size={14} className="text-readiness" />
-                          ) : a.availability === "Em avaliação" ? (
-                            <ClipboardCheck size={14} className="text-primary" />
-                          ) : (
-                            <Activity size={14} className="text-data" />
-                          )}
-                          {a.availability}
-                        </span>
-                      </td>
-                      <td className="load-cell">
-                        <span className="font-medium">{a.load}%</span>
-                        <div className={`load-track load-${a.load}`}>
-                          <div />
-                        </div>
-                      </td>
-                      <td className="small-muted whitespace-nowrap">{a.updated}</td>
-                      <td>
-                        <Button
-                          variant="quiet"
-                          size="icon"
-                          aria-label={`Ver ${a.name}`}
-                          onClick={() => {
-                            setSelected(a);
-                            logAccess({
-                              viewer: "Marcos Lima · Comissão técnica",
-                              dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
-                              event: "viewed",
-                            });
-                          }}
-                        >
-                          <ArrowRight />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>
+                          <StatusBadge status={a.status} />
+                        </td>
+                        <td className="functional-cell">{a.functional}</td>
+                        <td>
+                          <span className="flex items-center gap-1.5 whitespace-nowrap">
+                            {a.availability === "Disponível" ? (
+                              <CircleCheck size={14} className="text-readiness" />
+                            ) : a.availability === "Em avaliação" ? (
+                              <ClipboardCheck size={14} className="text-primary" />
+                            ) : (
+                              <Activity size={14} className="text-data" />
+                            )}
+                            {a.availability}
+                          </span>
+                        </td>
+                        <td className="load-cell">
+                          <span className="font-medium">{a.load}%</span>
+                          <div
+                            className="load-track"
+                            role="progressbar"
+                            aria-label={`Carga relativa de ${a.load}%`}
+                            aria-valuenow={a.load}
+                            aria-valuemin={0}
+                            aria-valuemax={300}
+                            style={{ "--load-width": `${loadWidth}%` } as CSSProperties}
+                          >
+                            <div />
+                          </div>
+                        </td>
+                        <td className="small-muted whitespace-nowrap">{a.updated}</td>
+                        <td>
+                          <Button
+                            variant="quiet"
+                            size="icon"
+                            aria-label={`Ver ${a.name}`}
+                            onClick={() => {
+                              setSelected(a);
+                              logAccess({
+                                viewer: "Marcos Lima · Comissão técnica",
+                                dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
+                                event: "viewed",
+                              });
+                            }}
+                          >
+                            <ArrowRight />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {roster.length === 0 && (
@@ -223,7 +241,10 @@ export function CoachWorkspace() {
               )}
             </div>
             <div className="flex justify-between gap-3 border-t border-border px-6 py-4 text-xs text-muted-foreground">
-              <span>{roster.length} de 4 atletas · Base Sub-20</span>
+              <span>
+                {roster.length} de {view.athletes.length}{" "}
+                {view.athletes.length === 1 ? "atleta" : "atletas"} · Base Sub-20
+              </span>
               <span>Carga relativa à média de 4 semanas</span>
             </div>
           </section>
