@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { createSeed, type DemoState } from "@/data/demo";
 import { AthleteApp } from "@/features/tpm/athlete";
 import { DemoProvider } from "@/features/tpm/store";
@@ -28,13 +29,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("AthleteApp Alimentação tab", () => {
-  it("renders exactly 5 bottom-nav buttons in the expected order without Privacidade", () => {
+describe("AthleteApp nutrition tab", () => {
+  it("shows the five navigation slots and supportive nutrition defaults", () => {
     renderAthlete();
 
     const nav = screen.getByRole("navigation", { name: "Navegação da atleta" });
     const buttons = within(nav).getAllByRole("button");
-
     expect(buttons).toHaveLength(5);
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       "Início",
@@ -44,10 +44,6 @@ describe("AthleteApp Alimentação tab", () => {
       "Identidade",
     ]);
     expect(within(nav).queryByRole("button", { name: "Privacidade" })).not.toBeInTheDocument();
-  });
-
-  it("displays anti-RED-S nutrition defaults, training windows, empty state, and CareNote", () => {
-    renderAthlete();
 
     fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
 
@@ -57,18 +53,28 @@ describe("AthleteApp Alimentação tab", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("1.8L / 2.5L")).toBeInTheDocument();
     expect(screen.getByText("Semana de carga alta · prioridade em reposição")).toBeInTheDocument();
-    expect(screen.getByText("Pré-treino")).toBeInTheDocument();
-    expect(screen.getByText("Pós-treino")).toBeInTheDocument();
-    expect(screen.getByText("Escuta do corpo ao longo do ciclo")).toBeInTheDocument();
+    expect(screen.getByText(/Pré-treino · 60 a 90 min antes/)).toBeInTheDocument();
+    expect(screen.getByText(/Durante o treino · pausas e intervalo/)).toBeInTheDocument();
+    expect(screen.getByText(/Pós-treino · até 45 min após/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Escuta do corpo ao longo do ciclo" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Suas orientações individuais aparecerão aqui")).toBeInTheDocument();
-    const nutritionView = document.querySelector(".athlete-nutrition") as HTMLElement;
+    expect(
+      screen.getByText(/Ainda não há um plano individual publicado por Nut\. Sofia Ribeiro/),
+    ).toBeInTheDocument();
+
+    const nutritionView = document.querySelector(".athlete-nutrition");
     expect(nutritionView).not.toBeNull();
     expect(
-      within(nutritionView).getByText(/não substitui avaliação profissional/i),
+      within(nutritionView as HTMLElement).getByText(/não substitui avaliação profissional/i),
     ).toBeInTheDocument();
+    expect(nutritionView?.textContent).not.toMatch(
+      /déficit calórico|déficit|kcal|calorias|emagrec|perder peso|queima|restrição/i,
+    );
   });
 
-  it("renders published nutrition plans, summed hydration logs, and cycle-aware tips", () => {
+  it("uses daily hydration totals, published plans, and cycle-specific guidance", () => {
     const seed = createSeed();
     const customState: DemoState = {
       ...seed,
@@ -92,6 +98,12 @@ describe("AthleteApp Alimentação tab", () => {
         },
       ],
       hydrationLogs: [
+        {
+          id: "hyd-old",
+          athleteId: "camila",
+          date: "2026-12-05T15:00:00.000Z",
+          amountMl: 750,
+        },
         {
           id: "hyd-1",
           athleteId: "camila",
@@ -117,7 +129,7 @@ describe("AthleteApp Alimentação tab", () => {
         },
       ],
     };
-    localStorage.setItem("tpm-demo-v1", JSON.stringify(customState));
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(customState));
 
     renderAthlete();
     fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
@@ -139,16 +151,31 @@ describe("AthleteApp Alimentação tab", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("avoids restrictive or punitive anti-RED-S terms", () => {
+  it("renders a saved nutrition plan and logged hydration from demo state", () => {
+    const seeded = createSeed();
+    seeded.nutritionPlans.push({
+      id: "plan-2",
+      athleteId: "camila",
+      date: "06 dez · 10:00",
+      authorName: "Nut. Sofia Ribeiro",
+      title: "Reposição em semana intensa",
+      plan: "Incluir lanche com fruta e pão 60 min antes do treino.",
+    });
+    seeded.hydrationLogs.push({
+      id: "hyd-3",
+      athleteId: "camila",
+      date: "2026-12-06T10:00:00.000Z",
+      amountMl: 2100,
+    });
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(seeded));
+
     renderAthlete();
     fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
 
-    const phoneContent = document.querySelector(".athlete-nutrition");
-    expect(phoneContent).not.toBeNull();
-    const content = phoneContent!.textContent ?? "";
-
-    expect(content).not.toMatch(
-      /déficit calórico|déficit|kcal|calorias|emagrec|perder peso|queima|restrição/i,
-    );
+    expect(screen.getByText("2.1L / 2.5L")).toBeInTheDocument();
+    expect(screen.getByText("Reposição em semana intensa")).toBeInTheDocument();
+    expect(
+      screen.getByText("Incluir lanche com fruta e pão 60 min antes do treino."),
+    ).toBeInTheDocument();
   });
 });

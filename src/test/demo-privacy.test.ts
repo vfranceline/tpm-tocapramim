@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addAccessLog,
   addClubShare,
   createSeed,
   evaluateAlert,
@@ -70,7 +71,7 @@ describe("athlete privacy controls", () => {
 
   it("finds a recurring painful region when check-ins include multiple regions", () => {
     const seed = createSeed();
-    const lastThree = seed.checkIns.slice(-3);
+    const lastThree = seed.checkIns.filter((c) => c.athleteId === "camila").slice(-3);
     for (const check of lastThree) {
       check.regions = ["joelho", "coxa direita"];
       check.pains = { joelho: 0, "coxa direita": 4 };
@@ -116,6 +117,88 @@ describe("athlete privacy controls", () => {
     );
     expect("clinicalRecords" in selectForProfile(next, "coach")).toBe(false);
     expect(next.providencias).toHaveLength(seed.providencias.length);
+  });
+
+  it("initializes coherent alerts, check-ins and consents for all athletes in createSeed()", () => {
+    const seed = createSeed();
+
+    expect(seed.alerts.length).toBeGreaterThanOrEqual(2);
+    expect(seed.alerts.some((a) => a.athleteId === "camila" && a.isNew && !a.resolved)).toBe(true);
+    expect(seed.alerts.some((a) => a.athleteId === "dandara" && a.isNew && !a.resolved)).toBe(true);
+    expect(evaluateAlert(seed, "camila")?.region).toBe("coxa direita");
+
+    for (const id of ["camila", "beatriz", "larissa", "dandara"]) {
+      expect(seed.checkIns.filter((c) => c.athleteId === id)).toHaveLength(14);
+      expect(seed.consents.some((c) => c.athleteId === id)).toBe(true);
+    }
+  });
+
+  it("supports saveClinicalRecord, selectForProfile and addAccessLog for beatriz, larissa and dandara", () => {
+    let state = createSeed();
+
+    state = saveClinicalRecord(
+      state,
+      {
+        id: "rec-beatriz",
+        athleteId: "beatriz",
+        kind: "Avaliação funcional",
+        date: "2026-12-06",
+        title: "Controle preventivo",
+        region: "joelho",
+        details: "Sem dor à palpação.",
+        treatment: "Manter rotina normal.",
+      },
+      {
+        status: "Estável",
+        availability: "Disponível",
+        load: 95,
+        functional: "Liberada para treinos completos.",
+      },
+    );
+
+    state = saveClinicalRecord(
+      state,
+      {
+        id: "rec-larissa",
+        athleteId: "larissa",
+        kind: "Tratamento/recuperação",
+        date: "2026-12-06",
+        title: "Evolução tornozelo",
+        region: "tornozelo",
+        details: "Boa resposta ao fortalecimento.",
+        treatment: "Seguir treino adaptado.",
+      },
+      {
+        status: "Em acompanhamento",
+        availability: "Treino adaptado",
+        load: 72,
+        functional: "Progressão de campo sem contato.",
+      },
+    );
+
+    state = addAccessLog(state, {
+      id: "access-dandara",
+      athleteId: "dandara",
+      viewer: "Dra. Helena Duarte · Profissional de saúde",
+      dataViewed: "Ficha clínico-esportiva de Dandara L.",
+      accessedAt: "2026-12-06T12:00:00.000Z",
+      event: "viewed",
+    });
+
+    const healthView = selectForProfile(state, "medical-physio");
+    expect(healthView.clinicalRecords.map((r) => r.athleteId)).toEqual(["beatriz", "larissa"]);
+
+    const beatrizView = selectForProfile(state, "athlete", "beatriz");
+    expect(beatrizView.athletes).toHaveLength(1);
+    expect(beatrizView.athletes[0]?.id).toBe("beatriz");
+    expect(beatrizView.clinicalRecords).toHaveLength(1);
+    expect(beatrizView.clinicalRecords[0]?.id).toBe("rec-beatriz");
+
+    const larissaView = selectForProfile(state, "athlete", "larissa");
+    expect(larissaView.clinicalRecords).toHaveLength(1);
+    expect(larissaView.clinicalRecords[0]?.id).toBe("rec-larissa");
+
+    expect(state.accessLog.some((entry) => entry.athleteId === "dandara")).toBe(true);
   });
 
   it("isolates each profile to its approved health data", () => {
@@ -262,5 +345,51 @@ describe("athlete privacy controls", () => {
     expect(migrated?.grants[0]?.profile).toBe("medical-physio");
     expect(migrateDemoState("not valid json", 1)).toBeNull();
     expect(migrateDemoState({ athletes: [], checkIns: [] }, 1)).toBeNull();
+  });
+
+  it("supports selectForProfile(state, 'health', { specialty }) with strict LGPD isolation", () => {
+    let state = createSeed();
+    state.checkIns[0]!.cycle = "Cólica leve";
+    state.checkIns[0]!.emotionalState = "Foco positivo";
+    state.checkIns[0]!.hydrationMl = 2100;
+    state = savePsychologyRecord(state, {
+      id: "psych-health-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Psi. Mariana Costa",
+      emotionalIndicators: ["Confiança"],
+      confidentialNotes: "Sigilo absoluto da psicologia",
+    });
+    state = saveNutritionPlan(state, {
+      id: "nut-health-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Nut. Sofia Ribeiro",
+      title: "Hidratação pós-jogo",
+      plan: "Reposição com eletrólitos",
+    });
+    state = updateCycleConsent(state, "camila", "medicalPhysio", true);
+
+    const physioView = selectForProfile(state, "health", { specialty: "physio" });
+    const medicalView = selectForProfile(state, "health", { specialty: "medical" });
+    const psychologyView = selectForProfile(state, "health", { specialty: "psychology" });
+    const nutritionView = selectForProfile(state, "health", { specialty: "nutrition" });
+
+    expect(physioView.checkIns[0]?.cycle).toBe("Cólica leve");
+    expect(medicalView.checkIns[0]?.cycle).toBe("Cólica leve");
+    expect("psychologyRecords" in physioView).toBe(false);
+    expect("nutritionPlans" in medicalView).toBe(false);
+    expect("emotionalState" in medicalView.checkIns[0]!).toBe(false);
+
+    expect(psychologyView.checkIns[0]?.cycle).toBe("");
+    expect(psychologyView.psychologyRecords[0]?.confidentialNotes).toBe(
+      "Sigilo absoluto da psicologia",
+    );
+    expect("clinicalRecords" in psychologyView).toBe(false);
+
+    expect(nutritionView.checkIns[0]?.cycle).toBe("");
+    expect(nutritionView.checkIns[0]?.hydrationMl).toBe(2100);
+    expect(nutritionView.nutritionPlans[0]?.title).toBe("Hidratação pós-jogo");
+    expect("psychologyRecords" in nutritionView).toBe(false);
   });
 });

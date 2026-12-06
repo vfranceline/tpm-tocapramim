@@ -12,6 +12,7 @@ import {
   savePsychologyRecord,
   saveNutritionPlan,
   addHydrationLog as saveHydrationLog,
+  type Profile,
   type DemoState,
   type CheckIn,
   type Providencia,
@@ -28,23 +29,27 @@ const STORAGE_KEY = "tpm-demo-v2";
 const LEGACY_STORAGE_KEY = "tpm-demo-v1";
 type Store = {
   state: DemoState;
-  checkIn: (data: Omit<CheckIn, "id" | "athleteId" | "day">, athleteId: string) => void;
+  activeAthleteId: string;
+  setActiveAthleteId: (athleteId: string) => void;
+  checkIn: (data: Omit<CheckIn, "id" | "athleteId" | "day">, athleteId?: string) => void;
   record: (
-    data: Omit<Providencia, "id" | "athleteId" | "date" | "authorRole" | "authorName">,
-    athleteId: string,
+    data: Omit<Providencia, "id" | "athleteId" | "date" | "authorRole" | "authorName"> &
+      Partial<Pick<Providencia, "authorRole" | "authorName">>,
+    athleteId?: string,
   ) => void;
-  setCycleConsent: (specialty: CycleSpecialty, allowed: boolean, athleteId: string) => void;
+  setCycleConsent: (specialty: CycleSpecialty, allowed: boolean, athleteId?: string) => void;
   shareWithClub: (
     data: Omit<ClubShare, "id" | "athleteId" | "createdAt" | "revokedAt">,
-    athleteId: string,
+    athleteId?: string,
   ) => void;
   revokeShare: (shareId: string) => void;
-  logAccess: (data: Omit<AccessLog, "id" | "athleteId" | "accessedAt">, athleteId: string) => void;
+  logAccess: (data: Omit<AccessLog, "id" | "athleteId" | "accessedAt">, athleteId?: string) => void;
   addClinicalRecord: (
     record: Omit<ClinicalRecord, "id" | "athleteId">,
     athleteId: string,
     update: Pick<Athlete, "status" | "availability" | "load" | "functional">,
     publishGuidance: boolean,
+    author?: Pick<Providencia, "authorRole" | "authorName" | "authorSpecialty">,
   ) => void;
   addPsychologyRecord: (
     record: Omit<PsychologyRecord, "id" | "athleteId">,
@@ -57,6 +62,7 @@ type Store = {
 const Context = createContext<Store | null>(null);
 export function DemoProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DemoState>(createSeed);
+  const [activeAthleteId, setActiveAthleteId] = useState<string>("camila");
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     try {
@@ -85,22 +91,25 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [state, loaded]);
-  const checkIn: Store["checkIn"] = (data, athleteId) =>
+  const checkIn: Store["checkIn"] = (data, athleteId = activeAthleteId) =>
     setState((s) => submitCheckIn(s, { ...data, id: crypto.randomUUID(), athleteId, day: "Hoje" }));
-  const record: Store["record"] = (data, athleteId) =>
+  const record: Store["record"] = (data, athleteId = activeAthleteId) =>
     setState((s) =>
       saveProvidencia(s, {
         ...data,
         id: crypto.randomUUID(),
         athleteId,
         date: "Hoje · agora",
-        authorRole: "medical-physio",
-        authorName: "Dra. Helena Duarte",
+        authorRole: data.authorRole ?? "medical-physio",
+        authorName: data.authorName ?? "Dra. Helena Duarte",
       }),
     );
-  const setCycleConsent: Store["setCycleConsent"] = (specialty, allowed, athleteId) =>
-    setState((s) => updateCycleConsent(s, athleteId, specialty, allowed));
-  const shareWithClub: Store["shareWithClub"] = (data, athleteId) =>
+  const setCycleConsent: Store["setCycleConsent"] = (
+    specialty,
+    allowed,
+    athleteId = activeAthleteId,
+  ) => setState((s) => updateCycleConsent(s, athleteId, specialty, allowed));
+  const shareWithClub: Store["shareWithClub"] = (data, athleteId = activeAthleteId) =>
     setState((s) =>
       addClubShare(s, {
         ...data,
@@ -111,7 +120,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     );
   const revokeShare: Store["revokeShare"] = (shareId) =>
     setState((s) => revokeClubShare(s, shareId, new Date().toISOString()));
-  const logAccess: Store["logAccess"] = (data, athleteId) =>
+  const logAccess: Store["logAccess"] = (data, athleteId = activeAthleteId) =>
     setState((s) =>
       addAccessLog(s, {
         ...data,
@@ -125,6 +134,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     athleteId,
     update,
     publishGuidance,
+    author,
   ) =>
     setState((current) => {
       const clinicalRecord: ClinicalRecord = {
@@ -141,8 +151,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             guidance: update.functional,
             published: true,
             date: record.date,
-            authorRole: "medical-physio",
-            authorName: "Dra. Helena Duarte",
+            authorRole: author?.authorRole ?? "medical-physio",
+            authorName: author?.authorName ?? "Dra. Helena Duarte",
+            ...(author?.authorSpecialty ? { authorSpecialty: author.authorSpecialty } : {}),
           }
         : null;
       return saveClinicalRecord(current, clinicalRecord, update, providencia ?? undefined);
@@ -175,6 +186,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         state,
+        activeAthleteId,
+        setActiveAthleteId,
         checkIn,
         record,
         setCycleConsent,

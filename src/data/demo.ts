@@ -1,4 +1,5 @@
 export type Profile = "athlete" | "coach" | "medical-physio" | "psychology" | "nutrition";
+export type HealthSpecialtyKey = "physio" | "medical" | "psychology" | "nutrition";
 export type CycleSpecialty = "medicalPhysio" | "psychology" | "nutrition";
 export type CycleConsentMatrix = Record<CycleSpecialty, boolean>;
 export type Status = "Estável" | "Atenção" | "Em acompanhamento" | "Avaliação necessária";
@@ -107,6 +108,7 @@ export type Providencia = {
   date: string;
   authorRole: Profile;
   authorName: string;
+  authorSpecialty?: string;
 };
 export type Consent = { athleteId: string; cycle: CycleConsentMatrix };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
@@ -159,6 +161,8 @@ export type FunctionalProvidencia = {
   guidance: string;
   action: string;
   date: string;
+  authorName?: string;
+  authorSpecialty?: string;
 };
 export type AthleteIdentity = Pick<Athlete, "id" | "name" | "initials">;
 export type NutritionAthleteIdentity = Pick<
@@ -244,6 +248,38 @@ export type AthleteProfileView = {
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
 };
+function createAthleteCheckIns(
+  athleteId: string,
+  config: {
+    energy: number;
+    fatigue: number | number[];
+    recovery: number | ((index: number) => number);
+    sleep: number | number[];
+    region?: (index: number) => string;
+    pain?: (index: number) => number;
+  },
+): CheckIn[] {
+  return Array.from({ length: 14 }, (_, i) => {
+    const dayNum = 23 + i > 30 ? 23 + i - 30 : 23 + i;
+    const month = 23 + i > 30 ? "12" : "11";
+    const fatigue = Array.isArray(config.fatigue) ? (config.fatigue[i] ?? 3) : config.fatigue;
+    const sleep = Array.isArray(config.sleep) ? (config.sleep[i] ?? 6) : config.sleep;
+    const recovery = typeof config.recovery === "function" ? config.recovery(i) : config.recovery;
+    return {
+      id: `seed-${athleteId}-${i}`,
+      athleteId,
+      day: `${dayNum}/${month}`,
+      energy: config.energy,
+      fatigue,
+      recovery,
+      sleep,
+      region: config.region ? config.region(i) : "",
+      pain: config.pain ? config.pain(i) : 0,
+      cycle: "",
+    };
+  });
+}
+
 export function createSeed(): DemoState {
   return {
     schemaVersion: 2,
@@ -297,18 +333,38 @@ export function createSeed(): DemoState {
         updated: "Hoje, 07:48",
       },
     ],
-    checkIns: Array.from({ length: 14 }, (_, i) => ({
-      id: `seed-${i}`,
-      athleteId: "camila",
-      day: `${23 + i > 30 ? 23 + i - 30 : 23 + i}/${23 + i > 30 ? "12" : "11"}`,
-      energy: 3,
-      fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4][i] ?? 3,
-      recovery: 2,
-      sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33][i] ?? 5.67,
-      region: i >= 12 ? "coxa direita" : "",
-      pain: i >= 12 ? 4 : 0,
-      cycle: "",
-    })),
+    checkIns: [
+      ...createAthleteCheckIns("camila", {
+        energy: 3,
+        fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4],
+        recovery: 2,
+        sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33],
+        region: (i) => (i >= 11 ? "coxa direita" : ""),
+        pain: (i) => (i >= 11 ? 4 : 0),
+      }),
+      ...createAthleteCheckIns("beatriz", {
+        energy: 4,
+        fatigue: 2,
+        recovery: 4,
+        sleep: 7.5,
+      }),
+      ...createAthleteCheckIns("larissa", {
+        energy: 3,
+        fatigue: 3,
+        recovery: 3,
+        sleep: 7,
+        region: (i) => (i >= 12 ? "tornozelo" : ""),
+        pain: (i) => (i >= 12 ? 2 : 0),
+      }),
+      ...createAthleteCheckIns("dandara", {
+        energy: 2,
+        fatigue: 4,
+        recovery: (i) => (i >= 11 ? 1 : 2),
+        sleep: 5.6,
+        region: (i) => (i >= 11 ? "posterior da coxa" : ""),
+        pain: (i) => (i >= 11 ? 5 : 0),
+      }),
+    ],
     injuries: [
       {
         id: "injury-1",
@@ -331,7 +387,28 @@ export function createSeed(): DemoState {
     psychologyRecords: [],
     nutritionPlans: [],
     hydrationLogs: [],
-    alerts: [],
+    alerts: [
+      {
+        id: "seed-alert-camila",
+        athleteId: "camila",
+        region: "coxa direita",
+        consecutive: 3,
+        loadIncrease: 24,
+        sleepAverage: 5.67,
+        isNew: true,
+        resolved: false,
+      },
+      {
+        id: "seed-alert-dandara",
+        athleteId: "dandara",
+        region: "posterior da coxa",
+        consecutive: 3,
+        loadIncrease: 12,
+        sleepAverage: 5.6,
+        isNew: true,
+        resolved: false,
+      },
+    ],
     providencias: [
       {
         id: "seed-guidance",
@@ -343,6 +420,7 @@ export function createSeed(): DemoState {
         date: "04 dez · 14:30",
         authorRole: "medical-physio",
         authorName: "Dra. Helena Duarte",
+        authorSpecialty: "Fisioterapia",
       },
     ],
     consents: [
@@ -350,8 +428,25 @@ export function createSeed(): DemoState {
         athleteId: "camila",
         cycle: { medicalPhysio: false, psychology: false, nutrition: false },
       },
+      {
+        athleteId: "beatriz",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "larissa",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "dandara",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
     ],
-    grants: [{ athleteId: "camila", profile: "coach", functional: true }],
+    grants: [
+      { athleteId: "camila", profile: "coach", functional: true },
+      { athleteId: "beatriz", profile: "coach", functional: true },
+      { athleteId: "larissa", profile: "coach", functional: true },
+      { athleteId: "dandara", profile: "coach", functional: true },
+    ],
     clubShares: [],
     accessLog: [],
   };
@@ -745,24 +840,60 @@ export function selectForProfile(
 ): AthleteProfileView;
 export function selectForProfile(
   state: DemoState,
-  profile: Profile,
-  athleteId = "camila",
+  profile: "health",
+  options: { specialty: "physio" | "medical"; athleteId?: string },
+): MedicalPhysioProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: "psychology"; athleteId?: string },
+): PsychologyProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: "nutrition"; athleteId?: string },
+): NutritionProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: HealthSpecialtyKey; athleteId?: string },
+): MedicalPhysioProfileView | PsychologyProfileView | NutritionProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: Profile | "health",
+  athleteIdOrOptions: string | { specialty: HealthSpecialtyKey; athleteId?: string } = "camila",
 ):
   | CoachProfileView
   | MedicalPhysioProfileView
   | PsychologyProfileView
   | NutritionProfileView
   | AthleteProfileView {
+  if (profile === "health") {
+    const { specialty, athleteId = "camila" } =
+      typeof athleteIdOrOptions === "object"
+        ? athleteIdOrOptions
+        : { specialty: "physio" as HealthSpecialtyKey, athleteId: athleteIdOrOptions };
+    const mappedProfile: Exclude<Profile, "athlete" | "coach"> =
+      specialty === "psychology"
+        ? "psychology"
+        : specialty === "nutrition"
+          ? "nutrition"
+          : "medical-physio";
+    return selectForProfile(state, mappedProfile as never, athleteId);
+  }
+  const athleteId = typeof athleteIdOrOptions === "string" ? athleteIdOrOptions : "camila";
   const athletes =
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
   const functional: FunctionalProvidencia[] = state.providencias
     .filter((p) => p.published && (profile !== "athlete" || p.athleteId === athleteId))
-    .map(({ id, athleteId: idAthlete, guidance, action, date }) => ({
+    .map(({ id, athleteId: idAthlete, guidance, action, date, authorName, authorSpecialty }) => ({
       id,
       athleteId: idAthlete,
       guidance,
       action,
       date,
+      ...(authorName ? { authorName } : {}),
+      ...(authorSpecialty ? { authorSpecialty } : {}),
     }));
 
   if (profile === "coach") {
