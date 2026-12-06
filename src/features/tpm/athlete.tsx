@@ -121,7 +121,6 @@ export function AthleteApp() {
     { key: "history" as const, label: "Histórico", icon: History },
     { key: "identity" as const, label: "Identidade", icon: UserRound },
     { key: "privacy" as const, label: "Privacidade", icon: ShieldCheck },
-    { key: "wallet" as const, label: "Carteira", icon: CreditCard },
   ];
   function openCheckIn() {
     setSent(false);
@@ -682,9 +681,9 @@ export function AthleteApp() {
                 <CareNote className="phone-care-note" />
               </div>
             )}
-            {tab === "identity" && <IdentityTab />}
+            {tab === "identity" && <IdentityTab onOpenWallet={() => setTab("wallet")} />}
             {tab === "privacy" && <PrivacyTab />}
-            {tab === "wallet" && <WalletTab />}
+            {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}
           </div>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
             {nav.map((n) => (
@@ -729,7 +728,7 @@ const formatDateTime = (value: string) =>
     minute: "2-digit",
   });
 
-function IdentityTab() {
+function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
   const { state, shareWithClub, revokeShare } = useDemo();
   const [wizardOpen, setWizardOpen] = useState(false);
   const [step, setStep] = useState(0);
@@ -803,6 +802,12 @@ function IdentityTab() {
           </span>
         </div>
       </section>
+
+      <Button className="identity-wallet-button" size="lg" onClick={onOpenWallet}>
+        <CreditCard />
+        Acessar carteira
+        <ChevronRight className="ml-auto" />
+      </Button>
 
       <section className="identity-section">
         <h2 className="phone-section-title">
@@ -1260,114 +1265,84 @@ function ClubPreview({
   );
 }
 
-function WalletTab() {
+function WalletTab({ onBack }: { onBack: () => void }) {
   const [flipped, setFlipped] = useState(false);
   const [notice, setNotice] = useState("");
 
-  async function shareWallet() {
-    const text = "Carteira da Atleta Camila S. — TPM-2026-0482 — Identidade esportiva ativa.";
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Carteira da Atleta | TPM", text });
-        setNotice("Carteira compartilhada.");
-      } else {
-        await navigator.clipboard.writeText(text);
-        setNotice("Dados da carteira copiados.");
-      }
-    } catch {
-      setNotice("Compartilhamento cancelado.");
-    }
-  }
-
-  function saveOffline() {
-    const content = [
-      "TPM — Carteira da Atleta",
-      "Camila S.",
-      "Meio-campista · Sub-20",
-      "Clube Exemplo FC",
-      "Código: TPM-2026-0482",
-      "Emissão: 06 dez 2026",
-      "Validade: 06 dez 2027",
-      "Status: Ativa / Verificada",
-    ].join("\n");
-    const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "TPM-carteira-Camila-S.txt";
-    link.click();
-    URL.revokeObjectURL(url);
-    setNotice("Carteira preparada para uso offline.");
+  function generatePdf() {
+    setNotice("Gerando PDF assinado…");
+    window.setTimeout(() => setNotice("PDF assinado preparado para download."), 900);
   }
 
   return (
     <div className="fade-in wallet-page">
-      <header className="wallet-heading">
-        <p className="eyebrow">DOCUMENTO DIGITAL PORTÁTIL</p>
-        <h1>Carteira da Atleta</h1>
+      <header className="wallet-topbar">
+        <Button variant="quiet" size="sm" className="wallet-back" onClick={onBack}>
+          <ArrowLeft /> Voltar
+        </Button>
+        <span className="wallet-active-badge"><span /> Ativa</span>
       </header>
 
-      <section className={`wallet-card ${flipped ? "wallet-card-back" : ""}`} aria-label="Carteirinha digital">
-        {!flipped ? (
-          <>
-            <div className="wallet-card-top">
-              <span className="wallet-brand">
-                <span className="wallet-brand-mark"><Activity /></span>
-                <strong>TPM</strong>
-              </span>
-              <span className="wallet-status"><BadgeCheck /> Ativa / Verificada</span>
-            </div>
-
-            <div className="wallet-profile">
-              <span className="wallet-avatar">CS</span>
-              <div>
-                <h2>Camila S.</h2>
-                <p>Meio-campista · Sub-20</p>
-                <span><Building2 /> Clube Exemplo FC</span>
-              </div>
-              <Shield className="wallet-shield" />
-            </div>
-
-            <div className="wallet-code">
-              <div><span>Código único</span><strong>TPM-2026-0482</strong></div>
-              <div><span>Emissão</span><strong>06 dez 2026</strong></div>
-              <div><span>Validade</span><strong>06 dez 2027</strong></div>
-            </div>
-
-            <div className="wallet-validation">
-              <span className="wallet-qr" aria-label="QR Code de validação"><QrCode /></span>
-              <p>Apresente este código para validação rápida da identidade esportiva</p>
-            </div>
-          </>
-        ) : (
-          <div className="wallet-back-content">
-            <div className="wallet-card-top">
-              <span className="wallet-brand">
-                <span className="wallet-brand-mark"><Activity /></span>
-                <strong>TPM</strong>
-              </span>
-              <span className="wallet-status"><Shield /> Resumo de saúde</span>
-            </div>
-            <h2>Informações rápidas</h2>
-            <div className="wallet-health-grid">
-              <div><span><Droplets /> Tipo sanguíneo</span><strong>Não informado</strong></div>
-              <div><span><Phone /> Contato de emergência</span><strong>Equipe TPM · 0800</strong></div>
-              <div><span><Stethoscope /> Profissional responsável</span><strong>Dra. Helena Duarte</strong><small>Fisioterapia</small></div>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <Button variant="outline" className="wallet-flip" onClick={() => setFlipped((value) => !value)}>
-        <RotateCcw /> {flipped ? "Ver frente" : "Virar carteira · Verso"}
-      </Button>
-
-      <div className="wallet-actions">
-        <Button size="lg" onClick={shareWallet}><Share2 /> Compartilhar carteira</Button>
-        <Button variant="outline" size="lg" onClick={saveOffline}><Download /> Baixar / Salvar offline</Button>
+      <div className="wallet-title">
+        <h1>Carteira da Atleta</h1>
+        <p>Sua Identidade Esportiva está ativa</p>
       </div>
 
-      {notice && <p className="wallet-notice" role="status"><Check /> {notice}</p>}
-      <CareNote className="phone-care-note" />
+      <button
+        type="button"
+        className={`cie-card ${flipped ? "is-flipped" : ""}`}
+        onClick={() => setFlipped((value) => !value)}
+        aria-label={flipped ? "Mostrar frente da carteira" : "Mostrar verso da carteira"}
+      >
+        <span className="cie-card-inner">
+          <span className="cie-face cie-front">
+            <span className="cie-organic cie-organic-pink" />
+            <span className="cie-organic cie-organic-blue" />
+            <span className="cie-organic cie-organic-green" />
+            <span className="cie-header">
+              <span className="cie-brand"><span className="cie-brand-mark"><Activity /></span> TPM</span>
+              <span className="cie-year">2026</span>
+            </span>
+            <span className="cie-document-title">Carteira de Saúde Esportiva</span>
+            <span className="cie-body">
+              <span className="cie-photo">CS</span>
+              <span className="cie-data">
+                <strong>Camila S.</strong>
+                <span>Meio-campista · Sub-20</span>
+                <span>Clube Exemplo FC</span>
+                <span>Nasc. 17/03/2006</span>
+              </span>
+            </span>
+            <span className="cie-validation">
+              <span className="cie-qr" aria-label="QR Code de validação"><span className="cie-qr-pattern" /></span>
+              <span>Cód. TPM: <strong>0RLD7MOY</strong></span>
+            </span>
+          </span>
+
+          <span className="cie-face cie-back">
+            <span className="cie-organic cie-organic-pink" />
+            <span className="cie-organic cie-organic-blue" />
+            <span className="cie-back-header">
+              <span className="cie-brand"><span className="cie-brand-mark"><Activity /></span> TPM</span>
+              <Shield />
+            </span>
+            <span className="cie-back-title">Resumo de segurança e saúde</span>
+            <span className="cie-health-list">
+              <span><small>Tipo sanguíneo</small><strong>O+</strong></span>
+              <span><small>Alergias / Observações</small><strong>Nenhuma informada</strong></span>
+              <span><small>Contato de emergência</small><strong>Responsável · (71) 99999-0000</strong></span>
+              <span><small>Profissional responsável</small><strong>Dra. Helena Duarte · Fisioterapia</strong></span>
+            </span>
+            <span className="cie-back-seal">Documento portátil e longitudinal · Protegido por consentimento da atleta</span>
+          </span>
+        </span>
+      </button>
+
+      <p className="wallet-flip-hint">Toque na carteira para virar</p>
+      <Button variant="outline" className="wallet-pdf-button" size="lg" onClick={generatePdf}>
+        <Download /> Gerar PDF assinado
+      </Button>
+      {notice && <p className="wallet-toast" role="status"><Check /> {notice}</p>}
     </div>
   );
 }
