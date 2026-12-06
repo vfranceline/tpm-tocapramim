@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Bell,
   Stethoscope,
+  BookOpenCheck,
   Footprints,
   CalendarDays,
   LockKeyhole,
@@ -271,12 +272,14 @@ export function Workspace({
   tab,
   setTab,
   alertCount = 0,
+  healthRole = "Fisioterapeuta",
   children,
 }: {
   profile: "coach" | "health";
   tab: string;
   setTab: (value: string) => void;
   alertCount?: number;
+  healthRole?: string;
   children: ReactNode;
 }) {
   const health = profile === "health";
@@ -284,6 +287,7 @@ export function Workspace({
     ? [
         { id: "athletes", label: "Atletas", icon: Users },
         { id: "alerts", label: "Alertas", icon: Bell },
+        { id: "contents", label: "Conteúdos preventivos", icon: BookOpenCheck },
       ]
     : [
         { id: "overview", label: "Visão geral", icon: LayoutDashboard },
@@ -323,7 +327,7 @@ export function Workspace({
               <div className="avatar">{health ? "HD" : "ML"}</div>
               <div>
                 <strong>{health ? "Dra. Helena Duarte" : "Marcos Lima"}</strong>
-                <span>{health ? "Fisioterapeuta" : "Treinador · Sub-20"}</span>
+                <span>{health ? healthRole : "Treinador · Sub-20"}</span>
               </div>
             </div>
           </div>

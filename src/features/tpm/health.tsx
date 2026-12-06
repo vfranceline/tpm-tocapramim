@@ -41,6 +41,7 @@ export function HealthWorkspace() {
   const { state, record, logAccess, addClinicalRecord } = useDemo();
   const view = selectForProfile(state, "health");
   const [tab, setTab] = useState("alerts");
+  const [healthRole, setHealthRole] = useState("Fisioterapeuta");
   const [selectedId, setSelectedId] = useState("");
   const [why, setWhy] = useState(false);
   const [selectedAthlete, setSelectedAthlete] = useState<Athlete | null>(null);
@@ -88,12 +89,29 @@ export function HealthWorkspace() {
     <Workspace
       profile="health"
       tab={tab}
+      healthRole={healthRole}
       setTab={(value) => {
         setTab(value);
         setSelectedId("");
       }}
       alertCount={alerts.filter((a) => a.isNew).length}
     >
+      <div className="health-role-bar">
+        <label htmlFor="health-role">
+          Perfil clínico ativo
+          <select
+            id="health-role"
+            className="input"
+            value={healthRole}
+            onChange={(event) => setHealthRole(event.target.value)}
+          >
+            <option>Fisioterapeuta</option>
+            <option>Médico / Médica</option>
+            <option>Nutricionista</option>
+            <option>Psicólogo / Psicóloga</option>
+          </select>
+        </label>
+      </div>
       {tab === "alerts" && (
         <>
           <PageHeading
@@ -668,6 +686,54 @@ export function HealthWorkspace() {
               )}
             </SheetContent>
           </Sheet>
+        </>
+      )}
+      {tab === "contents" && (
+        <>
+          <PageHeading
+            title="Conteúdos preventivos"
+            description="Materiais revisados pela equipe clínica para apoiar o cuidado contínuo."
+          />
+          <div className="prevention-grid">
+            {[
+              {
+                title: "Carga e recuperação",
+                role: "Fisioterapia",
+                text: "Adaptação progressiva, sinais de sobrecarga e critérios para reavaliar.",
+              },
+              {
+                title: "Prevenção de lesões",
+                role: "Equipe médica",
+                text: "Aquecimento, fortalecimento, técnica e encaminhamento profissional quando necessário.",
+              },
+              {
+                title: "Sono e prontidão",
+                role: "Comissão multidisciplinar",
+                text: "Rotinas de sono, recuperação e comunicação segura entre atleta e equipe.",
+              },
+              {
+                title: "Ciclo e bem-estar",
+                role: "Equipe clínica",
+                text: "Registro voluntário, privacidade e acompanhamento longitudinal sem inferência diagnóstica.",
+              },
+            ].map((content) => (
+              <article className="panel prevention-card" key={content.title}>
+                <span className="prevention-status">
+                  <CircleCheck size={15} /> Revisado para demonstração
+                </span>
+                <h2>{content.title}</h2>
+                <p>{content.text}</p>
+                <div className="prevention-meta">
+                  <span>{content.role}</span>
+                  <span>Versão piloto 1.0</span>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p className="prevention-note">
+            Na implantação real, materiais devem ter responsáveis clínicos, data de revisão,
+            referências científicas e processo de aprovação institucional.
+          </p>
         </>
       )}
     </Workspace>

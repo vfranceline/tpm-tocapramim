@@ -1012,7 +1012,13 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
               </label>
               <div className="field">
                 <span className="field-label">Profissionais autorizados</span>
-                {["Fisioterapeuta", "Preparador físico"].map((professional) => (
+                {[
+                  "Fisioterapeuta",
+                  "Médico / Médica",
+                  "Nutricionista",
+                  "Psicólogo / Psicóloga",
+                  "Preparador físico",
+                ].map((professional) => (
                   <label className="share-choice" key={professional}>
                     <input
                       type="checkbox"
@@ -1348,7 +1354,7 @@ function WalletTab({ onBack }: { onBack: () => void }) {
 }
 
 function PrivacyTab() {
-  const { state, setCycleConsent, logAccess } = useDemo();
+  const { state, setCycleConsent, logAccess, reset } = useDemo();
   const cycleAllowed = state.consents.some((item) => item.athleteId === "camila" && item.cycle);
   const accessEntries = state.accessLog
     .filter((item) => item.athleteId === "camila")
@@ -1360,6 +1366,34 @@ function PrivacyTab() {
     revoked: "Acesso revogado",
     consent: "Preferência atualizada",
   } as const;
+
+  function exportData() {
+    const exportable = {
+      athlete: state.athletes.find((item) => item.id === "camila"),
+      checkIns: state.checkIns.filter((item) => item.athleteId === "camila"),
+      injuries: state.injuries.filter((item) => item.athleteId === "camila"),
+      clinicalRecords: state.clinicalRecords.filter((item) => item.athleteId === "camila"),
+      consents: state.consents.filter((item) => item.athleteId === "camila"),
+      clubShares: state.clubShares.filter((item) => item.athleteId === "camila"),
+      accessLog: state.accessLog.filter((item) => item.athleteId === "camila"),
+    };
+    const blob = new Blob([JSON.stringify(exportable, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "tpm-camila-dados.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function deleteDemoData() {
+    if (window.confirm("Excluir os dados desta demonstração e restaurar o protótipo inicial?")) {
+      reset();
+    }
+  }
+
   return (
     <div className="fade-in athlete-privacy">
       <div className="identity-heading">
@@ -1486,6 +1520,31 @@ function PrivacyTab() {
             </span>
           </div>
         )}
+      </section>
+      <section className="panel longitudinal-privacy-note">
+        <ShieldCheck />
+        <div>
+          <h2>Acompanhamento longitudinal seguro</h2>
+          <p>
+            Alterações no ciclo podem ajudar a identificar padrões ao longo do tempo. Elas não
+            permitem concluir risco de lesão ou fazer diagnóstico; cada interpretação deve ser
+            acompanhada por profissional habilitado.
+          </p>
+        </div>
+      </section>
+      <section className="panel privacy-data-controls">
+        <div>
+          <h2>Controle dos seus dados</h2>
+          <p>Exportar uma cópia ou restaurar os dados fictícios desta demonstração.</p>
+        </div>
+        <div className="privacy-control-actions">
+          <Button variant="outline" onClick={exportData}>
+            <Download /> Exportar meus dados
+          </Button>
+          <Button variant="outline" onClick={deleteDemoData}>
+            <Trash2 /> Excluir dados da demo
+          </Button>
+        </div>
       </section>
       <div className="privacy-promise">
         <ShieldCheck />
