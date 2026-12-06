@@ -2754,11 +2754,21 @@ textarea.input {
 }
 .health-role-bar label {
   display: grid;
-  grid-template-columns: auto minmax(210px, 260px);
+  grid-template-columns: auto minmax(220px, 280px);
   align-items: center;
   gap: 12px;
-  color: var(--muted-foreground);
-  font-size: 13px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+.health-role-bar select.input {
+  min-height: 46px;
+  min-width: 0;
+  cursor: pointer;
+}
+.health-role-bar select.input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .specialty-checkins {
   display: grid;
@@ -3244,10 +3254,12 @@ textarea.input {
 @media (max-width: 760px) {
   .health-role-bar {
     justify-content: stretch;
+    margin: 0 0 18px;
   }
   .health-role-bar label {
     width: 100%;
     grid-template-columns: 1fr;
+    gap: 8px;
   }
   .prevention-grid {
     grid-template-columns: 1fr;

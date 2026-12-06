@@ -346,4 +346,50 @@ describe("athlete privacy controls", () => {
     expect(migrateDemoState("not valid json", 1)).toBeNull();
     expect(migrateDemoState({ athletes: [], checkIns: [] }, 1)).toBeNull();
   });
+
+  it("supports selectForProfile(state, 'health', { specialty }) with strict LGPD isolation", () => {
+    let state = createSeed();
+    state.checkIns[0]!.cycle = "Cólica leve";
+    state.checkIns[0]!.emotionalState = "Foco positivo";
+    state.checkIns[0]!.hydrationMl = 2100;
+    state = savePsychologyRecord(state, {
+      id: "psych-health-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Psi. Mariana Costa",
+      emotionalIndicators: ["Confiança"],
+      confidentialNotes: "Sigilo absoluto da psicologia",
+    });
+    state = saveNutritionPlan(state, {
+      id: "nut-health-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Nut. Sofia Ribeiro",
+      title: "Hidratação pós-jogo",
+      plan: "Reposição com eletrólitos",
+    });
+    state = updateCycleConsent(state, "camila", "medicalPhysio", true);
+
+    const physioView = selectForProfile(state, "health", { specialty: "physio" });
+    const medicalView = selectForProfile(state, "health", { specialty: "medical" });
+    const psychologyView = selectForProfile(state, "health", { specialty: "psychology" });
+    const nutritionView = selectForProfile(state, "health", { specialty: "nutrition" });
+
+    expect(physioView.checkIns[0]?.cycle).toBe("Cólica leve");
+    expect(medicalView.checkIns[0]?.cycle).toBe("Cólica leve");
+    expect("psychologyRecords" in physioView).toBe(false);
+    expect("nutritionPlans" in medicalView).toBe(false);
+    expect("emotionalState" in medicalView.checkIns[0]!).toBe(false);
+
+    expect(psychologyView.checkIns[0]?.cycle).toBe("");
+    expect(psychologyView.psychologyRecords[0]?.confidentialNotes).toBe(
+      "Sigilo absoluto da psicologia",
+    );
+    expect("clinicalRecords" in psychologyView).toBe(false);
+
+    expect(nutritionView.checkIns[0]?.cycle).toBe("");
+    expect(nutritionView.checkIns[0]?.hydrationMl).toBe(2100);
+    expect(nutritionView.nutritionPlans[0]?.title).toBe("Hidratação pós-jogo");
+    expect("psychologyRecords" in nutritionView).toBe(false);
+  });
 });

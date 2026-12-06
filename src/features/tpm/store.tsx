@@ -12,6 +12,7 @@ import {
   savePsychologyRecord,
   saveNutritionPlan,
   addHydrationLog as saveHydrationLog,
+  type Profile,
   type DemoState,
   type CheckIn,
   type Providencia,
@@ -32,7 +33,8 @@ type Store = {
   setActiveAthleteId: (athleteId: string) => void;
   checkIn: (data: Omit<CheckIn, "id" | "athleteId" | "day">, athleteId?: string) => void;
   record: (
-    data: Omit<Providencia, "id" | "athleteId" | "date" | "authorRole" | "authorName">,
+    data: Omit<Providencia, "id" | "athleteId" | "date" | "authorRole" | "authorName"> &
+      Partial<Pick<Providencia, "authorRole" | "authorName">>,
     athleteId?: string,
   ) => void;
   setCycleConsent: (specialty: CycleSpecialty, allowed: boolean, athleteId?: string) => void;
@@ -47,6 +49,7 @@ type Store = {
     athleteId: string,
     update: Pick<Athlete, "status" | "availability" | "load" | "functional">,
     publishGuidance: boolean,
+    author?: Pick<Providencia, "authorRole" | "authorName" | "authorSpecialty">,
   ) => void;
   addPsychologyRecord: (
     record: Omit<PsychologyRecord, "id" | "athleteId">,
@@ -97,8 +100,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         id: crypto.randomUUID(),
         athleteId,
         date: "Hoje · agora",
-        authorRole: "medical-physio",
-        authorName: "Dra. Helena Duarte",
+        authorRole: data.authorRole ?? "medical-physio",
+        authorName: data.authorName ?? "Dra. Helena Duarte",
       }),
     );
   const setCycleConsent: Store["setCycleConsent"] = (
@@ -131,6 +134,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     athleteId,
     update,
     publishGuidance,
+    author,
   ) =>
     setState((current) => {
       const clinicalRecord: ClinicalRecord = {
@@ -147,8 +151,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             guidance: update.functional,
             published: true,
             date: record.date,
-            authorRole: "medical-physio",
-            authorName: "Dra. Helena Duarte",
+            authorRole: author?.authorRole ?? "medical-physio",
+            authorName: author?.authorName ?? "Dra. Helena Duarte",
+            ...(author?.authorSpecialty ? { authorSpecialty: author.authorSpecialty } : {}),
           }
         : null;
       return saveClinicalRecord(current, clinicalRecord, update, providencia ?? undefined);
