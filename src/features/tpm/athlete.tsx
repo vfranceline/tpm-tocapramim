@@ -39,6 +39,7 @@ import {
   Droplets,
   Phone,
   Stethoscope,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -309,12 +310,12 @@ export function AthleteApp() {
                         fatigueObservation: fatigueObservation.trim(),
                         recoveryObservation: recoveryObservation.trim(),
                         sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
-                        sleepSyncedAt: sleepSynced ? new Date().toISOString() : undefined,
+                        ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
                         cycle: cycleDetails,
-                        cyclePhase,
-                        cycleSymptoms,
-                        cycleIntensity: cycleSymptoms.length ? cycleIntensity : undefined,
-                        cycleOther: cycleOther.trim(),
+                        ...(cyclePhase ? { cyclePhase } : {}),
+                        ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
+                        ...(cycleSymptoms.length ? { cycleIntensity } : {}),
+                        ...(cycleOther.trim() ? { cycleOther: cycleOther.trim() } : {}),
                       });
                       setSent(true);
                     }}
@@ -1286,7 +1287,9 @@ function WalletTab({ onBack }: { onBack: () => void }) {
         <Button variant="quiet" size="sm" className="wallet-back" onClick={onBack}>
           <ArrowLeft /> Voltar
         </Button>
-        <span className="wallet-active-badge"><span /> Ativa</span>
+        <span className="wallet-active-badge">
+          <span /> Ativa
+        </span>
       </header>
 
       <div className="wallet-title">
@@ -1306,7 +1309,12 @@ function WalletTab({ onBack }: { onBack: () => void }) {
             <span className="cie-organic cie-organic-blue" />
             <span className="cie-organic cie-organic-green" />
             <span className="cie-header">
-              <span className="cie-brand"><span className="cie-brand-mark"><Activity /></span> TPM</span>
+              <span className="cie-brand">
+                <span className="cie-brand-mark">
+                  <Activity />
+                </span>{" "}
+                TPM
+              </span>
               <span className="cie-year">2026</span>
             </span>
             <span className="cie-document-title">Carteira de Saúde Esportiva</span>
@@ -1320,8 +1328,12 @@ function WalletTab({ onBack }: { onBack: () => void }) {
               </span>
             </span>
             <span className="cie-validation">
-              <span className="cie-qr" aria-label="QR Code de validação"><span className="cie-qr-pattern" /></span>
-              <span>Cód. TPM: <strong>0RLD7MOY</strong></span>
+              <span className="cie-qr" aria-label="QR Code de validação">
+                <span className="cie-qr-pattern" />
+              </span>
+              <span>
+                Cód. TPM: <strong>0RLD7MOY</strong>
+              </span>
             </span>
           </span>
 
@@ -1329,17 +1341,36 @@ function WalletTab({ onBack }: { onBack: () => void }) {
             <span className="cie-organic cie-organic-pink" />
             <span className="cie-organic cie-organic-blue" />
             <span className="cie-back-header">
-              <span className="cie-brand"><span className="cie-brand-mark"><Activity /></span> TPM</span>
+              <span className="cie-brand">
+                <span className="cie-brand-mark">
+                  <Activity />
+                </span>{" "}
+                TPM
+              </span>
               <Shield />
             </span>
             <span className="cie-back-title">Resumo de segurança e saúde</span>
             <span className="cie-health-list">
-              <span><small>Tipo sanguíneo</small><strong>O+</strong></span>
-              <span><small>Alergias / Observações</small><strong>Nenhuma informada</strong></span>
-              <span><small>Contato de emergência</small><strong>Responsável · (71) 99999-0000</strong></span>
-              <span><small>Profissional responsável</small><strong>Dra. Helena Duarte · Fisioterapia</strong></span>
+              <span>
+                <small>Tipo sanguíneo</small>
+                <strong>O+</strong>
+              </span>
+              <span>
+                <small>Alergias / Observações</small>
+                <strong>Nenhuma informada</strong>
+              </span>
+              <span>
+                <small>Contato de emergência</small>
+                <strong>Responsável · (71) 99999-0000</strong>
+              </span>
+              <span>
+                <small>Profissional responsável</small>
+                <strong>Dra. Helena Duarte · Fisioterapia</strong>
+              </span>
             </span>
-            <span className="cie-back-seal">Documento portátil e longitudinal · Protegido por consentimento da atleta</span>
+            <span className="cie-back-seal">
+              Documento portátil e longitudinal · Protegido por consentimento da atleta
+            </span>
           </span>
         </span>
       </button>
@@ -1348,12 +1379,16 @@ function WalletTab({ onBack }: { onBack: () => void }) {
       <Button variant="outline" className="wallet-pdf-button" size="lg" onClick={generatePdf}>
         <Download /> Gerar PDF assinado
       </Button>
-      {notice && <p className="wallet-toast" role="status"><Check /> {notice}</p>}
+      {notice && (
+        <p className="wallet-toast" role="status">
+          <Check /> {notice}
+        </p>
+      )}
     </div>
   );
 }
 
-function PrivacyTab() {
+export function PrivacyTab() {
   const { state, setCycleConsent, logAccess, reset } = useDemo();
   const cycleAllowed = state.consents.some((item) => item.athleteId === "camila" && item.cycle);
   const accessEntries = state.accessLog

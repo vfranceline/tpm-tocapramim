@@ -18,13 +18,13 @@ export function ThemeToggle() {
     }
 
     const initialTheme: Theme = savedTheme === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = initialTheme;
+    document.documentElement.dataset["theme"] = initialTheme;
     setTheme(initialTheme);
   }, []);
 
   function toggleTheme() {
     const nextTheme: Theme = theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = nextTheme;
+    document.documentElement.dataset["theme"] = nextTheme;
     setTheme(nextTheme);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
