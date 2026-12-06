@@ -10,6 +10,7 @@ import {
   LockKeyhole,
   Search,
   Users,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -32,6 +33,38 @@ export function CoachWorkspace() {
   const [selected, setSelected] = useState<Athlete | null>(null);
   const roster = view.athletes.filter((a) => filter === "all" || a.status === filter);
   const current = view.athletes.find((a) => a.id === selected?.id);
+
+  function exportTeamSummary() {
+    const rows = [
+      [
+        "Atleta",
+        "Status",
+        "Disponibilidade",
+        "Carga relativa",
+        "Orientação funcional",
+        "Atualização",
+      ],
+      ...view.athletes.map((athlete) => [
+        athlete.name,
+        athlete.status,
+        athlete.availability,
+        `${athlete.load}%`,
+        athlete.functional,
+        athlete.updated,
+      ]),
+    ];
+    const csv = rows
+      .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "tpm-resumo-funcional-elenco.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <Workspace
       profile="coach"
@@ -74,6 +107,19 @@ export function CoachWorkspace() {
               );
             })}
           </div>
+          <section className="panel impact-panel">
+            <div>
+              <span className="small-muted">Resumo de impacto · piloto</span>
+              <h2>{view.athletes.length} atletas acompanhadas</h2>
+              <p>
+                {view.athletes.filter((athlete) => athlete.availability !== "Disponível").length}{" "}
+                com planejamento adaptado ou em avaliação.
+              </p>
+            </div>
+            <Button variant="outline" onClick={exportTeamSummary}>
+              <Download /> Exportar resumo funcional
+            </Button>
+          </section>
           <section className="panel table-panel">
             <div className="table-header">
               <div className="flex items-center gap-3">
