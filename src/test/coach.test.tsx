@@ -1,9 +1,13 @@
 import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeed } from "@/data/demo";
 import { CoachWorkspace } from "@/features/tpm/coach";
 import { DemoProvider } from "@/features/tpm/store";
+
+afterEach(() => {
+  cleanup();
+});
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, ...props }: { children: ReactNode; to?: string }) => (
@@ -49,5 +53,47 @@ describe("CoachWorkspace", () => {
 
     expect(screen.getByText("3 atletas")).toBeInTheDocument();
     expect(screen.getByText("3 de 3 atletas · Base Sub-20")).toBeInTheDocument();
+  });
+
+  it("logs access with real athleteId when clicking Ver atleta in the alerts tab", () => {
+    const seed = createSeed();
+    localStorage.setItem(
+      "tpm-demo-v1",
+      JSON.stringify({
+        ...seed,
+        alerts: [
+          {
+            id: "seed-alert-dandara",
+            athleteId: "dandara",
+            region: "posterior da coxa",
+            consecutive: 3,
+            loadIncrease: 12,
+            sleepAverage: 5.6,
+            isNew: true,
+            resolved: false,
+          },
+        ],
+      }),
+    );
+
+    render(
+      <DemoProvider>
+        <CoachWorkspace />
+      </DemoProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Alertas/i }));
+
+    const viewButtons = screen.getAllByRole("button", { name: /Ver atleta/i });
+    fireEvent.click(viewButtons[0]!);
+
+    const stored = JSON.parse(localStorage.getItem("tpm-demo-v1") ?? "{}") as {
+      accessLog?: { athleteId: string; viewer: string }[];
+    };
+    expect(
+      stored.accessLog?.some(
+        (entry) => entry.athleteId === "dandara" && entry.viewer.includes("Marcos Lima"),
+      ),
+    ).toBe(true);
   });
 });

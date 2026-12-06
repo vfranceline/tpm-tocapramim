@@ -37,6 +37,13 @@ import {
 } from "./shared";
 import { selectForProfile, sleepLabel, type Athlete, type Status } from "@/data/demo";
 import { buildLoadReportHtml } from "@/lib/load-report";
+const specialtyByRole: Record<string, string> = {
+  Fisioterapeuta: "Fisioterapia",
+  "Médico / Médica": "Medicina esportiva",
+  Nutricionista: "Nutrição esportiva",
+  "Psicólogo / Psicóloga": "Psicologia esportiva",
+};
+
 export function HealthWorkspace() {
   const { state, record, logAccess, addClinicalRecord } = useDemo();
   const view = selectForProfile(state, "health");
@@ -61,6 +68,24 @@ export function HealthWorkspace() {
   const activeAthlete = selectedAthlete
     ? (view.athletes.find((item) => item.id === selectedAthlete.id) ?? selectedAthlete)
     : null;
+  const regionInjury = alert
+    ? view.injuries.find(
+        (injury) =>
+          injury.athleteId === alert.athleteId &&
+          injury.region.toLowerCase() === alert.region.toLowerCase(),
+      )
+    : undefined;
+  const baseLoad = alert && athlete ? Math.max(40, athlete.load - alert.loadIncrease) : 100;
+  const loadSeries =
+    alert && athlete
+      ? [
+          Math.round(baseLoad * 0.88),
+          Math.round(baseLoad * 0.94),
+          baseLoad,
+          Math.round((baseLoad + athlete.load) / 2),
+          athlete.load,
+        ]
+      : [100];
   function openAlert(id: string) {
     setSelectedId(id);
     setSaved(false);
@@ -163,7 +188,9 @@ export function HealthWorkspace() {
                             <span className="avatar">{person?.initials}</span>
                             <div>
                               <strong>{person?.name}</strong>
-                              <span>Jogadora A · Meio-campista</span>
+                              <span>
+                                {person ? `#${person.number} · ${person.position}` : "Atleta"}
+                              </span>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
@@ -236,7 +263,9 @@ export function HealthWorkspace() {
                     <span className="avatar">{athlete.initials}</span>
                     <div>
                       <h2>{athlete.name}</h2>
-                      <span>Jogadora A · {athlete.position}</span>
+                      <span>
+                        #{athlete.number} · {athlete.position}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -258,9 +287,13 @@ export function HealthWorkspace() {
                     <div className="point">
                       <Activity className="point-icon" />
                       <h3>Histórico na região</h3>
-                      <strong>Coxa direita</strong>
-                      <p>Lesão muscular em 2025 · tratada</p>
-                      <Sparkline values={[8, 7, 5, 3, 2, 1, 0, 0]} dashed />
+                      <strong className="capitalize">{alert.region}</strong>
+                      <p>
+                        {regionInjury
+                          ? `${regionInjury.description} (${regionInjury.date})`
+                          : "Sem lesão prévia registrada na região"}
+                      </p>
+                      <Sparkline values={checks.slice(-8).map((c) => c.pain)} dashed />
                     </div>
                     <div className="point">
                       <HeartPulse className="point-icon" />
@@ -274,7 +307,7 @@ export function HealthWorkspace() {
                       <h3>Carga semanal</h3>
                       <strong className="text-data">+{alert.loadIncrease}%</strong>
                       <p>Acima da média das últimas 4 semanas</p>
-                      <Sparkline values={[84, 92, 100, 108, 124]} />
+                      <Sparkline values={loadSeries} />
                     </div>
                     <div className="point">
                       <Moon className="point-icon" />
@@ -313,6 +346,8 @@ export function HealthWorkspace() {
                           note: note.trim(),
                           guidance: guidance.trim(),
                           published: publish,
+                          authorName: "Dra. Helena Duarte",
+                          authorSpecialty: specialtyByRole[healthRole] ?? healthRole,
                         },
                         athlete.id,
                       );
@@ -343,7 +378,10 @@ export function HealthWorkspace() {
                         id="action"
                         className="input"
                         value={action}
-                        onChange={(e) => setAction(e.target.value)}
+                        onChange={(e) => {
+                          setAction(e.target.value);
+                          setSaved(false);
+                        }}
                       >
                         {[
                           "Encaminhar para avaliação fisioterapêutica",
@@ -383,7 +421,10 @@ export function HealthWorkspace() {
                         required
                         maxLength={2000}
                         value={note}
-                        onChange={(e) => setNote(e.target.value)}
+                        onChange={(e) => {
+                          setNote(e.target.value);
+                          setSaved(false);
+                        }}
                       />
                       <span className="form-note">
                         <LockKeyhole />
@@ -398,7 +439,10 @@ export function HealthWorkspace() {
                         required={publish}
                         maxLength={1000}
                         value={guidance}
-                        onChange={(e) => setGuidance(e.target.value)}
+                        onChange={(e) => {
+                          setGuidance(e.target.value);
+                          setSaved(false);
+                        }}
                       />
                       <span className="small-muted">
                         Somente a orientação funcional será compartilhada. Não inclua dados clínicos
@@ -407,7 +451,14 @@ export function HealthWorkspace() {
                     </div>
                     <div className="record-switch">
                       <label htmlFor="publish">Publicar para a comissão técnica</label>
-                      <Switch id="publish" checked={publish} onCheckedChange={setPublish} />
+                      <Switch
+                        id="publish"
+                        checked={publish}
+                        onCheckedChange={(checked) => {
+                          setPublish(checked);
+                          setSaved(false);
+                        }}
+                      />
                     </div>
                     <Button type="submit" size="lg" disabled={saved}>
                       <Check />
@@ -511,6 +562,7 @@ export function HealthWorkspace() {
                   onClick={() => {
                     setSelectedAthlete(a);
                     logAccess({
+                      athleteId: a.id,
                       viewer: "Dra. Helena Duarte · Profissional de saúde",
                       dataViewed: `Ficha clínico-esportiva de ${a.name}`,
                       event: "viewed",
@@ -519,6 +571,7 @@ export function HealthWorkspace() {
                       view.consents?.some((consent) => consent.athleteId === a.id && consent.cycle)
                     )
                       logAccess({
+                        athleteId: a.id,
                         viewer: "Dra. Helena Duarte · Profissional de saúde",
                         dataViewed: `Registro do ciclo de ${a.name}`,
                         event: "viewed",
@@ -549,7 +602,11 @@ export function HealthWorkspace() {
                       <StatusBadge status={activeAthlete.status} />
                     </div>
                   </div>
-                  <ClinicalRecordForm athlete={activeAthlete} onSave={addClinicalRecord} />
+                  <ClinicalRecordForm
+                    key={activeAthlete.id}
+                    athlete={activeAthlete}
+                    onSave={addClinicalRecord}
+                  />
                   <section className="drawer-section">
                     <h3>Evolução recente</h3>
                     {(view.checkIns ?? []).some((c) => c.athleteId === activeAthlete.id) ? (

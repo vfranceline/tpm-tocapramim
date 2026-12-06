@@ -72,6 +72,8 @@ export type Providencia = {
   guidance: string;
   published: boolean;
   date: string;
+  authorName?: string;
+  authorSpecialty?: string;
 };
 export type Consent = { athleteId: string; cycle: boolean };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
@@ -120,6 +122,8 @@ export type FunctionalProvidencia = {
   guidance: string;
   action: string;
   date: string;
+  authorName?: string;
+  authorSpecialty?: string;
 };
 export type CoachProfileView = {
   athletes: Athlete[];
@@ -239,6 +243,8 @@ export function createSeed(): DemoState {
         guidance: "Treino adaptado por 7 dias.",
         published: true,
         date: "04 dez · 14:30",
+        authorName: "Dra. Helena Duarte",
+        authorSpecialty: "Fisioterapia",
       },
     ],
     consents: [{ athleteId: "camila", cycle: false }],
@@ -404,12 +410,14 @@ export function selectForProfile(
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
   const functional: FunctionalProvidencia[] = state.providencias
     .filter((p) => p.published && (profile !== "athlete" || p.athleteId === athleteId))
-    .map(({ id, athleteId: idAthlete, guidance, action, date }) => ({
+    .map(({ id, athleteId: idAthlete, guidance, action, date, authorName, authorSpecialty }) => ({
       id,
       athleteId: idAthlete,
       guidance,
       action,
       date,
+      ...(authorName ? { authorName } : {}),
+      ...(authorSpecialty ? { authorSpecialty } : {}),
     }));
 
   if (profile === "coach") {

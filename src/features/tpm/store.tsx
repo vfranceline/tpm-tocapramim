@@ -24,7 +24,9 @@ type Store = {
   setCycleConsent: (cycle: boolean) => void;
   shareWithClub: (data: Omit<ClubShare, "id" | "athleteId" | "createdAt" | "revokedAt">) => void;
   revokeShare: (shareId: string) => void;
-  logAccess: (data: Omit<AccessLog, "id" | "athleteId" | "accessedAt">) => void;
+  logAccess: (
+    data: Omit<AccessLog, "id" | "athleteId" | "accessedAt"> & { athleteId?: string },
+  ) => void;
   addClinicalRecord: (
     record: Omit<ClinicalRecord, "id" | "athleteId">,
     athleteId: string,
@@ -99,7 +101,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       addAccessLog(s, {
         ...data,
         id: crypto.randomUUID(),
-        athleteId: "camila",
+        athleteId: data.athleteId ?? "camila",
         accessedAt: new Date().toISOString(),
       }),
     );
