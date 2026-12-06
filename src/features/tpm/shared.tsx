@@ -1,0 +1,452 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  Activity,
+  ArrowDownUp,
+  ArrowRight,
+  RotateCcw,
+  ShieldCheck,
+  ChevronDown,
+  Check,
+  CircleCheck,
+  CircleAlert,
+  HeartPulse,
+  ClipboardCheck,
+  Users,
+  LayoutDashboard,
+  Bell,
+  Stethoscope,
+  Footprints,
+  CalendarDays,
+  LockKeyhole,
+  type LucideIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ClientOnly } from "@tanstack/react-router";
+import {
+  AreaChart,
+  Area,
+  LineChart,
+  Line,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { useState, type ReactNode } from "react";
+import { useDemo } from "./store";
+import type { Profile, Status, CheckIn } from "@/data/demo";
+export const profiles = [
+  {
+    key: "athlete" as const,
+    path: "/atleta" as const,
+    label: "Atleta",
+    icon: Footprints,
+    tone: "tone-pink",
+    description: "Sua saúde, sua história e o seu próximo passo em campo.",
+  },
+  {
+    key: "coach" as const,
+    path: "/comissao" as const,
+    label: "Comissão Técnica",
+    icon: Users,
+    tone: "tone-green",
+    description: "Um olhar atento para o elenco. Decisões com mais cuidado.",
+  },
+  {
+    key: "health" as const,
+    path: "/saude" as const,
+    label: "Profissional de Saúde",
+    icon: Stethoscope,
+    tone: "tone-blue",
+    description: "Conecte os sinais, acompanhe trajetórias e oriente o cuidado.",
+  },
+];
+export function pageHead(title: string, description: string) {
+  return {
+    meta: [
+      { title: `${title} | TPM — Toca Pra Mim` },
+      { name: "description", content: description },
+      { property: "og:title", content: `${title} | TPM — Toca Pra Mim` },
+      { property: "og:description", content: description },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  };
+}
+export function Brand() {
+  return (
+    <Link to="/" className="brand" aria-label="TPM — início">
+      <span className="brand-icon">
+        <Activity size={24} />
+      </span>
+      <span>
+        <span className="brand-name">TPM</span>
+        <span className="brand-subtitle block">Toca Pra Mim</span>
+      </span>
+    </Link>
+  );
+}
+export function DemoLabel() {
+  return (
+    <span className="demo-label">
+      <ShieldCheck size={14} />
+      Dados fictícios de demonstração
+    </span>
+  );
+}
+export function Header({ profile }: { profile?: Profile }) {
+  const selected = profiles.find((p) => p.key === profile);
+  return (
+    <header className="app-header">
+      <div className="header-left">
+        <Brand />
+        {profile && (
+          <>
+            <span className="header-divider" />
+            <span className="header-context text-sm text-muted-foreground">{selected?.label}</span>
+          </>
+        )}
+      </div>
+      <div className="header-right">
+        <DemoLabel />
+        {profile ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="text-sm">
+                <ArrowDownUp />
+                Trocar perfil
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">
+              {profiles.map((p) => (
+                <DropdownMenuItem key={p.key} asChild className="p-3 text-base">
+                  <Link to={p.path}>
+                    <p.icon
+                      className={p.key === profile ? "text-primary" : "text-muted-foreground"}
+                    />
+                    {p.label}
+                    {p.key === profile && <Check className="ml-auto" />}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem asChild className="p-3 text-base">
+                <Link to="/">
+                  Voltar à entrada
+                  <ArrowRight className="ml-auto" />
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <span className="hidden text-sm text-muted-foreground md:block">
+            Saúde em campo. Cuidado em equipe.
+          </span>
+        )}
+      </div>
+    </header>
+  );
+}
+export function CareNote({ className = "" }: { className?: string }) {
+  return (
+    <p className={`care-note ${className}`}>
+      <ShieldCheck />
+      <span>O TPM identifica padrões e apoia decisões. Não substitui avaliação profissional.</span>
+    </p>
+  );
+}
+export function ResetDemo() {
+  const [open, setOpen] = useState(false);
+  const { reset } = useDemo();
+  const navigate = useNavigate();
+  return (
+    <>
+      <Button variant="quiet" size="sm" onClick={() => setOpen(true)}>
+        <RotateCcw />
+        Reiniciar demo
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="confirm-modal">
+          <DialogTitle>Reiniciar a demonstração?</DialogTitle>
+          <DialogDescription>
+            Os check-ins e as providências desta demo serão apagados. Os dados fictícios iniciais
+            serão restaurados.
+          </DialogDescription>
+          <div className="flex justify-end gap-3 pt-3">
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                reset();
+                setOpen(false);
+                void navigate({ to: "/" });
+              }}
+            >
+              Reiniciar demo
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+export function Footer({ entry = false }: { entry?: boolean }) {
+  return (
+    <footer className={entry ? "global-footer" : "workspace-footer"}>
+      {entry ? (
+        <span>
+          TPM — Toca Pra Mim <span className="mx-2">/</span> Futebol feminino, cuidado coletivo.
+        </span>
+      ) : (
+        <CareNote />
+      )}
+      <ResetDemo />
+    </footer>
+  );
+}
+export const statusConfig: Record<Status, { icon: LucideIcon; className: string; tone: string }> = {
+  Estável: { icon: CircleCheck, className: "status-stable", tone: "tone-green" },
+  Atenção: { icon: CircleAlert, className: "status-attention", tone: "tone-pink" },
+  "Em acompanhamento": { icon: HeartPulse, className: "status-follow", tone: "tone-blue" },
+  "Avaliação necessária": {
+    icon: ClipboardCheck,
+    className: "status-evaluation",
+    tone: "tone-pink",
+  },
+};
+export function StatusBadge({ status }: { status: Status }) {
+  const config = statusConfig[status];
+  return (
+    <span className={`status ${config.className}`}>
+      <config.icon />
+      {status}
+    </span>
+  );
+}
+export function Workspace({
+  profile,
+  tab,
+  setTab,
+  alertCount = 0,
+  children,
+}: {
+  profile: "coach" | "health";
+  tab: string;
+  setTab: (value: string) => void;
+  alertCount?: number;
+  children: ReactNode;
+}) {
+  const health = profile === "health";
+  const tabs = health
+    ? [
+        { id: "athletes", label: "Atletas", icon: Users },
+        { id: "alerts", label: "Alertas", icon: Bell },
+      ]
+    : [
+        { id: "overview", label: "Visão geral", icon: LayoutDashboard },
+        { id: "alerts", label: "Alertas", icon: Bell },
+      ];
+  return (
+    <>
+      <Header profile={profile} />
+      <div className="workspace">
+        <aside className="sidebar">
+          <p className="sidebar-label">
+            {health ? "Cuidado e acompanhamento" : "Gestão do elenco"}
+          </p>
+          <nav aria-label="Navegação principal">
+            {tabs.map((t) => (
+              <Button
+                key={t.id}
+                variant="ghost"
+                className={`nav-item ${tab === t.id ? "active" : ""}`}
+                onClick={() => setTab(t.id)}
+                aria-current={tab === t.id ? "page" : undefined}
+              >
+                <t.icon />
+                {t.label}
+                {t.id === "alerts" && alertCount > 0 && (
+                  <span className="nav-count">{alertCount}</span>
+                )}
+              </Button>
+            ))}
+          </nav>
+          <div className="sidebar-bottom">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheck size={16} />
+              Ambiente de demonstração
+            </div>
+            <div className="sidebar-user">
+              <div className="avatar">{health ? "HD" : "ML"}</div>
+              <div>
+                <strong>{health ? "Dra. Helena Duarte" : "Marcos Lima"}</strong>
+                <span>{health ? "Fisioterapeuta" : "Treinador · Sub-20"}</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+        <main className="page-content fade-in">
+          {children}
+          <Footer />
+        </main>
+      </div>
+    </>
+  );
+}
+export function PageHeading({
+  title,
+  description,
+  eyebrow = "Clube Exemplo FC · Sub-20",
+}: {
+  title: string;
+  description: string;
+  eyebrow?: string;
+}) {
+  return (
+    <div className="page-heading">
+      <div>
+        <div className="eyebrow">{eyebrow}</div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      <span className="date-tag">
+        <CalendarDays size={17} />
+        06 de dezembro de 2026
+      </span>
+    </div>
+  );
+}
+export function Sparkline({ values, dashed = false }: { values: number[]; dashed?: boolean }) {
+  const max = Math.max(...values, 1),
+    min = Math.min(...values, 0);
+  const points = values
+    .map(
+      (v, i) =>
+        `${(i * 180) / Math.max(values.length - 1, 1)},${35 - ((v - min) / (max - min || 1)) * 28}`,
+    )
+    .join(" ");
+  return (
+    <div className="sparkline" aria-hidden="true">
+      <svg viewBox="0 0 180 40" preserveAspectRatio="none">
+        <polyline
+          points={points}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeDasharray={dashed ? "4 3" : undefined}
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </div>
+  );
+}
+export function EvolutionChart({
+  checks,
+  functional = false,
+  load = 124,
+}: {
+  checks?: CheckIn[];
+  functional?: boolean;
+  load?: number;
+}) {
+  const data = functional
+    ? [
+        { day: "09 nov", load: 85, recovery: 85 },
+        { day: "16 nov", load: 96, recovery: 78 },
+        { day: "23 nov", load: 100, recovery: 72 },
+        { day: "30 nov", load: 108, recovery: 65 },
+        { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
+      ]
+    : (checks ?? [])
+        .slice(-14)
+        .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue }));
+  return (
+    <>
+      <div className="chart-legend">
+        <span>
+          <i className="legend-line" />
+          {functional ? "Carga relativa (%)" : "Sono (horas)"}
+        </span>
+        <span>
+          <i className="legend-line dashed" />
+          {functional ? "Recuperação (%)" : "Fadiga (1–5)"}
+        </span>
+      </div>
+      <div className="chart">
+        <ClientOnly fallback={<div className="h-full bg-background" />}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={data} margin={{ top: 8, right: 8, left: -30, bottom: 0 }}>
+              <CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false} />
+              <XAxis
+                dataKey="day"
+                tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={20}
+              />
+              <YAxis
+                tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--card)",
+                  border: ".5px solid var(--border)",
+                  borderRadius: 12,
+                  fontSize: 12,
+                }}
+                formatter={(value, name) => [
+                  value,
+                  name === "load"
+                    ? "Carga (%)"
+                    : name === "recovery"
+                      ? "Recuperação (%)"
+                      : name === "sleep"
+                        ? "Sono (h)"
+                        : "Fadiga",
+                ]}
+              />
+              <Line
+                type="monotone"
+                dataKey={functional ? "load" : "sleep"}
+                stroke="var(--data)"
+                strokeWidth={2.5}
+                dot={false}
+                activeDot={{ r: 4 }}
+              />
+              <Line
+                type="monotone"
+                dataKey={functional ? "recovery" : "fatigue"}
+                stroke="var(--data)"
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                dot={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </ClientOnly>
+      </div>
+    </>
+  );
+}
+export function LockedCycle() {
+  return (
+    <div className="locked">
+      <LockKeyhole />
+      <div>
+        <h3>Registro do ciclo</h3>
+        <p>Sem autorização da atleta</p>
+      </div>
+    </div>
+  );
+}

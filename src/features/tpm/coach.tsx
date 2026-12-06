@@ -1,0 +1,305 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  Activity,
+  Bell,
+  Check,
+  CircleCheck,
+  ClipboardCheck,
+  HeartPulse,
+  LockKeyhole,
+  Search,
+  Users,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { useDemo } from "./store";
+import {
+  Workspace,
+  PageHeading,
+  StatusBadge,
+  statusConfig,
+  EvolutionChart,
+  CareNote,
+} from "./shared";
+import { selectForProfile, type Athlete, type Status } from "@/data/demo";
+const statuses: Status[] = ["Estável", "Atenção", "Em acompanhamento", "Avaliação necessária"];
+export function CoachWorkspace() {
+  const { state } = useDemo();
+  const view = selectForProfile(state, "coach");
+  const [tab, setTab] = useState("overview");
+  const [filter, setFilter] = useState("all");
+  const [selected, setSelected] = useState<Athlete | null>(null);
+  const roster = view.athletes.filter((a) => filter === "all" || a.status === filter);
+  const current = view.athletes.find((a) => a.id === selected?.id);
+  return (
+    <Workspace
+      profile="coach"
+      tab={tab}
+      setTab={setTab}
+      alertCount={view.alerts.filter((a) => a.isNew).length}
+    >
+      <PageHeading
+        title={tab === "overview" ? "Um time bem cuidado" : "Atenção ao elenco"}
+        description={
+          tab === "overview"
+            ? "O panorama de hoje para planejar os próximos passos em campo."
+            : "Orientações funcionais e próximos passos para a sua equipe."
+        }
+      />
+      <div className="privacy-banner">
+        <LockKeyhole />
+        <span>Dados clínicos e íntimos não são exibidos para este perfil.</span>
+        <ShieldIcon />
+      </div>
+      {tab === "overview" && (
+        <>
+          <div className="stat-grid">
+            {statuses.map((status) => {
+              const config = statusConfig[status];
+              const count = view.athletes.filter((a) => a.status === status).length;
+              return (
+                <article key={status} className="panel stat-card">
+                  <div className="stat-top">
+                    <span>{status}</span>
+                    <div className={`stat-icon ${config.tone}`}>
+                      <config.icon />
+                    </div>
+                  </div>
+                  <div className="stat-bottom">
+                    <strong className="stat-number">{String(count).padStart(2, "0")}</strong>
+                    <span>{count === 1 ? "atleta" : "atletas"}</span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <section className="panel table-panel">
+            <div className="table-header">
+              <div className="flex items-center gap-3">
+                <Users size={20} />
+                <h2>Seu elenco</h2>
+                <span className="small-muted">4 atletas</span>
+              </div>
+              <div className="search-control">
+                <Search />
+                <select
+                  className="input min-w-48 text-sm"
+                  aria-label="Filtrar por status"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  <option value="all">Todos os status</option>
+                  {statuses.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table className="roster">
+                <thead>
+                  <tr>
+                    <th>ATLETA</th>
+                    <th>STATUS</th>
+                    <th>OLHAR FUNCIONAL</th>
+                    <th>DISPONIBILIDADE</th>
+                    <th>CARGA DA SEMANA</th>
+                    <th>ATUALIZAÇÃO</th>
+                    <th>
+                      <span className="sr-only">Detalhes</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {roster.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <div className="athlete-cell">
+                          <span className="avatar">{a.initials}</span>
+                          <div>
+                            <strong>{a.name}</strong>
+                            <span>
+                              #{a.number} · {a.position}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <StatusBadge status={a.status} />
+                      </td>
+                      <td className="functional-cell">{a.functional}</td>
+                      <td>
+                        <span className="flex items-center gap-1.5 whitespace-nowrap">
+                          {a.availability === "Disponível" ? (
+                            <CircleCheck size={14} className="text-readiness" />
+                          ) : a.availability === "Em avaliação" ? (
+                            <ClipboardCheck size={14} className="text-primary" />
+                          ) : (
+                            <Activity size={14} className="text-data" />
+                          )}
+                          {a.availability}
+                        </span>
+                      </td>
+                      <td className="load-cell">
+                        <span className="font-medium">{a.load}%</span>
+                        <div className={`load-track load-${a.load}`}>
+                          <div />
+                        </div>
+                      </td>
+                      <td className="small-muted whitespace-nowrap">{a.updated}</td>
+                      <td>
+                        <Button
+                          variant="quiet"
+                          size="icon"
+                          aria-label={`Ver ${a.name}`}
+                          onClick={() => setSelected(a)}
+                        >
+                          <ArrowRight />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {roster.length === 0 && (
+                <div className="empty-state">
+                  <Users />
+                  <p>Nenhuma atleta com este status.</p>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-between gap-3 border-t border-border px-6 py-4 text-xs text-muted-foreground">
+              <span>{roster.length} de 4 atletas · Base Sub-20</span>
+              <span>Carga relativa à média de 4 semanas</span>
+            </div>
+          </section>
+          <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+            <HeartPulse size={17} className="text-data" />
+            Cuidar também é respeitar o ritmo de cada atleta.
+          </div>
+        </>
+      )}
+      {tab === "alerts" && (
+        <>
+          {view.alerts.length === 0 ? (
+            <div className="panel empty-state">
+              <CircleCheck />
+              <h2>Nenhum alerta novo.</h2>
+              <p>As orientações de cuidado permanecem disponíveis no elenco.</p>
+              <Button variant="outline" onClick={() => setTab("overview")}>
+                Ver elenco
+                <ArrowRight />
+              </Button>
+            </div>
+          ) : (
+            view.alerts
+              .slice()
+              .reverse()
+              .map((a) => {
+                const person = view.athletes.find((p) => p.id === a.athleteId);
+                const recommendation = view.functional
+                  .filter((p) => p.athleteId === a.athleteId)
+                  .at(-1);
+                return (
+                  <article className="panel alert-card" key={a.id}>
+                    <div className="alert-card-head">
+                      <div className="athlete-cell">
+                        <span className="avatar">{person?.initials}</span>
+                        <div>
+                          <strong>{person?.name}</strong>
+                          <span>Planejamento e disponibilidade esportiva</span>
+                        </div>
+                      </div>
+                      {person && <StatusBadge status={person.status} />}
+                    </div>
+                    <h3>{a.resolved ? "Cuidado em andamento" : "Atenção ao planejamento"}</h3>
+                    <p>
+                      {a.resolved
+                        ? "Encaminhada à fisioterapia, em andamento."
+                        : "Aguardando orientação da equipe de saúde. Priorizar recuperação e revisar o planejamento."}
+                    </p>
+                    {a.resolved && recommendation && (
+                      <div className="guidance">
+                        <p className="text-foreground">{recommendation.guidance}</p>
+                        <time>{recommendation.date} · Orientação da fisioterapia</time>
+                      </div>
+                    )}
+                    <div className="mt-5 flex justify-end">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          if (person) setSelected(person);
+                        }}
+                      >
+                        Ver atleta
+                        <ArrowRight />
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })
+          )}
+        </>
+      )}
+      <Sheet
+        open={!!selected}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      >
+        <SheetContent className="detail-drawer">
+          <SheetTitle>Um olhar para a atleta</SheetTitle>
+          <SheetDescription>Disponibilidade, evolução e orientações funcionais.</SheetDescription>
+          {current && (
+            <>
+              <div className="drawer-profile">
+                <span className="avatar">{current.initials}</span>
+                <div>
+                  <h2 className="text-2xl mb-2">{current.name}</h2>
+                  <StatusBadge status={current.status} />
+                </div>
+              </div>
+              <section className="drawer-section">
+                <h3>Disponibilidade esportiva</h3>
+                <p className="flex items-center gap-2 text-base">
+                  <Activity size={18} className="text-data" />
+                  {current.availability}
+                </p>
+                <p className="small-muted mt-3">{current.functional}</p>
+              </section>
+              <section className="drawer-section">
+                <h3>Carga e recuperação</h3>
+                <EvolutionChart functional load={current.load} />
+              </section>
+              <section className="drawer-section">
+                <h3>Orientações da equipe de saúde</h3>
+                {view.functional
+                  .filter((p) => p.athleteId === current.id)
+                  .slice()
+                  .reverse()
+                  .map((p) => (
+                    <div className="guidance" key={p.id}>
+                      <p>{p.guidance}</p>
+                      <time>{p.date} · Dra. Helena Duarte</time>
+                    </div>
+                  ))}
+                {!view.functional.some((p) => p.athleteId === current.id) && (
+                  <p className="text-sm text-muted-foreground">{current.functional}</p>
+                )}
+              </section>
+              <div className="privacy-banner mt-7">
+                <LockKeyhole />
+                <span>Dados clínicos e íntimos não são exibidos para este perfil.</span>
+              </div>
+              <CareNote />
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </Workspace>
+  );
+}
+function ShieldIcon() {
+  return <Check size={15} className="ml-auto shrink-0 text-readiness" />;
+}

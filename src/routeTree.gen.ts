@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AtletaRouteImport } from './routes/atleta'
+import { Route as ComissaoRouteImport } from './routes/comissao'
+import { Route as SaudeRouteImport } from './routes/saude'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AtletaRoute = AtletaRouteImport.update({
+  id: '/atleta',
+  path: '/atleta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComissaoRoute = ComissaoRouteImport.update({
+  id: '/comissao',
+  path: '/comissao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaudeRoute = SaudeRouteImport.update({
+  id: '/saude',
+  path: '/saude',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/atleta': typeof AtletaRoute
+  '/comissao': typeof ComissaoRoute
+  '/saude': typeof SaudeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/atleta': typeof AtletaRoute
+  '/comissao': typeof ComissaoRoute
+  '/saude': typeof SaudeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/atleta': typeof AtletaRoute
+  '/comissao': typeof ComissaoRoute
+  '/saude': typeof SaudeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/atleta' | '/comissao' | '/saude'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/atleta' | '/comissao' | '/saude'
+  id: '__root__' | '/' | '/atleta' | '/comissao' | '/saude'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AtletaRoute: typeof AtletaRoute
+  ComissaoRoute: typeof ComissaoRoute
+  SaudeRoute: typeof SaudeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/atleta': {
+      id: '/atleta'
+      path: '/atleta'
+      fullPath: '/atleta'
+      preLoaderRoute: typeof AtletaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comissao': {
+      id: '/comissao'
+      path: '/comissao'
+      fullPath: '/comissao'
+      preLoaderRoute: typeof ComissaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saude': {
+      id: '/saude'
+      path: '/saude'
+      fullPath: '/saude'
+      preLoaderRoute: typeof SaudeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AtletaRoute: AtletaRoute,
+  ComissaoRoute: ComissaoRoute,
+  SaudeRoute: SaudeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## TPM demo architecture
+- Keep the demo client-only with seeded React context and effect-based localStorage persistence; no backend or real authentication is needed for this prototype.
+- Use TanStack file routes for each profile and a shared root provider so navigation preserves the complete demo flow.
+- Keep alert rules and privacy selectors in a pure data module; coaching views receive only the sanitized selector, never raw clinical state.
+- Define all visual roles in global CSS and use shared design-system controls to preserve the requested palette and presentation scale.

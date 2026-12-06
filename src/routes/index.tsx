@@ -1,23 +1,62 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, LockKeyhole, HeartHandshake } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Header, Footer, profiles, pageHead } from "@/features/tpm/shared";
 export const Route = createFileRoute("/")({
+  head: () =>
+    pageHead(
+      "Saúde em campo",
+      "Cuidar da saúde e da trajetória de cada atleta em campo, sem perder nenhum dado pelo caminho.",
+    ),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="entry">
+      <Header />
+      <main className="entry-main fade-in">
+        <div className="entry-intro">
+          <div className="eyebrow">
+            <HeartHandshake size={16} />
+            Futebol feminino. Cuidado coletivo.
+          </div>
+          <h1 className="entry-title">TPM</h1>
+          <h2 className="entry-subtitle">Toca Pra Mim</h2>
+          <p className="entry-tagline">
+            Cuidar da saúde e da trajetória de cada atleta em campo, sem perder nenhum dado pelo
+            caminho.
+          </p>
+        </div>
+        <div className="entry-choice">Cada olhar importa. Qual é o seu?</div>
+        <div className="profile-grid">
+          {profiles.map((profile) => (
+            <Button
+              asChild
+              variant="profile"
+              key={profile.key}
+              className="profile-card whitespace-normal text-left"
+            >
+              <Link to={profile.path} aria-label={`Entrar como ${profile.label}`}>
+                <span className={`profile-icon ${profile.tone}`}>
+                  <profile.icon />
+                </span>
+                <h2>{profile.label}</h2>
+                <p>{profile.description}</p>
+                <span className="profile-cta">
+                  Entrar como {profile.label}
+                  <ArrowRight />
+                </span>
+              </Link>
+            </Button>
+          ))}
+        </div>
+        <p className="entry-note">
+          <LockKeyhole size={14} />
+          Seu cuidado começa com respeito à sua privacidade.
+        </p>
+      </main>
+      <Footer entry />
     </div>
   );
 }

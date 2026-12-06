@@ -1,0 +1,548 @@
+import { useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Activity,
+  Bell,
+  CircleCheck,
+  ClipboardCheck,
+  HeartPulse,
+  History,
+  LockKeyhole,
+  Moon,
+  ShieldCheck,
+  Stethoscope,
+  TrendingUp,
+  Users,
+  Info,
+  Check,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useDemo } from "./store";
+import {
+  Workspace,
+  PageHeading,
+  StatusBadge,
+  Sparkline,
+  EvolutionChart,
+  LockedCycle,
+  CareNote,
+} from "./shared";
+import { selectForProfile, sleepLabel, type Alert, type Athlete } from "@/data/demo";
+export function HealthWorkspace() {
+  const { state, record } = useDemo();
+  const view = selectForProfile(state, "health");
+  const [tab, setTab] = useState("alerts");
+  const [selectedId, setSelectedId] = useState("");
+  const [why, setWhy] = useState(false);
+  const [selectedAthlete, setSelectedAthlete] = useState<Athlete | null>(null);
+  const [action, setAction] = useState("Encaminhar para avaliação fisioterapêutica");
+  const [note, setNote] = useState("");
+  const [guidance, setGuidance] = useState(
+    "Treino adaptado por 7 dias; evitar sprints máximos até a reavaliação.",
+  );
+  const [publish, setPublish] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const alerts = view.alerts.filter((a): a is Alert => "region" in a);
+  const alert = alerts.find((a) => a.id === selectedId);
+  const athlete = view.athletes.find((a) => a.id === alert?.athleteId);
+  const checks = (view.checkIns ?? []).filter((c) => c.athleteId === alert?.athleteId);
+  const records = (view.providencias ?? []).filter((p) => p.athleteId === alert?.athleteId);
+  function openAlert(id: string) {
+    setSelectedId(id);
+    setSaved(false);
+    setNote("");
+  }
+  return (
+    <Workspace
+      profile="health"
+      tab={tab}
+      setTab={(value) => {
+        setTab(value);
+        setSelectedId("");
+      }}
+      alertCount={alerts.filter((a) => a.isNew).length}
+    >
+      {tab === "alerts" && (
+        <>
+          <PageHeading
+            title={alert ? "Um olhar mais atento" : "Central de cuidado"}
+            description={
+              alert
+                ? "Conecte os sinais e registre os próximos passos do cuidado."
+                : "Sinais que merecem atenção. Pessoas que merecem cuidado."
+            }
+          />
+          {!alert && (
+            <>
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl">
+                  Alertas do elenco{" "}
+                  <span className="small-muted ml-2">
+                    {alerts.length} {alerts.length === 1 ? "registro" : "registros"}
+                  </span>
+                </h2>
+                <span className="small-muted flex items-center gap-2">
+                  <Stethoscope size={16} />
+                  Visão de saúde
+                </span>
+              </div>
+              {alerts.length === 0 ? (
+                <div className="panel empty-state">
+                  <CircleCheck />
+                  <h2>Nenhum alerta novo por aqui.</h2>
+                  <p>
+                    O acompanhamento continua. Os registros das atletas ajudam a identificar sinais
+                    que sugerem avaliação.
+                  </p>
+                  <Button variant="outline" onClick={() => setTab("athletes")}>
+                    <Users />
+                    Ver atletas
+                    <ArrowRight />
+                  </Button>
+                </div>
+              ) : (
+                alerts
+                  .slice()
+                  .reverse()
+                  .map((a) => {
+                    const person = view.athletes.find((p) => p.id === a.athleteId);
+                    return (
+                      <article className="panel alert-card" key={a.id}>
+                        <div className="alert-card-head">
+                          <div className="athlete-cell">
+                            <span className="avatar">{person?.initials}</span>
+                            <div>
+                              <strong>{person?.name}</strong>
+                              <span>Jogadora A · Meio-campista</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            {a.isNew && <span className="new-badge">Novo</span>}
+                            <StatusBadge status={a.resolved ? "Em acompanhamento" : "Atenção"} />
+                          </div>
+                        </div>
+                        <h3>{a.resolved ? "Cuidado em andamento" : "Alerta de atenção"}</h3>
+                        <p>
+                          {a.resolved
+                            ? "Providência registrada. Acompanhar a evolução da atleta."
+                            : "Desconforto recorrente, aumento de carga e sono reduzido podem indicar necessidade de avaliação."}
+                        </p>
+                        <div className="flex flex-wrap justify-between gap-4 items-center mt-6">
+                          <span className="small-muted flex gap-2 items-center">
+                            <Bell size={14} />
+                            {a.isNew
+                              ? "Gerado após o check-in de hoje"
+                              : "Registro acompanhado pela fisioterapia"}
+                          </span>
+                          <Button
+                            variant={a.isNew ? "default" : "outline"}
+                            onClick={() => openAlert(a.id)}
+                          >
+                            Ver alerta
+                            <ArrowRight />
+                          </Button>
+                        </div>
+                      </article>
+                    );
+                  })
+              )}
+              <section className="mt-8">
+                <div className="section-title">
+                  <h2>Últimos cuidados registrados</h2>
+                  <History size={18} className="text-muted-foreground" />
+                </div>
+                <div className="timeline">
+                  {(view.providencias ?? [])
+                    .slice()
+                    .reverse()
+                    .slice(0, 3)
+                    .map((p) => (
+                      <div className="timeline-item" key={p.id}>
+                        <span className="timeline-icon">
+                          <ClipboardCheck />
+                        </span>
+                        <div>
+                          <strong>
+                            {view.athletes.find((a) => a.id === p.athleteId)?.name} · {p.action}
+                          </strong>
+                          <p>{p.guidance || p.note}</p>
+                          <time>{p.date}</time>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </section>
+            </>
+          )}
+          {alert && athlete && (
+            <>
+              <Button variant="quiet" className="mb-5 -ml-4" onClick={() => setSelectedId("")}>
+                <ArrowLeft />
+                Todos os alertas
+              </Button>
+              <div className="alert-detail-heading">
+                <div className="flex items-center gap-14">
+                  <div className="athlete-cell">
+                    <span className="avatar">{athlete.initials}</span>
+                    <div>
+                      <h2>{athlete.name}</h2>
+                      <span>Jogadora A · {athlete.position}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  {alert.isNew && <span className="new-badge">Novo</span>}
+                  <StatusBadge status={athlete.status} />
+                </div>
+              </div>
+              <div className="health-layout">
+                <section className="panel">
+                  <div className="section-title">
+                    <h2>Pontos identificados</h2>
+                    <Button variant="link" size="sm" onClick={() => setWhy(true)}>
+                      <Info />
+                      Por que este alerta?
+                    </Button>
+                  </div>
+                  <div className="points-grid">
+                    <div className="point">
+                      <Activity className="point-icon" />
+                      <h3>Histórico na região</h3>
+                      <strong>Coxa direita</strong>
+                      <p>Lesão muscular em 2025 · tratada</p>
+                      <Sparkline values={[8, 7, 5, 3, 2, 1, 0, 0]} dashed />
+                    </div>
+                    <div className="point">
+                      <HeartPulse className="point-icon" />
+                      <h3>Desconforto recorrente</h3>
+                      <strong>{alert.consecutive} check-ins</strong>
+                      <p>Consecutivos na mesma região</p>
+                      <Sparkline values={checks.slice(-7).map((c) => c.pain)} />
+                    </div>
+                    <div className="point">
+                      <TrendingUp className="point-icon" />
+                      <h3>Carga semanal</h3>
+                      <strong className="text-data">+{alert.loadIncrease}%</strong>
+                      <p>Acima da média das últimas 4 semanas</p>
+                      <Sparkline values={[84, 92, 100, 108, 124]} />
+                    </div>
+                    <div className="point">
+                      <Moon className="point-icon" />
+                      <h3>Sono médio</h3>
+                      <strong>{sleepLabel(alert.sleepAverage)}</strong>
+                      <p>Nos últimos 14 registros</p>
+                      <Sparkline values={checks.slice(-7).map((c) => c.sleep)} />
+                    </div>
+                  </div>
+                  <div className="suggestions">
+                    <h3>Ações sugeridas</h3>
+                    <ul className="list-none p-0 m-0">
+                      {[
+                        "Encaminhar para avaliação fisioterapêutica",
+                        "Revisar a carga de treino",
+                        "Acompanhar a evolução do desconforto",
+                        "Registrar decisões e orientações",
+                      ].map((s) => (
+                        <li key={s}>
+                          <CircleCheck />
+                          {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <CareNote className="mt-6" />
+                </section>
+                <div>
+                  <form
+                    className="panel record-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      record(
+                        {
+                          action,
+                          note: note.trim(),
+                          guidance: guidance.trim(),
+                          published: publish,
+                        },
+                        athlete.id,
+                      );
+                      setSaved(true);
+                    }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <ClipboardCheck size={20} className="text-data" />
+                      <h2>Registrar providência</h2>
+                    </div>
+                    <p className="small-muted">Transforme os sinais em um próximo passo.</p>
+                    {saved && (
+                      <div className="success" role="status">
+                        <CircleCheck className="shrink-0" size={20} />
+                        <div>
+                          <strong>Providência registrada.</strong>
+                          <p className="mt-1">
+                            {publish
+                              ? "Orientação publicada para a comissão técnica e para a atleta."
+                              : "Registro privado, disponível à atleta e à equipe de saúde."}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="field">
+                      <label htmlFor="action">Ação de cuidado</label>
+                      <select
+                        id="action"
+                        className="input"
+                        value={action}
+                        onChange={(e) => setAction(e.target.value)}
+                      >
+                        {[
+                          "Encaminhar para avaliação fisioterapêutica",
+                          "Revisar a carga de treino",
+                          "Acompanhar a evolução do desconforto",
+                          "Registrar decisões e orientações",
+                        ].map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="clinical-note">Nota do atendimento</label>
+                      <textarea
+                        id="clinical-note"
+                        className="input"
+                        placeholder="Registre a decisão e o acompanhamento…"
+                        required
+                        maxLength={2000}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                      <span className="form-note">
+                        <LockKeyhole />
+                        Este registro não é exibido à comissão técnica.
+                      </span>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="guidance">Orientação funcional para a comissão técnica</label>
+                      <textarea
+                        id="guidance"
+                        className="input"
+                        required={publish}
+                        maxLength={1000}
+                        value={guidance}
+                        onChange={(e) => setGuidance(e.target.value)}
+                      />
+                      <span className="small-muted">
+                        Somente a orientação funcional será compartilhada. Não inclua dados clínicos
+                        ou íntimos.
+                      </span>
+                    </div>
+                    <div className="record-switch">
+                      <label htmlFor="publish">Publicar para a comissão técnica</label>
+                      <Switch id="publish" checked={publish} onCheckedChange={setPublish} />
+                    </div>
+                    <Button type="submit" size="lg" disabled={saved}>
+                      <Check />
+                      {saved ? "Providência salva" : "Salvar providência"}
+                    </Button>
+                  </form>
+                  {records.length > 0 && (
+                    <section className="mt-6">
+                      <h3 className="text-lg">Linha do tempo de cuidado</h3>
+                      <div className="timeline">
+                        {records
+                          .slice()
+                          .reverse()
+                          .map((p) => (
+                            <div className="timeline-item" key={p.id}>
+                              <span className="timeline-icon">
+                                <ClipboardCheck />
+                              </span>
+                              <div>
+                                <strong>{p.action}</strong>
+                                <p>{p.note}</p>
+                                <p>{p.guidance}</p>
+                                <time>
+                                  {p.date} ·{" "}
+                                  {p.published ? "Orientação publicada" : "Registro privado"}
+                                </time>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+          <Dialog open={why} onOpenChange={setWhy}>
+            <DialogContent className="confirm-modal">
+              <DialogTitle>Por que este alerta?</DialogTitle>
+              <DialogDescription>
+                Três critérios foram identificados em conjunto. Esse padrão pode indicar necessidade
+                de avaliação.
+              </DialogDescription>
+              {alert && (
+                <ul className="rules-list">
+                  <li>
+                    <CircleCheck />
+                    <span>
+                      <strong>3 check-ins consecutivos</strong> com desconforto na mesma região (
+                      {alert.region}).
+                    </span>
+                  </li>
+                  <li>
+                    <CircleCheck />
+                    <span>
+                      Carga semanal <strong>+{alert.loadIncrease}%</strong> acima da média de 4
+                      semanas. Critério: ao menos +20%.
+                    </span>
+                  </li>
+                  <li>
+                    <CircleCheck />
+                    <span>
+                      Sono médio de <strong>{sleepLabel(alert.sleepAverage)}</strong> nos últimos 14
+                      registros. Critério: abaixo de 6h.
+                    </span>
+                  </li>
+                </ul>
+              )}
+              <p className="small-muted">
+                O histórico de lesão é um contexto de cuidado, não um critério obrigatório do
+                alerta.
+              </p>
+              <CareNote />
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
+      {tab === "athletes" && (
+        <>
+          <PageHeading
+            title="Cada atleta, uma trajetória"
+            description="Histórico e acompanhamento para um cuidado conectado."
+          />
+          <div className="health-athletes">
+            {view.athletes.map((a) => (
+              <article className="panel health-athlete" key={a.id}>
+                <div className="health-athlete-top">
+                  <span className="avatar">{a.initials}</span>
+                  <div>
+                    <h2>{a.name}</h2>
+                    <p className="small-muted mt-1">
+                      #{a.number} · {a.position}
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge status={a.status} />
+                <p className="text-muted-foreground text-sm">{a.functional}</p>
+                <Button
+                  variant="outline"
+                  className="justify-between"
+                  onClick={() => setSelectedAthlete(a)}
+                >
+                  Ver ficha da atleta
+                  <ArrowRight />
+                </Button>
+              </article>
+            ))}
+          </div>
+          <Sheet
+            open={!!selectedAthlete}
+            onOpenChange={(open) => {
+              if (!open) setSelectedAthlete(null);
+            }}
+          >
+            <SheetContent className="detail-drawer">
+              <SheetTitle>Ficha da atleta</SheetTitle>
+              <SheetDescription>Histórico clínico-esportivo e acompanhamento.</SheetDescription>
+              {selectedAthlete && (
+                <>
+                  <div className="drawer-profile">
+                    <span className="avatar">{selectedAthlete.initials}</span>
+                    <div>
+                      <h2 className="text-2xl mb-2">{selectedAthlete.name}</h2>
+                      <StatusBadge status={selectedAthlete.status} />
+                    </div>
+                  </div>
+                  <section className="drawer-section">
+                    <h3>Evolução recente</h3>
+                    {(view.checkIns ?? []).some((c) => c.athleteId === selectedAthlete.id) ? (
+                      <EvolutionChart
+                        checks={(view.checkIns ?? []).filter(
+                          (c) => c.athleteId === selectedAthlete.id,
+                        )}
+                      />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Sem check-ins registrados nesta demo.
+                      </p>
+                    )}
+                  </section>
+                  <section className="drawer-section">
+                    <h3>Lesões e tratamentos</h3>
+                    {(view.injuries ?? []).filter((i) => i.athleteId === selectedAthlete.id)
+                      .length ? (
+                      <div className="timeline">
+                        {(view.injuries ?? [])
+                          .filter((i) => i.athleteId === selectedAthlete.id)
+                          .map((i) => (
+                            <div className="timeline-item" key={i.id}>
+                              <span className="timeline-icon">
+                                <Activity />
+                              </span>
+                              <div>
+                                <strong>{i.description}</strong>
+                                <p>{i.treatment}</p>
+                                <time>{i.date}</time>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Nenhuma lesão registrada nesta demo.
+                      </p>
+                    )}
+                  </section>
+                  <section className="drawer-section">
+                    {(view.consents ?? []).some(
+                      (c) => c.athleteId === selectedAthlete.id && c.cycle,
+                    ) ? (
+                      <>
+                        <h3>Registro do ciclo</h3>
+                        <p>
+                          {(view.checkIns ?? [])
+                            .filter((c) => c.athleteId === selectedAthlete.id)
+                            .at(-1)?.cycle || "Não informado"}
+                        </p>
+                      </>
+                    ) : (
+                      <LockedCycle />
+                    )}
+                  </section>
+                  <section className="drawer-section">
+                    <h3>Providências e orientações</h3>
+                    {(view.providencias ?? [])
+                      .filter((p) => p.athleteId === selectedAthlete.id)
+                      .map((p) => (
+                        <div className="guidance" key={p.id}>
+                          <p>{p.guidance || p.note}</p>
+                          <time>{p.date}</time>
+                        </div>
+                      ))}
+                  </section>
+                  <CareNote className="mt-8" />
+                </>
+              )}
+            </SheetContent>
+          </Sheet>
+        </>
+      )}
+    </Workspace>
+  );
+}
