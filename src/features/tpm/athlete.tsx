@@ -220,6 +220,7 @@ export function AthleteApp() {
   const [cycleIntensity, setCycleIntensity] = useState(1);
   const [cycleOther, setCycleOther] = useState("");
   const athlete = view.athletes[0];
+  const athleteId = athlete?.id;
   const checks = view.checkIns ?? [];
   const guidance = view.functional
     .filter((p) => p.athleteId === "camila")
@@ -229,7 +230,7 @@ export function AthleteApp() {
   const sleepAverage =
     checks.slice(-14).reduce((s, c) => s + c.sleep, 0) / Math.max(checks.slice(-14).length, 1);
   const sleepValidation = validateSleep(hours, minutes);
-  const currentStepMeta = CHECKIN_STEPS[step];
+  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0]!;
   const nav = [
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
@@ -297,6 +298,7 @@ export function AthleteApp() {
     goToStep(1);
   }
   function submitCurrentCheckIn(includeCycle: boolean) {
+    if (!athleteId) return;
     const savedRegions = regions.map((item) =>
       item === "outra" && otherRegion.trim() ? `outra: ${otherRegion.trim()}` : item,
     );
@@ -314,36 +316,38 @@ export function AthleteApp() {
           .filter(Boolean)
           .join(" · ")
       : "";
-    checkIn({
-      energy,
-      fatigue,
-      recovery,
-      sleep: Number(hours) + Number(minutes) / 60,
-      region: savedRegions[0] ?? "",
-      pain: savedPains[savedRegions[0] ?? ""] ?? 0,
-      regions: savedRegions,
-      pains: savedPains,
-      otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
-      energyObservation: energyObservation.trim(),
-      fatigueObservation: fatigueObservation.trim(),
-      recoveryObservation: recoveryObservation.trim(),
-      sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
-      ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
-      cycle: cycleDetails,
-      ...(includeCycle
-        ? {
-            ...(cyclePhase ? { cyclePhase } : {}),
-            ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
-            ...(cycleSymptoms.length ? { cycleIntensity } : {}),
-            ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
-          }
-        : {
-            cyclePhase: "",
-            cycleSymptoms: [],
-            cycleIntensity: undefined,
-            cycleOther: "",
-          }),
-    });
+    checkIn(
+      {
+        energy,
+        fatigue,
+        recovery,
+        sleep: Number(hours) + Number(minutes) / 60,
+        region: savedRegions[0] ?? "",
+        pain: savedPains[savedRegions[0] ?? ""] ?? 0,
+        regions: savedRegions,
+        pains: savedPains,
+        otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
+        energyObservation: energyObservation.trim(),
+        fatigueObservation: fatigueObservation.trim(),
+        recoveryObservation: recoveryObservation.trim(),
+        sleepSource: sleepSynced ? sleepSource : "Informado pela atleta",
+        ...(sleepSynced ? { sleepSyncedAt: new Date().toISOString() } : {}),
+        cycle: cycleDetails,
+        ...(includeCycle
+          ? {
+              ...(cyclePhase ? { cyclePhase } : {}),
+              ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
+              ...(cycleSymptoms.length ? { cycleIntensity } : {}),
+              ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
+            }
+          : {
+              cyclePhase: "",
+              cycleSymptoms: [],
+              cycleOther: "",
+            }),
+      },
+      athleteId,
+    );
     resetCheckInForm();
     setSent(true);
   }
@@ -1064,12 +1068,15 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + validity);
     const nextSections = { ...sections, cycle: cycleUnlocked && sections.cycle };
-    shareWithClub({
-      club: "Atlântico FC",
-      professionals,
-      sections: nextSections,
-      validUntil: expiresAt.toISOString(),
-    });
+    shareWithClub(
+      {
+        club: "Atlântico FC",
+        professionals,
+        sections: nextSections,
+        validUntil: expiresAt.toISOString(),
+      },
+      "camila",
+    );
     setSuccessUntil(expiresAt.toISOString());
     setWizardOpen(false);
     setPreviewId(null);
@@ -1715,7 +1722,10 @@ function WalletTab({ onBack }: { onBack: () => void }) {
 
 export function PrivacyTab() {
   const { state, setCycleConsent, logAccess, reset } = useDemo();
-  const cycleAllowed = state.consents.some((item) => item.athleteId === "camila" && item.cycle);
+  const consent = state.consents.find((item) => item.athleteId === "camila");
+  const cycleAllowed = consent?.cycle.medicalPhysio ?? false;
+  const cyclePsychologyAllowed = consent?.cycle.psychology ?? false;
+  const cycleNutritionAllowed = consent?.cycle.nutrition ?? false;
   const accessEntries = state.accessLog
     .filter((item) => item.athleteId === "camila")
     .slice()
@@ -1811,21 +1821,48 @@ export function PrivacyTab() {
                 </td>
                 <td>
                   <div className="privacy-cycle-control">
-                    <Switch
-                      checked={cycleAllowed}
-                      onCheckedChange={(checked) => {
-                        setCycleConsent(checked);
-                        logAccess({
-                          viewer: "Camila S. · Atleta",
-                          dataViewed: `Autorização para profissionais de saúde verem o ciclo: ${
-                            checked ? "concedida" : "revogada"
-                          }`,
-                          event: "consent",
-                        });
-                      }}
-                      aria-label="Profissionais de saúde veem meu ciclo"
-                    />
-                    <span>{cycleAllowed ? "Autorizado" : "Não autorizado"}</span>
+                    <div className="cycle-consent-options">
+                      {[
+                        {
+                          key: "medicalPhysio" as const,
+                          label: "Medicina e fisioterapia",
+                          checked: cycleAllowed,
+                        },
+                        {
+                          key: "psychology" as const,
+                          label: "Psicologia esportiva",
+                          checked: cyclePsychologyAllowed,
+                        },
+                        {
+                          key: "nutrition" as const,
+                          label: "Nutrição esportiva",
+                          checked: cycleNutritionAllowed,
+                        },
+                      ].map((item) => (
+                        <label className="privacy-cycle-control" key={item.key}>
+                          <Switch
+                            checked={item.checked}
+                            onCheckedChange={(checked) => {
+                              setCycleConsent(item.key, checked, "camila");
+                              logAccess(
+                                {
+                                  viewer: "Camila S. · Atleta",
+                                  dataViewed: `Autorização de ciclo para ${item.label}: ${
+                                    checked ? "concedida" : "revogada"
+                                  }`,
+                                  event: "consent",
+                                },
+                                "camila",
+                              );
+                            }}
+                            aria-label={`Profissionais de ${item.label} veem meu ciclo`}
+                          />
+                          <span>
+                            {item.label}: {item.checked ? "Autorizado" : "Não autorizado"}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                 </td>
               </tr>

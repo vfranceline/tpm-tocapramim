@@ -182,7 +182,7 @@ describe("AthleteApp check-in stepper", () => {
     expect(screen.getByRole("heading", { name: "Check-in registrado." })).toBeInTheDocument();
 
     await waitFor(() => {
-      const raw = localStorage.getItem("tpm-demo-v1");
+      const raw = localStorage.getItem("tpm-demo-v2");
       expect(raw).toBeTruthy();
       const saved = JSON.parse(raw!) as DemoState;
       const latest = saved.checkIns.at(-1);

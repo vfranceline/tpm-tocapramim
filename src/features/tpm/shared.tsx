@@ -62,9 +62,9 @@ export const profiles = [
     description: "Um olhar atento para o elenco. Decisões com mais cuidado.",
   },
   {
-    key: "health" as const,
+    key: "medical-physio" as const,
     path: "/saude" as const,
-    label: "Profissional de Saúde",
+    label: "Medicina e Fisioterapia",
     icon: Stethoscope,
     tone: "tone-blue",
     description: "Conecte os sinais, acompanhe trajetórias e oriente o cuidado.",
@@ -136,7 +136,7 @@ export function DemoLabel() {
     </span>
   );
 }
-export function Header({ profile }: { profile?: Profile }) {
+export function Header({ profile, profileLabel }: { profile?: Profile; profileLabel?: string }) {
   const selected = profiles.find((p) => p.key === profile);
   return (
     <header className="app-header">
@@ -145,7 +145,9 @@ export function Header({ profile }: { profile?: Profile }) {
         {profile && (
           <>
             <span className="header-divider" />
-            <span className="header-context text-sm text-muted-foreground">{selected?.label}</span>
+            <span className="header-context text-sm text-muted-foreground">
+              {profileLabel ?? selected?.label}
+            </span>
           </>
         )}
       </div>
@@ -275,14 +277,26 @@ export function Workspace({
   healthRole = "Fisioterapeuta",
   children,
 }: {
-  profile: "coach" | "health";
+  profile: "coach" | "medical-physio";
   tab: string;
   setTab: (value: string) => void;
   alertCount?: number;
   healthRole?: string;
   children: ReactNode;
 }) {
-  const health = profile === "health";
+  const health = profile === "medical-physio";
+  const healthUserName =
+    healthRole === "Nutrição esportiva"
+      ? "Nutricionista esportiva"
+      : healthRole === "Psicologia esportiva"
+        ? "Psicóloga esportiva"
+        : "Dra. Helena Duarte";
+  const healthUserInitials =
+    healthRole === "Nutrição esportiva"
+      ? "NE"
+      : healthRole === "Psicologia esportiva"
+        ? "PE"
+        : "HD";
   const tabs = health
     ? [
         { id: "athletes", label: "Atletas", icon: Users },
@@ -295,7 +309,7 @@ export function Workspace({
       ];
   return (
     <>
-      <Header profile={profile} />
+      <Header profile={profile} {...(health ? { profileLabel: healthRole } : {})} />
       <div className="workspace">
         <aside className="sidebar">
           <p className="sidebar-label">
@@ -324,9 +338,9 @@ export function Workspace({
               Ambiente de demonstração
             </div>
             <div className="sidebar-user">
-              <div className="avatar">{health ? "HD" : "ML"}</div>
+              <div className="avatar">{health ? healthUserInitials : "ML"}</div>
               <div>
-                <strong>{health ? "Dra. Helena Duarte" : "Marcos Lima"}</strong>
+                <strong>{health ? healthUserName : "Marcos Lima"}</strong>
                 <span>{health ? healthRole : "Treinador · Sub-20"}</span>
               </div>
             </div>
