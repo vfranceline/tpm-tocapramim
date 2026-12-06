@@ -227,7 +227,7 @@ export function AthleteApp() {
   const sleepAverage =
     checks.slice(-14).reduce((s, c) => s + c.sleep, 0) / Math.max(checks.slice(-14).length, 1);
   const sleepValidation = validateSleep(hours, minutes);
-  const currentStepMeta = CHECKIN_STEPS[step];
+  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0];
   const nav = [
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
@@ -338,7 +338,6 @@ export function AthleteApp() {
         : {
             cyclePhase: "",
             cycleSymptoms: [],
-            cycleIntensity: undefined,
             cycleOther: "",
           }),
     });
@@ -514,14 +513,14 @@ export function AthleteApp() {
                   <p className="intro-text">Um momento para ouvir o seu corpo.</p>
                   <div className="checkin-stepper">
                     <div className="checkin-stepper-top">
-                      <span className="checkin-step-kicker">{currentStepMeta.kicker}</span>
+                      <span className="checkin-step-kicker">{currentStepMeta?.kicker}</span>
                       <span className="checkin-step-count">{step + 1}/3</span>
                     </div>
-                    <h2 className="checkin-step-title">{currentStepMeta.title}</h2>
+                    <h2 className="checkin-step-title">{currentStepMeta?.title}</h2>
                     <div
                       className="checkin-progress"
                       role="progressbar"
-                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta.title}`}
+                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta?.title ?? ""}`}
                       aria-valuemin={1}
                       aria-valuemax={3}
                       aria-valuenow={step + 1}
