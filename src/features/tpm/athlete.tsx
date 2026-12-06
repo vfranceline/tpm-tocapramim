@@ -1299,9 +1299,27 @@ function WalletTab({ onBack }: { onBack: () => void }) {
         className={`cie-card ${flipped ? "is-flipped" : ""}`}
         onClick={() => setFlipped((value) => !value)}
         aria-label={flipped ? "Mostrar frente da carteira" : "Mostrar verso da carteira"}
+        style={{ perspective: "1000px" }}
       >
-        <span className="cie-card-inner">
-          <span className="cie-face cie-front">
+        <span
+          className="cie-card-inner"
+          style={{
+            transformStyle: "preserve-3d",
+            transition: "transform 0.6s ease",
+          }}
+        >
+          <span
+            className="cie-face cie-front"
+            style={{
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              background: "var(--card)",
+              opacity: flipped ? 0 : 1,
+              visibility: flipped ? "hidden" : "visible",
+              pointerEvents: flipped ? "none" : "auto",
+              zIndex: flipped ? 1 : 2,
+            }}
+          >
             <span className="cie-organic cie-organic-pink" />
             <span className="cie-organic cie-organic-blue" />
             <span className="cie-organic cie-organic-green" />
@@ -1325,7 +1343,19 @@ function WalletTab({ onBack }: { onBack: () => void }) {
             </span>
           </span>
 
-          <span className="cie-face cie-back">
+          <span
+            className="cie-face cie-back"
+            style={{
+              transform: "rotateY(180deg)",
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              background: "var(--card)",
+              opacity: flipped ? 1 : 0,
+              visibility: flipped ? "visible" : "hidden",
+              pointerEvents: flipped ? "auto" : "none",
+              zIndex: flipped ? 2 : 1,
+            }}
+          >
             <span className="cie-organic cie-organic-pink" />
             <span className="cie-organic cie-organic-blue" />
             <span className="cie-back-header">
