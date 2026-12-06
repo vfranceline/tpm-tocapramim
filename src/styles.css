@@ -3,6 +3,7 @@
 @source "../src";
 @custom-variant dark (&:is(.dark *));
 :root {
+  color-scheme: light;
   --radius: 1.375rem;
   --background: #faf8f5;
   --foreground: #18181b;
@@ -42,23 +43,8 @@
   --shadow-soft: 0 8px 32px rgba(24, 24, 27, 0.035);
   --shadow-phone: 0 24px 65px rgba(24, 24, 27, 0.1);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --background: #0f172a;
-    --foreground: #f5f1ea;
-    --card: #16213a;
-    --primary: #f43f5e;
-    --primary-foreground: #ffffff;
-    --muted-foreground: #9aa6bd;
-    --border: rgba(245, 241, 234, 0.22);
-    --readiness: #10b981;
-    --data: #38bdf8;
-    --overlay: rgba(15, 23, 42, 0.72);
-    --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.14);
-    --shadow-phone: 0 24px 65px rgba(0, 0, 0, 0.24);
-  }
-}
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --background: #0f172a;
   --foreground: #f5f1ea;
   --card: #16213a;
@@ -73,6 +59,7 @@
   --shadow-phone: 0 24px 65px rgba(0, 0, 0, 0.24);
 }
 :root[data-theme="light"] {
+  color-scheme: light;
   --background: #faf8f5;
   --foreground: #18181b;
   --card: #ffffff;
