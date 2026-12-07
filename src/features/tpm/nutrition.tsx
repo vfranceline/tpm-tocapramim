@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { PageHeading, StatusBadge, NutritionDraftGrid, LockedCycle } from "./shared";
 import { useDemo } from "./store";
 import { createId } from "@/lib/id";
+import { analyzeTpmCheckIn, approveTpmNutritionDraft } from "@/lib/tpm-api";
 import {
   hasNutritionCycleConsent,
   NUTRITIONIST_NAME,
@@ -132,51 +133,38 @@ export function NutritionView({
       .filter((c) => c.athleteId === athlete.id)
       .slice()
       .reverse()[0];
-    const plan = getPlan(athlete.id);
     const nutritionConsent = hasNutritionCycleConsent(state, athlete.id);
-
-    const payload = {
-      atleta_id: athlete.id,
-      nome_atleta: athlete.name,
-      fadiga: latest?.fatigue ?? 3,
-      energia: latest?.energy ?? 3,
-      sono_h: latest?.sleep ?? 7,
-      dor: latest?.pain ?? 0,
-      fase_ciclo: nutritionConsent ? (latest?.cyclePhase || "não informada") : "não informada (sem consentimento)",
-      carga_treino: athlete.load >= 115 ? "alta" : athlete.load >= 95 ? "moderada" : "leve",
-      objetivo: "Prevenção de RED-S e recuperação com energia disponível",
-      observacoes: plan ? `Risco RED-S: ${plan.redsRisk}. ${plan.redsReason}` : "Sem observações adicionais.",
-    };
 
     setModalLoading(true);
     try {
-      const res = await fetch("http://localhost:8000/analisar-checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      const data = await analyzeTpmCheckIn({
+        atleta: athlete.name,
+        horas_sono: latest?.sleep ?? 7,
+        dor_muscular: latest?.pain ?? 0,
+        fase_ciclo: nutritionConsent
+          ? latest?.cyclePhase || "não informada"
+          : "não informada (sem consentimento)",
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as Record<string, unknown>;
-      const sugestao =
-        (typeof data["sugestao_ia"] === "string" && data["sugestao_ia"]) ||
-        (typeof data["rascunho_nutricional"] === "string" && data["rascunho_nutricional"]) ||
-        (typeof data["rascunho"] === "string" && data["rascunho"]) ||
-        (typeof data["rascunho_ia"] === "string" && data["rascunho_ia"]) ||
-        (typeof data["sugestao"] === "string" && data["sugestao"]) ||
-        "";
       const normalized: NutritionDraft = {
-        ...(data as Partial<NutritionDraft>),
-        id: (typeof data["id"] === "string" && (data["id"] as string)) || createId(),
+        id: createId(),
+        backendId: data.id,
         athleteId: athlete.id,
-        risco: (data["risco"] as NutritionDraft["risco"]) ?? "Baixo",
-        rascunho_ia: sugestao,
-        status: (data["status"] as NutritionDraft["status"]) ?? "pendente",
+        atleta_nome: data.atleta,
+        risco: data.risco,
+        rascunho_ia: data.rascunho_ia,
+        status: "pendente",
       };
       setDraftByAthlete((current) => ({ ...current, [athlete.id]: normalized }));
       setEditedText((current) => ({ ...current, [normalized.id]: normalized.rascunho_ia }));
-      setNutritionalRisk({ athleteId: athlete.id, risco: normalized.risco, confianca_pct: 0 });
-    } catch {
-      setModalError("Não foi possível gerar a sugestão agora. Verifique se o serviço local em http://localhost:8000 está ativo.");
+      setNutritionalRisk({
+        athleteId: athlete.id,
+        risco: normalized.risco,
+        confianca_pct: data.confianca_pct,
+      });
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : "Não foi possível gerar a sugestão agora.",
+      );
     } finally {
       setModalLoading(false);
     }
@@ -185,14 +173,20 @@ export function NutritionView({
   const approveDraft = async (athlete: Athlete, draft: NutritionDraft) => {
     const textoFinal = editedText[draft.id] ?? draft.rascunho_ia;
     const plan = getPlan(athlete.id);
+    setModalError("");
     try {
-      await fetch("http://localhost:8000/aprovar-sugestao", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto_final: textoFinal, nutricionista: `${NUTRITIONIST_NAME} · ${NUTRITIONIST_ROLE}` }),
+      if (draft.backendId === undefined) {
+        throw new Error("Este rascunho não possui um identificador válido na API.");
+      }
+      await approveTpmNutritionDraft(draft.backendId, {
+        texto_final: textoFinal,
+        nutricionista: `${NUTRITIONIST_NAME} · ${NUTRITIONIST_ROLE}`,
       });
-    } catch {
-      // mantém aprovação local mesmo sem backend
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : "Não foi possível aprovar o rascunho na API.",
+      );
+      return;
     }
     approveNutrition({
       id: createId(),

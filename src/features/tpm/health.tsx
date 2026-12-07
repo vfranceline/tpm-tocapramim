@@ -54,6 +54,7 @@ import {
 } from "@/data/demo";
 import { PsychologyView } from "./psychology";
 import { buildLoadReportHtml } from "@/lib/load-report";
+import { analyzeTpmCheckIn } from "@/lib/tpm-api";
 
 type HealthSpecialtyConfig = {
   key: HealthSpecialtyKey;
@@ -1276,53 +1277,30 @@ function NutritionWorkspace({
       const canUseCycle = hasNutritionCycleConsent(state, athleteId);
       const latest = latestCheckIn as (typeof latestCheckIn & { pain?: number; sleep?: number; fatigue?: number; cyclePhase?: string }) | undefined;
       const latestFull = [...state.checkIns].reverse().find((c) => c.athleteId === athleteId);
-      const payload = {
-        atleta_id: athleteId,
-        nome: selectedNutritionAthlete.name,
-        checkin: {
-          energia: latest?.energy ?? 3,
-          dor: latestFull?.pain ?? latest?.pain ?? 0,
-          sono_h: latestFull?.sleep ?? latest?.sleep ?? 7,
-          fase_ciclo: canUseCycle ? (latestFull?.cyclePhase ?? latestFull?.cycle ?? latest?.cyclePhase ?? latest?.cycle ?? "não informada") : "não informada (sem consentimento)",
-          hidratacao_ml: latest?.hydrationMl ?? (hydration ? Number(hydration) : 0),
-          observacoes: [
-            athleteQuestion.trim() ? `Relato da atleta: ${athleteQuestion.trim()}` : null,
-            planTitle.trim() ? `Foco do atendimento: ${planTitle.trim()}` : null,
-            latestFull?.fatigue !== undefined ? `Recuperação percebida: ${latestFull.fatigue}/5` : null,
-            latest?.recovery !== undefined ? `Recuperação percebida: ${latest.recovery}/5` : null,
-          ].filter(Boolean).join(" | "),
-        },
-      };
+      const cyclePhase = canUseCycle
+        ? (latestFull?.cyclePhase ?? latestFull?.cycle ?? latest?.cyclePhase ?? latest?.cycle ?? "não informada")
+        : "não informada (sem consentimento)";
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 20000);
-      let response: Response;
+      let data;
       try {
-        response = await fetch("http://localhost:8000/analisar-checkin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        });
+        data = await analyzeTpmCheckIn({
+          atleta: selectedNutritionAthlete.name,
+          horas_sono: latestFull?.sleep ?? latest?.sleep ?? 7,
+          dor_muscular: latestFull?.pain ?? latest?.pain ?? 0,
+          fase_ciclo: cyclePhase,
+        }, { signal: controller.signal });
       } finally {
         window.clearTimeout(timeout);
       }
-      if (!response.ok) throw new Error("Falha ao gerar sugestão");
-      const data = (await response.json()) as Record<string, unknown>;
-      const sugestao =
-        (typeof data["sugestao_ia"] === "string" && data["sugestao_ia"]) ||
-        (typeof data["rascunho_nutricional"] === "string" && data["rascunho_nutricional"]) ||
-        (typeof data["rascunho"] === "string" && data["rascunho"]) ||
-        (typeof data["rascunho_ia"] === "string" && data["rascunho_ia"]) ||
-        (typeof data["sugestao"] === "string" && data["sugestao"]) ||
-        "";
-      setAiDraft(sugestao || "Sem sugestão retornada.");
+      setAiDraft(data.rascunho_ia || "Sem sugestão retornada.");
       setIsEditingDraft(false);
       setAiApplied(false);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
-        setAiError("A IA demorou para responder (tempo limite de 20s). Verifique se o serviço local (http://localhost:8000) está ativo e tente novamente.");
+        setAiError("A IA demorou para responder (tempo limite de 20s). Verifique se a API está disponível e tente novamente.");
       } else {
-        setAiError("Não foi possível gerar a sugestão com IA. Verifique se o serviço local (http://localhost:8000) está ativo.");
+        setAiError(err instanceof Error ? err.message : "Não foi possível gerar a sugestão com IA.");
       }
     } finally {
       setAiLoading(false);

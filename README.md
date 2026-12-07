@@ -33,3 +33,30 @@ Na raiz do repositório, execute:
 ```bash
 chmod +x run.sh
 ./run.sh
+```
+
+### Integrar com o protótipo publicado no Lovable
+
+O frontend hospedado não consegue acessar `localhost` no computador de quem o
+abre. Publique a API FastAPI em um serviço com suporte a Python e configure:
+
+- **Comando de inicialização:** `cd backend && uvicorn api_tpm:app --host 0.0.0.0 --port ${PORT:-8000}`
+- **Dependências:** `backend/requirements.txt`
+- **Arquivo do modelo:** mantenha `backend/modelo_tpm.joblib` junto de `api_tpm.py`.
+- **Variável do backend:** `FRONTEND_ORIGINS=https://tpm-toca-pra-mim.lovable.app`
+  (adicione outros domínios permitidos separados por vírgula).
+- **Variável do frontend no Lovable:** `VITE_API_URL=https://URL-PUBLICA-DA-API`,
+  sem barra no final. É uma URL pública, não um segredo. Configure-a nas
+  configurações de ambiente do projeto (não em Secrets) e publique/reconstrua
+  o frontend depois.
+- **Segredo opcional do backend:** `GEMINI_API_KEY`, configurado somente no
+  serviço da API. Nunca coloque essa chave nas variáveis `VITE_*`.
+
+Antes de configurar o frontend, abra `https://URL-PUBLICA-DA-API/health` e
+confirme que a resposta é `{"status":"ok"}`. O endpoint de aprovação utiliza o
+ID numérico devolvido pela API em `/analisar-checkin`.
+
+As alterações feitas localmente precisam ser enviadas para o branch GitHub
+conectado ao projeto para aparecerem no Lovable. Também é possível aplicar as
+mesmas mudanças pelo editor do Lovable. Depois de configurar `VITE_API_URL`,
+gere uma nova publicação; variáveis `VITE_*` são incorporadas no build.

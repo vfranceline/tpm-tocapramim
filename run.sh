@@ -26,7 +26,7 @@ source .venv/bin/activate
 pip install -q -r requirements.txt
 
 echo "Subindo API em http://localhost:8000 ..."
-uvicorn api_tpm:app --reload --port 8000 &
+uvicorn api_tpm:app --reload --host 0.0.0.0 --port 8000 &
 BACK_PID=$!
 
 echo "=== 2/2 Preparando Frontend (React/Vite) ==="
