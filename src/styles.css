@@ -4187,3 +4187,255 @@ html {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+
+/* Psychology Sports Workspace */
+.legend-line.dotted {
+  border-top: 2px dotted var(--readiness);
+  background: transparent;
+}
+.psych-confidentiality-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+.psych-confidentiality-banner svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--primary);
+}
+.psych-confidentiality-banner > div {
+  display: grid;
+  gap: 2px;
+}
+.psych-confidentiality-banner strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.psych-confidentiality-banner span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.psych-confidentiality-banner.compact {
+  margin: 14px 0 6px;
+  padding: 11px 14px;
+  font-size: 0.8125rem;
+}
+.psych-banner-shield {
+  margin-left: auto;
+  color: var(--readiness) !important;
+}
+.psych-signals-grid,
+.psych-athlete-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.psych-signal-card,
+.psych-athlete-card {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.psych-signal-pill,
+.psych-calm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.psych-signal-pill {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+.psych-calm-pill {
+  background: color-mix(in srgb, var(--readiness) 12%, var(--card));
+  color: var(--readiness);
+}
+.psych-signal-voice {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.psych-criteria-box {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+.psych-criteria-label {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.psych-criteria-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+}
+.psych-emotional-quote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.psych-emotional-quote svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.psych-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.psych-metric {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+}
+.psych-metric span {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.psych-metric strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9375rem;
+}
+.psych-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.psych-drawer-form {
+  display: grid;
+  gap: 14px;
+}
+.psych-fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.psych-fieldset legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.psych-fieldset-private {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+}
+.psych-fieldset-private legend svg {
+  color: var(--primary);
+}
+.psych-fieldset-guidance legend svg {
+  color: var(--readiness);
+}
+.psych-fieldset textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+.psych-feedback {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--readiness) 12%, var(--card));
+  color: var(--readiness);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.psych-summary-grid {
+  margin-bottom: 18px;
+}
+.psych-recent-records {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.psych-recent-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.psych-recent-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+}
+.psych-recent-list {
+  display: grid;
+  gap: 12px;
+}
+.psych-recent-item {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+}
+.psych-recent-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.psych-recent-item p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.psych-recent-item-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.psych-focus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.psych-focus-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.psych-focus-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.psych-focus-card p {
+  margin: 0;
+  line-height: 1.5;
+}

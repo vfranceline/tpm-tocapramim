@@ -424,33 +424,57 @@ export function EvolutionChart({
   checks,
   functional = false,
   load = 124,
+  mode,
 }: {
-  checks?: CheckIn[];
+  checks?: Array<
+    Pick<CheckIn, "day" | "sleep"> &
+      Partial<Pick<CheckIn, "fatigue" | "energy" | "mentalFatigue" | "preGameStress">>
+  >;
   functional?: boolean;
   load?: number;
+  mode?: "clinical" | "functional" | "psychology";
 }) {
-  const data = functional
-    ? [
-        { day: "09 nov", load: 85, recovery: 85 },
-        { day: "16 nov", load: 96, recovery: 78 },
-        { day: "23 nov", load: 100, recovery: 72 },
-        { day: "30 nov", load: 108, recovery: 65 },
-        { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
-      ]
-    : (checks ?? [])
-        .slice(-14)
-        .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue }));
+  const resolvedMode = mode ?? (functional ? "functional" : "clinical");
+  const data =
+    resolvedMode === "functional"
+      ? [
+          { day: "09 nov", load: 85, recovery: 85 },
+          { day: "16 nov", load: 96, recovery: 78 },
+          { day: "23 nov", load: 100, recovery: 72 },
+          { day: "30 nov", load: 108, recovery: 65 },
+          { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
+        ]
+      : resolvedMode === "psychology"
+        ? (checks ?? []).slice(-14).map((c) => ({
+            day: c.day,
+            sleep: +c.sleep.toFixed(1),
+            preGameStress: c.preGameStress ?? 0,
+            energy: c.energy ?? 0,
+          }))
+        : (checks ?? [])
+            .slice(-14)
+            .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue ?? 0 }));
   return (
     <>
       <div className="chart-legend">
         <span>
           <i className="legend-line" />
-          {functional ? "Carga relativa (%)" : "Sono (horas)"}
+          {resolvedMode === "functional" ? "Carga relativa (%)" : "Sono (horas)"}
         </span>
         <span>
           <i className="legend-line dashed" />
-          {functional ? "Recuperação (%)" : "Fadiga (1–5)"}
+          {resolvedMode === "functional"
+            ? "Recuperação (%)"
+            : resolvedMode === "psychology"
+              ? "Estresse pré-jogo (1–5)"
+              : "Fadiga (1–5)"}
         </span>
+        {resolvedMode === "psychology" && (
+          <span>
+            <i className="legend-line dotted" />
+            Disposição (1–5)
+          </span>
+        )}
       </div>
       <div className="chart">
         <ClientOnly fallback={<div className="h-full bg-background" />}>
@@ -484,12 +508,16 @@ export function EvolutionChart({
                       ? "Recuperação (%)"
                       : name === "sleep"
                         ? "Sono (h)"
-                        : "Fadiga",
+                        : name === "preGameStress"
+                          ? "Estresse pré-jogo"
+                          : name === "energy"
+                            ? "Disposição"
+                            : "Fadiga",
                 ]}
               />
               <Line
                 type="monotone"
-                dataKey={functional ? "load" : "sleep"}
+                dataKey={resolvedMode === "functional" ? "load" : "sleep"}
                 stroke="var(--data)"
                 strokeWidth={2.5}
                 dot={false}
@@ -497,17 +525,58 @@ export function EvolutionChart({
               />
               <Line
                 type="monotone"
-                dataKey={functional ? "recovery" : "fatigue"}
+                dataKey={
+                  resolvedMode === "functional"
+                    ? "recovery"
+                    : resolvedMode === "psychology"
+                      ? "preGameStress"
+                      : "fatigue"
+                }
                 stroke="var(--data)"
                 strokeWidth={2}
                 strokeDasharray="4 4"
                 dot={false}
               />
+              {resolvedMode === "psychology" && (
+                <Line
+                  type="monotone"
+                  dataKey="energy"
+                  stroke="var(--readiness)"
+                  strokeWidth={2}
+                  strokeDasharray="2 3"
+                  dot={false}
+                />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </ClientOnly>
       </div>
     </>
+  );
+}
+export type TimelineEntry = {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  lines: string[];
+  time: string;
+};
+export function Timeline({ items }: { items: TimelineEntry[] }) {
+  return (
+    <div className="timeline">
+      {items.map((item) => (
+        <div className="timeline-item" key={item.id}>
+          <span className="timeline-icon">{item.icon}</span>
+          <div>
+            <strong>{item.title}</strong>
+            {item.lines.map((line, index) => (
+              <p key={`${item.id}-${index}`}>{line}</p>
+            ))}
+            <time>{item.time}</time>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 export function LockedCycle() {

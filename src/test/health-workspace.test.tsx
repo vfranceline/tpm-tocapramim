@@ -46,22 +46,24 @@ describe("health workspace multidisciplinary selector", () => {
     fireEvent.change(selector, { target: { value: "psychology" } });
     expect(within(sidebar).getByText("Psi. Mariana Costa")).toBeInTheDocument();
     expect(within(sidebar).getByText("Psicóloga Esportiva")).toBeInTheDocument();
-    expect(within(sidebar).getByRole("button", { name: /Acolhimento/ })).toBeInTheDocument();
-    expect(within(sidebar).getByRole("button", { name: /Histórico sigiloso/ })).toBeInTheDocument();
-    expect(within(sidebar).queryByRole("button", { name: /Alertas/ })).not.toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Sinais e Acolhimento/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Atletas/ })).toBeInTheDocument();
+    expect(within(sidebar).queryByRole("button", { name: /^Alertas/ })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getAllByRole("button", { name: /Abrir acolhimento/ })[0]!);
     fireEvent.change(screen.getByLabelText(/Indicadores emocionais/), {
       target: { value: "Confiança pré-jogo" },
     });
-    fireEvent.change(screen.getByLabelText(/Nota confidencial de acolhimento/), {
+    fireEvent.change(screen.getByLabelText(/Nota sigilosa de atendimento/), {
       target: { value: "Escuta sigilosa exclusiva da psicologia" },
     });
     fireEvent.submit(
-      screen.getByRole("button", { name: "Salvar registro confidencial" }).closest("form")!,
+      screen.getByRole("button", { name: "Salvar atendimento" }).closest("form")!,
     );
     expect(
       await screen.findByText("Escuta sigilosa exclusiva da psicologia"),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
 
     fireEvent.change(selector, { target: { value: "nutrition" } });
     expect(within(sidebar).getByText("Nut. Sofia Ribeiro")).toBeInTheDocument();

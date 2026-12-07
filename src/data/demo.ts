@@ -164,7 +164,7 @@ export type FunctionalProvidencia = {
   authorName?: string;
   authorSpecialty?: string;
 };
-export type AthleteIdentity = Pick<Athlete, "id" | "name" | "initials">;
+export type AthleteIdentity = Pick<Athlete, "id" | "name" | "initials" | "number" | "position">;
 export type NutritionAthleteIdentity = Pick<
   Athlete,
   "id" | "name" | "initials" | "number" | "position"
@@ -196,6 +196,7 @@ export type PsychologyCheckIn = Pick<
   | "id"
   | "athleteId"
   | "day"
+  | "energy"
   | "sleep"
   | "fatigue"
   | "emotionalState"
@@ -207,6 +208,16 @@ export type PsychologyCheckIn = Pick<
   | "cycleIntensity"
   | "cycleOther"
 >;
+export type PsychologySignal = {
+  athleteId: string;
+  criteria: string[];
+  summary: string;
+  sleepAverage: number;
+  energyAverage: number;
+  mentalFatigueAverage: number;
+  preGameStressAverage: number;
+  latestEmotionalState?: string;
+};
 export type PsychologyProfileView = {
   athletes: AthleteIdentity[];
   checkIns: PsychologyCheckIn[];
@@ -251,31 +262,48 @@ export type AthleteProfileView = {
 function createAthleteCheckIns(
   athleteId: string,
   config: {
-    energy: number;
+    energy: number | ((index: number) => number);
     fatigue: number | number[];
     recovery: number | ((index: number) => number);
     sleep: number | number[];
     region?: (index: number) => string;
     pain?: (index: number) => number;
+    mentalFatigue?: number | number[];
+    preGameStress?: number | number[];
+    emotionalState?: string | ((index: number) => string);
   },
 ): CheckIn[] {
   return Array.from({ length: 14 }, (_, i) => {
     const dayNum = 23 + i > 30 ? 23 + i - 30 : 23 + i;
     const month = 23 + i > 30 ? "12" : "11";
+    const energy = typeof config.energy === "function" ? config.energy(i) : config.energy;
     const fatigue = Array.isArray(config.fatigue) ? (config.fatigue[i] ?? 3) : config.fatigue;
     const sleep = Array.isArray(config.sleep) ? (config.sleep[i] ?? 6) : config.sleep;
     const recovery = typeof config.recovery === "function" ? config.recovery(i) : config.recovery;
+    const mentalFatigue = Array.isArray(config.mentalFatigue)
+      ? (config.mentalFatigue[i] ?? 3)
+      : config.mentalFatigue;
+    const preGameStress = Array.isArray(config.preGameStress)
+      ? (config.preGameStress[i] ?? 3)
+      : config.preGameStress;
+    const emotionalState =
+      typeof config.emotionalState === "function"
+        ? config.emotionalState(i)
+        : config.emotionalState;
     return {
       id: `seed-${athleteId}-${i}`,
       athleteId,
       day: `${dayNum}/${month}`,
-      energy: config.energy,
+      energy,
       fatigue,
       recovery,
       sleep,
       region: config.region ? config.region(i) : "",
       pain: config.pain ? config.pain(i) : 0,
       cycle: "",
+      ...(mentalFatigue !== undefined ? { mentalFatigue } : {}),
+      ...(preGameStress !== undefined ? { preGameStress } : {}),
+      ...(emotionalState ? { emotionalState } : {}),
     };
   });
 }
@@ -335,18 +363,29 @@ export function createSeed(): DemoState {
     ],
     checkIns: [
       ...createAthleteCheckIns("camila", {
-        energy: 3,
+        energy: (i) => (i >= 10 ? 2 : 3),
         fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4],
         recovery: 2,
         sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33],
         region: (i) => (i >= 11 ? "coxa direita" : ""),
         pain: (i) => (i >= 11 ? 4 : 0),
+        mentalFatigue: [2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 4],
+        preGameStress: [2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 4],
+        emotionalState: (i) =>
+          i >= 11
+            ? "Pressão pré-jogo e mente acelerada"
+            : i >= 8
+              ? "Cansaço mental moderado"
+              : "Foco estável",
       }),
       ...createAthleteCheckIns("beatriz", {
         energy: 4,
         fatigue: 2,
         recovery: 4,
         sleep: 7.5,
+        mentalFatigue: 2,
+        preGameStress: 2,
+        emotionalState: "Confiante e tranquila",
       }),
       ...createAthleteCheckIns("larissa", {
         energy: 3,
@@ -355,6 +394,9 @@ export function createSeed(): DemoState {
         sleep: 7,
         region: (i) => (i >= 12 ? "tornozelo" : ""),
         pain: (i) => (i >= 12 ? 2 : 0),
+        mentalFatigue: [2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+        preGameStress: 2,
+        emotionalState: "Paciente com o retorno gradual",
       }),
       ...createAthleteCheckIns("dandara", {
         energy: 2,
@@ -363,6 +405,10 @@ export function createSeed(): DemoState {
         sleep: 5.6,
         region: (i) => (i >= 11 ? "posterior da coxa" : ""),
         pain: (i) => (i >= 11 ? 5 : 0),
+        mentalFatigue: [3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 4, 5],
+        preGameStress: [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 4],
+        emotionalState: (i) =>
+          i >= 10 ? "Sobrecarga emocional e sono fragmentado" : "Oscilação de disposição",
       }),
     ],
     injuries: [
@@ -384,7 +430,30 @@ export function createSeed(): DemoState {
       },
     ],
     clinicalRecords: [],
-    psychologyRecords: [],
+    psychologyRecords: [
+      {
+        id: "seed-psych-camila",
+        athleteId: "camila",
+        date: "04 dez · 16:10",
+        authorName: "Psi. Mariana Costa",
+        emotionalIndicators: ["Pressão pré-jogo", "Sono irregular"],
+        preGameStress: 4,
+        confidentialNotes:
+          "Relatou autocobrança elevada antes da próxima rodada e dificuldade para desacelerar à noite.",
+        followUp: "Manter rotina de respiração pós-treino e novo acolhimento antes da viagem.",
+      },
+      {
+        id: "seed-psych-dandara",
+        athleteId: "dandara",
+        date: "05 dez · 11:20",
+        authorName: "Psi. Mariana Costa",
+        emotionalIndicators: ["Fadiga mental", "Sobrecarga emocional"],
+        preGameStress: 4,
+        confidentialNotes:
+          "Descreveu desgaste mental acumulado na semana e sono fragmentado após sessões intensas.",
+        followUp: "Acompanhar resposta à redução de reuniões táticas longas.",
+      },
+    ],
     nutritionPlans: [],
     hydrationLogs: [],
     alerts: [
@@ -636,13 +705,37 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     return null;
   if (fromVersion === 2 && legacy["schemaVersion"] !== 2) return null;
 
+  const seed = createSeed();
+  const seedChecksById = new Map(seed.checkIns.map((item) => [item.id, item]));
+  const hydratedCheckIns = (legacy["checkIns"] as CheckIn[]).map((item) => {
+    const seedMatch = seedChecksById.get(item.id);
+    if (!seedMatch) return item;
+    return {
+      ...item,
+      energy: seedMatch.energy,
+      ...(item.mentalFatigue === undefined && seedMatch.mentalFatigue !== undefined
+        ? { mentalFatigue: seedMatch.mentalFatigue }
+        : {}),
+      ...(item.preGameStress === undefined && seedMatch.preGameStress !== undefined
+        ? { preGameStress: seedMatch.preGameStress }
+        : {}),
+      ...(item.emotionalState === undefined && seedMatch.emotionalState
+        ? { emotionalState: seedMatch.emotionalState }
+        : {}),
+    };
+  });
+  const hydratedPsychologyRecords =
+    psychologyRecords.length > 0
+      ? (psychologyRecords as PsychologyRecord[])
+      : seed.psychologyRecords;
+
   return {
     schemaVersion: 2,
     athletes: legacy["athletes"] as Athlete[],
-    checkIns: legacy["checkIns"] as CheckIn[],
+    checkIns: hydratedCheckIns,
     injuries: legacy["injuries"] as Injury[],
     clinicalRecords: clinicalRecords as ClinicalRecord[],
-    psychologyRecords: psychologyRecords as PsychologyRecord[],
+    psychologyRecords: hydratedPsychologyRecords,
     nutritionPlans: nutritionPlans as NutritionPlan[],
     hydrationLogs: hydrationLogs as HydrationLog[],
     alerts: legacy["alerts"] as Alert[],
@@ -682,6 +775,78 @@ export function updateCycleConsent(
 }
 export function savePsychologyRecord(state: DemoState, record: PsychologyRecord): DemoState {
   return { ...state, psychologyRecords: [...state.psychologyRecords, record] };
+}
+export function savePsychologyGuidance(state: DemoState, item: Providencia): DemoState {
+  return {
+    ...state,
+    providencias: [...state.providencias, item],
+    athletes: state.athletes.map((a) =>
+      a.id === item.athleteId && item.published
+        ? {
+            ...a,
+            functional: item.guidance,
+            updated: "Agora",
+          }
+        : a,
+    ),
+  };
+}
+export function evaluatePsychologySignals(
+  checkIns: PsychologyCheckIn[],
+  athleteId: string,
+): PsychologySignal | null {
+  const athleteChecks = checkIns.filter((check) => check.athleteId === athleteId);
+  const recent = athleteChecks.slice(-4);
+  if (recent.length === 0) return null;
+
+  const avg = (values: number[]) =>
+    values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+
+  const sleepAverage = avg(recent.map((check) => check.sleep));
+  const energyAverage = avg(recent.map((check) => check.energy));
+  const mentalValues = recent
+    .map((check) => check.mentalFatigue)
+    .filter((value): value is number => value !== undefined);
+  const stressValues = recent
+    .map((check) => check.preGameStress)
+    .filter((value): value is number => value !== undefined);
+  const mentalFatigueAverage = avg(mentalValues);
+  const preGameStressAverage = avg(stressValues);
+
+  const baselineEnergy = avg(athleteChecks.slice(0, -4).map((check) => check.energy));
+  const hasEnergyDrop =
+    energyAverage <= 2.5 || (baselineEnergy > 0 && baselineEnergy - energyAverage >= 0.75);
+
+  const criteria: string[] = [];
+  if (stressValues.length > 0 && preGameStressAverage >= 4) {
+    criteria.push(`Estresse pré-jogo elevado (${preGameStressAverage.toFixed(1).replace(".", ",")}/5)`);
+  }
+  if (sleepAverage < 6) {
+    criteria.push(`Sono reduzido (${sleepLabel(sleepAverage)} · < 6h)`);
+  }
+  if (hasEnergyDrop) {
+    criteria.push(`Queda persistente de disposição (${energyAverage.toFixed(1).replace(".", ",")}/5)`);
+  }
+  if (mentalValues.length > 0 && mentalFatigueAverage >= 4) {
+    criteria.push(`Fadiga mental elevada (${mentalFatigueAverage.toFixed(1).replace(".", ",")}/5)`);
+  }
+
+  if (criteria.length < 2) return null;
+
+  const latestEmotionalState = [...recent]
+    .reverse()
+    .find((check) => check.emotionalState)?.emotionalState;
+
+  return {
+    athleteId,
+    criteria,
+    summary: "Sinais emocionais pedem escuta, não rótulo.",
+    sleepAverage,
+    energyAverage,
+    mentalFatigueAverage,
+    preGameStressAverage,
+    ...(latestEmotionalState ? { latestEmotionalState } : {}),
+  };
 }
 export function saveNutritionPlan(state: DemoState, plan: NutritionPlan): DemoState {
   return { ...state, nutritionPlans: [...state.nutritionPlans, plan] };
@@ -1003,6 +1168,7 @@ export function selectForProfile(
       id: checkIn.id,
       athleteId: checkIn.athleteId,
       day: checkIn.day,
+      energy: checkIn.energy,
       sleep: checkIn.sleep,
       fatigue: checkIn.fatigue,
       ...(checkIn.emotionalState ? { emotionalState: checkIn.emotionalState } : {}),
@@ -1015,7 +1181,13 @@ export function selectForProfile(
       ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
     }));
     return {
-      athletes: athletes.map(({ id, name, initials }) => ({ id, name, initials })),
+      athletes: athletes.map(({ id, name, initials, number, position }) => ({
+        id,
+        name,
+        initials,
+        number,
+        position,
+      })),
       checkIns,
       psychologyRecords: state.psychologyRecords,
       consents: consentForProfile,
