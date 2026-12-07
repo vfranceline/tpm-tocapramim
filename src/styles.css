@@ -5493,3 +5493,14 @@ html {
   margin: 0;
   line-height: 1.5;
 }
+
+/* AI suggestion block inside nutrition attendance */
+.nutrition-ai-block { margin-top: 14px; padding: 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; background: var(--surface, #f8fafc); display: grid; gap: 12px; }
+.nutrition-ai-block-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nutrition-ai-block-head h3 { margin: 2px 0 4px; font-size: 1rem; }
+.nutrition-ai-block-head p { margin: 0; color: var(--muted-foreground, #64748b); font-size: 0.85rem; }
+.nutrition-ai-draft { display: grid; gap: 10px; }
+.nutrition-ai-draft-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.nutrition-ai-draft-text { min-height: 180px; resize: vertical; font-size: 0.9rem; line-height: 1.5; }
+.nutrition-ai-draft-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.nutrition-ai-disclaimer { margin: 0; font-size: 0.78rem; color: var(--muted-foreground, #64748b); }

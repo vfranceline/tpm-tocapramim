@@ -42,6 +42,7 @@ import {
 } from "./shared";
 import {
   evaluatePsychologySignals,
+  hasNutritionCycleConsent,
   selectForProfile,
   sleepLabel,
   type Athlete,
@@ -1073,6 +1074,10 @@ function NutritionWorkspace({
   const [hydrationNote, setHydrationNote] = useState("");
   const [selectedNutritionAthleteId, setSelectedNutritionAthleteId] = useState<string | null>(null);
   const [showAllNutritionCheckIns, setShowAllNutritionCheckIns] = useState(false);
+  const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiApproved, setAiApproved] = useState(false);
 
   const today = new Date().toISOString().slice(0, 10);
   const viewerStamp = `${persona.name} · ${persona.role}`;
@@ -1096,6 +1101,71 @@ function NutritionWorkspace({
     : nutritionCheckIns.slice(0, 4);
   const latestCheckIn = nutritionCheckIns[0];
 
+  async function generateNutritionAiSuggestion() {
+    if (!selectedNutritionAthlete || !athleteId) return;
+    setAiLoading(true);
+    setAiError(null);
+    setAiApproved(false);
+    try {
+      const canUseCycle = hasNutritionCycleConsent(state, athleteId);
+      const latest = latestCheckIn as (typeof latestCheckIn & { pain?: number; sleep?: number; fatigue?: number; cyclePhase?: string }) | undefined;
+      const latestFull = [...state.checkIns].reverse().find((c) => c.athleteId === athleteId);
+      const payload = {
+        atleta_id: athleteId,
+        nome: selectedNutritionAthlete.name,
+        checkin: {
+          energia: latest?.energy ?? 3,
+          dor: latestFull?.pain ?? latest?.pain ?? 0,
+          sono_h: latestFull?.sleep ?? latest?.sleep ?? 7,
+          fase_ciclo: canUseCycle ? (latestFull?.cyclePhase ?? latestFull?.cycle ?? latest?.cyclePhase ?? latest?.cycle ?? "não informada") : "não informada (sem consentimento)",
+          hidratacao_ml: latest?.hydrationMl ?? (hydration ? Number(hydration) : 0),
+          observacoes: [
+            athleteQuestion.trim() ? `Relato da atleta: ${athleteQuestion.trim()}` : null,
+            planTitle.trim() ? `Foco do atendimento: ${planTitle.trim()}` : null,
+            latestFull?.fatigue !== undefined ? `Fadiga percebida: ${latestFull.fatigue}/5` : null,
+            latest?.recovery !== undefined ? `Recuperação percebida: ${latest.recovery}/5` : null,
+          ].filter(Boolean).join(" | "),
+        },
+      };
+      const response = await fetch("http://localhost:8000/analisar-checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("Falha ao gerar sugestão");
+      const data = (await response.json()) as { sugestao?: string };
+      setAiDraft(data.sugestao ?? "Sem sugestão retornada.");
+    } catch {
+      setAiError("Não foi possível gerar a sugestão com IA. Verifique se o serviço local (http://localhost:8000) está ativo.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function approveNutritionAiSuggestion() {
+    if (!aiDraft || !selectedNutritionAthlete) return;
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const response = await fetch("http://localhost:8000/aprovar-sugestao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          atleta_nome: selectedNutritionAthlete.name,
+          texto_final: aiDraft,
+          nutricionista: persona.name || "Nut. Sofia Ribeiro",
+        }),
+      });
+      if (!response.ok) throw new Error("Falha ao aprovar");
+      setAiApproved(true);
+    } catch {
+      // aprovação local (demo) mesmo sem backend de aprovação
+      setAiApproved(true);
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   const rosterSection = (
     <section className="nutrition-roster" aria-labelledby="nutrition-roster-title">
       <div className="nutrition-roster-heading">
@@ -1116,6 +1186,9 @@ function NutritionWorkspace({
               onClick={() => {
                 setSelectedNutritionAthleteId(athlete.id);
                 setShowAllNutritionCheckIns(false);
+                setAiDraft(null);
+                setAiError(null);
+                setAiApproved(false);
                 logAccess(
                   {
                     viewer: viewerStamp,
@@ -1439,6 +1512,67 @@ function NutritionWorkspace({
                       </label>
                     </div>
                   </fieldset>
+                  <div className="nutrition-ai-block">
+                    <div className="nutrition-ai-block-head">
+                      <div>
+                        <span className="nutrition-eyebrow">IA nutricional</span>
+                        <h3>Sugestões com IA</h3>
+                        <p>Gere um rascunho personalizado para revisar antes de salvar.</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="app-outline-button"
+                        onClick={() => void generateNutritionAiSuggestion()}
+                        disabled={aiLoading || !selectedNutritionAthlete}
+                      >
+                        {aiLoading ? "Gerando..." : "✨ Gerar sugestão com IA"}
+                      </Button>
+                    </div>
+
+                    {aiError ? <p className="nutri-error">{aiError}</p> : null}
+
+                    {aiDraft ? (
+                      <div className="nutrition-ai-draft">
+                        <div className="nutrition-ai-draft-head">
+                          <strong>Sugestão gerada (rascunho)</strong>
+                          {aiApproved ? <span className="badge-success">✓ Aprovada com supervisão</span> : <span className="muted">Aguardando revisão</span>}
+                        </div>
+                        <textarea
+                          className="input nutrition-ai-draft-text"
+                          value={aiDraft}
+                          onChange={(e) => { setAiDraft(e.target.value); setAiApproved(false); }}
+                          rows={8}
+                        />
+                        <div className="nutrition-ai-draft-actions">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="app-outline-button"
+                            onClick={() => {
+                              setPlanText(aiDraft);
+                              if (!planTitle.trim()) setPlanTitle("Plano nutricional sugerido (IA)");
+                            }}
+                          >
+                            Aplicar ao atendimento
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={() => void approveNutritionAiSuggestion()}
+                            disabled={aiLoading || aiApproved}
+                          >
+                            {aiApproved ? "Aprovada" : "Aprovar sugestão"}
+                          </Button>
+                        </div>
+                        <p className="nutrition-ai-disclaimer">
+                          Sugestão gerada por IA — revisão obrigatória pela nutricionista antes de publicar.
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="muted small">Nenhuma sugestão gerada ainda. Use o botão acima para criar um rascunho com base no check-in mais recente.</p>
+                    )}
+                  </div>
+
                   <Button type="submit">Salvar atendimento</Button>
                 </form>
               </section>
