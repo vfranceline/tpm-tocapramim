@@ -84,10 +84,7 @@ export function SquadParametersChart({
   return (
     <section className="panel squad-chart-panel" aria-label="Parâmetros funcionais do elenco">
       <div className="squad-chart-heading">
-        <div>
-          <span className="small-muted">Visão comparativa</span>
-          <h2>Parâmetros funcionais do elenco</h2>
-        </div>
+        <h2>Parâmetros funcionais do elenco</h2>
         <button
           type="button"
           className="squad-table-toggle"

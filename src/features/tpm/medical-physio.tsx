@@ -405,10 +405,8 @@ export function MedicalPhysioView({
             }
             description={
               alert
-                ? "Conecte os sinais de dor, carga ACWR e sono para registrar os próximos passos do cuidado."
-                : isMedical
-                  ? "Triagem de dor por região, razão ACWR e condutas médicas com privacidade por design."
-                  : "Triagem fisioterapêutica de dor recorrente, sobrecarga ACWR e sinais que merecem cuidado."
+                ? "Cruze dor, ACWR e sono para registrar a conduta."
+                : "Dor por região, ACWR e sinais para triagem."
             }
           />
 
@@ -435,7 +433,6 @@ export function MedicalPhysioView({
                       {activeAlertCount > 0 ? "Atenção" : "Estável"}
                     </span>
                   </div>
-                  <small>Sinais combinados para avaliação</small>
                 </article>
 
                 <article
@@ -456,7 +453,6 @@ export function MedicalPhysioView({
                       {overloadCount > 0 ? "Sobrecarga" : "Equilíbrio"}
                     </span>
                   </div>
-                  <small>Atletas com atenção de sobrecarga</small>
                 </article>
 
                 <article
@@ -479,7 +475,7 @@ export function MedicalPhysioView({
                       {lowSleepCount > 0 ? "Observar" : "Adequado"}
                     </span>
                   </div>
-                  <small>Média dos últimos 14 registros</small>
+                  <small>Últimos 14 registros</small>
                 </article>
 
                 <article className="panel mp-kpi-card is-data">
@@ -494,7 +490,7 @@ export function MedicalPhysioView({
                     <strong>{painTriage.length}</strong>
                     <span className="mp-metric-pill is-moderate">7 dias</span>
                   </div>
-                  <small>Relatos nos últimos 7 check-ins</small>
+                  <small>Últimos 7 check-ins</small>
                 </article>
               </section>
 
@@ -524,10 +520,7 @@ export function MedicalPhysioView({
                       <div className="mp-empty-state">
                         <CircleCheck size={34} />
                         <h3>Nenhum alerta novo por aqui.</h3>
-                        <p>
-                          O acompanhamento continua. Os registros das atletas ajudam a identificar
-                          sinais que sugerem avaliação.
-                        </p>
+                        <p>Nenhum sinal pendente de avaliação.</p>
                         <Button variant="outline" onClick={() => setTab("athletes")}>
                           <Users />
                           Ver elenco clínico
@@ -624,10 +617,6 @@ export function MedicalPhysioView({
                       </div>
                       <Activity size={18} aria-hidden="true" />
                     </div>
-                    <p className="mp-section-subtitle">
-                      Consolidação dos relatos recentes de desconforto e cruzamento com histórico de
-                      lesões.
-                    </p>
                     {painTriage.length === 0 ? (
                       <p className="mp-empty-inline">
                         Nenhum desconforto relatado nos últimos 7 check-ins do elenco.
@@ -887,10 +876,6 @@ export function MedicalPhysioView({
                       </div>
                       <ClipboardCheck size={19} aria-hidden="true" />
                     </div>
-                    <p className="mp-section-subtitle">
-                      Transforme os sinais identificados em um próximo passo claro e seguro.
-                    </p>
-
                     <div aria-live="polite" aria-atomic="true">
                       {saved && (
                         <div className="success" role="status">
@@ -930,10 +915,7 @@ export function MedicalPhysioView({
 
                     {action === "Revisar a carga de treino" && (
                       <div className="load-report-action">
-                        <p>
-                          Consulte a evolução de carga, ACWR, histórico de lesões e sono em uma
-                          visualização ampliada.
-                        </p>
+                        <p>Visualize ACWR, sono e histórico de lesões em nova aba.</p>
                         <Button
                           type="button"
                           variant="outline"
@@ -1061,7 +1043,7 @@ export function MedicalPhysioView({
         <>
           <PageHeading
             title={isMedical ? "Elenco Clínico · Medicina" : "Elenco Clínico"}
-            description="Indicadores de carga (ACWR), histórico de lesões e acompanhamento individualizado."
+            description="ACWR, histórico de lesões e ficha individual."
           />
 
           <div className="mp-page-tabs" role="tablist" aria-label="Filtro do elenco clínico">
@@ -1221,7 +1203,9 @@ export function MedicalPhysioView({
           >
             <SheetContent className="detail-drawer mp-drawer">
               <SheetTitle>Ficha da atleta</SheetTitle>
-              <SheetDescription>Histórico clínico-esportivo e acompanhamento.</SheetDescription>
+              <SheetDescription className="sr-only">
+                Histórico clínico-esportivo e acompanhamento.
+              </SheetDescription>
               {activeAthlete && (
                 <div className="mp-drawer-stack">
                   <div className="mp-drawer-profile">
@@ -1505,7 +1489,7 @@ export function MedicalPhysioView({
         <>
           <PageHeading
             title="Relatórios de Carga"
-            description="Emita relatórios de carga aguda vs. crônica (ACWR), sono e histórico de lesões sem dados de ciclo ou notas sigilosas."
+            description="ACWR, sono e lesões sem dados de ciclo ou psicologia."
           />
 
           <div className="mp-privacy-banner panel mp-accent-panel">
@@ -1667,7 +1651,6 @@ function ClinicalRecordForm({
         <div>
           <span className="mp-eyebrow mp-eyebrow-data">Prontuário clínico</span>
           <h3>Dados da atleta</h3>
-          <p>Registre avaliações e atualize o acompanhamento clínico-esportivo.</p>
         </div>
         <Button
           variant={expanded ? "outline" : "default"}

@@ -594,10 +594,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
   const rosterSection = (
     <section className="nutrition-roster" aria-labelledby="nutrition-roster-title">
       <div className="nutrition-roster-heading">
-        <div>
-          <span className="nutrition-eyebrow">Equipe sub-20</span>
-          <h2 id="nutrition-roster-title">Selecione uma atleta</h2>
-        </div>
+        <h2 id="nutrition-roster-title">Selecione uma atleta</h2>
       </div>
       {view.athletes.length > 0 ? (
         <div className="nutrition-roster-list">
@@ -665,7 +662,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
       <>
         <PageHeading
           title="Hidratação e check-ins"
-          description="Monitoramento hídrico e relatos nutricionais recentes por atleta."
+          description="Histórico hídrico e check-ins recentes."
         />
         {rosterSection}
         {selectedNutritionAthlete && athleteId ? (
@@ -675,7 +672,6 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                 {selectedNutritionAthlete.initials}
               </span>
               <div>
-                <span className="nutrition-eyebrow">Acompanhamento hídrico</span>
                 <h2>{selectedNutritionAthlete.name}</h2>
                 <p>
                   #{selectedNutritionAthlete.number} · {selectedNutritionAthlete.position}
@@ -699,10 +695,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                 aria-labelledby="nutrition-hydration-checkins-title"
               >
                 <div className="nutrition-section-heading">
-                  <div>
-                    <span className="nutrition-eyebrow">Relato da atleta</span>
-                    <h2 id="nutrition-hydration-checkins-title">Check-ins</h2>
-                  </div>
+                  <h2 id="nutrition-hydration-checkins-title">Check-ins</h2>
                 </div>
                 {nutritionCheckIns.length ? (
                   <div className="nutrition-checkins-list">
@@ -745,10 +738,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               </section>
               <section className="panel nutrition-history" aria-labelledby="hydration-only-title">
                 <div className="nutrition-section-heading">
-                  <div>
-                    <span className="nutrition-eyebrow">Prontuário</span>
-                    <h2 id="hydration-only-title">Hidratação registrada</h2>
-                  </div>
+                  <h2 id="hydration-only-title">Hidratação registrada</h2>
                   <Droplets size={18} />
                 </div>
                 {hydrationLogs.length ? (
@@ -800,7 +790,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
     <>
       <PageHeading
         title="Atendimentos nutricionais"
-        description="Acompanhe cada atleta individualmente e registre os acordos de cada encontro."
+        description="Prontuário individual e acordos por encontro."
       />
       {rosterSection}
       {selectedNutritionAthlete && athleteId ? (
@@ -810,7 +800,6 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               {selectedNutritionAthlete.initials}
             </span>
             <div>
-              <span className="nutrition-eyebrow">Prontuário nutricional</span>
               <h2>{selectedNutritionAthlete.name}</h2>
               <p>
                 #{selectedNutritionAthlete.number} · {selectedNutritionAthlete.position}
@@ -854,10 +843,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               <div className="nutrition-session-column">
                 <section className="panel nutrition-session-form">
                   <div className="nutrition-section-heading nutrition-session-heading">
-                    <div>
-                      <span className="nutrition-eyebrow">Consulta individual</span>
-                      <h2>Registrar atendimento</h2>
-                    </div>
+                    <h2>Registrar atendimento</h2>
                     <Button
                       type="button"
                       variant="outline"
@@ -952,11 +938,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                       className={`nutrition-ai-block${aiHighlighted ? " is-highlighted" : ""}`}
                     >
                       <div className="nutrition-ai-block-head">
-                        <div>
-                          <span className="nutrition-ai-eyebrow">IA nutricional</span>
-                          <h3>Sugestões com IA</h3>
-                          <p>Gere um rascunho personalizado para revisar antes de salvar.</p>
-                        </div>
+                        <h3>Sugestões com IA</h3>
                         <Button
                           type="button"
                           variant="outline"
@@ -1035,10 +1017,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                           </p>
                         </div>
                       ) : (
-                        <p className="muted small">
-                          Nenhuma sugestão gerada ainda. Use o botão acima para criar um rascunho
-                          com base no check-in mais recente.
-                        </p>
+                        <p className="muted small">Nenhuma sugestão gerada.</p>
                       )}
                     </div>
 
@@ -1063,12 +1042,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   aria-labelledby="nutrition-checkins-title"
                 >
                   <div className="nutrition-section-heading nutrition-checkins-heading">
-                    <div>
-                      <span className="nutrition-eyebrow nutrition-eyebrow-checkins">
-                        Relato da atleta
-                      </span>
-                      <h2 id="nutrition-checkins-title">Check-ins</h2>
-                    </div>
+                    <h2 id="nutrition-checkins-title">Check-ins</h2>
                     {nutritionCheckIns.length > 4 && (
                       <Button
                         type="button"
@@ -1146,10 +1120,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   aria-labelledby="hydration-history-title"
                 >
                   <div className="nutrition-section-heading">
-                    <div>
-                      <span className="nutrition-eyebrow">Prontuário</span>
-                      <h2 id="hydration-history-title">Hidratação recente</h2>
-                    </div>
+                    <h2 id="hydration-history-title">Hidratação recente</h2>
                     <Droplets size={18} />
                   </div>
                   {hydrationLogs.length ? (
@@ -1190,10 +1161,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               aria-labelledby="nutrition-plans-title"
             >
               <div className="nutrition-section-heading">
-                <div>
-                  <span className="nutrition-eyebrow">Prontuário</span>
-                  <h2 id="nutrition-plans-title">Atendimentos anteriores</h2>
-                </div>
+                <h2 id="nutrition-plans-title">Atendimentos anteriores</h2>
                 <span className="nutrition-history-count">{nutritionPlans.length}</span>
               </div>
               {nutritionPlans.length ? (
@@ -1344,10 +1312,7 @@ function NutritionAthleteActivity({
   return (
     <section className="panel nutrition-athlete-activity">
       <div className="nutrition-section-heading">
-        <div>
-          <span className="nutrition-eyebrow">Acompanhamento</span>
-          <h2>Adesão e dúvidas da atleta</h2>
-        </div>
+        <h2>Adesão e dúvidas da atleta</h2>
       </div>
       <div className="nutrition-athlete-adherence">
         <h3>Janelas de recuperação</h3>

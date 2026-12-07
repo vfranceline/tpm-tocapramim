@@ -129,6 +129,7 @@ describe("AccessibilityControls", () => {
     fireEvent.click(trigger);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Preferências salvas neste dispositivo.")).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "Escape" });
 

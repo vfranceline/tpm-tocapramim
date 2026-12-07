@@ -88,7 +88,7 @@ describe("AthleteApp check-in stepper", () => {
     renderAthlete();
     openCheckInFlow();
 
-    fireEvent.click(screen.getByText("Sem relógio? Informar duração manualmente"));
+    fireEvent.click(screen.getByText("Informar sono manualmente"));
 
     const hoursInput = screen.getByLabelText("Horas");
     const minutesInput = screen.getByLabelText("Minutos");
@@ -206,7 +206,7 @@ describe("AthleteApp check-in stepper", () => {
       target: { value: "Observação do primeiro check-in" },
     });
 
-    fireEvent.click(screen.getByText("Sem relógio? Informar duração manualmente"));
+    fireEvent.click(screen.getByText("Informar sono manualmente"));
     fireEvent.change(screen.getByLabelText("Horas"), { target: { value: "8" } });
     fireEvent.change(screen.getByLabelText("Minutos"), { target: { value: "15" } });
 
