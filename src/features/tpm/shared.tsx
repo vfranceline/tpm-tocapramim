@@ -18,6 +18,8 @@ import {
   Footprints,
   CalendarDays,
   LockKeyhole,
+  Eye,
+  EyeOff,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +34,9 @@ import { ClientOnly } from "@tanstack/react-router";
 import {
   AreaChart,
   Area,
+  BarChart,
+  Bar,
+  LabelList,
   LineChart,
   Line,
   CartesianGrid,
@@ -40,7 +45,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { ThemeToggle } from "./theme-toggle";
@@ -618,6 +623,351 @@ export function EvolutionChart({
         </ClientOnly>
       </div>
     </>
+  );
+}
+
+export type CyclePhaseBucketKey =
+  "Menstrual" | "Folicular" | "Ovulatória" | "Lútea" | "Não informada";
+
+export type CycleFatigueBucket = {
+  phase: CyclePhaseBucketKey;
+  shortLabel: string;
+  count: number;
+  fatigueAvg: number | null;
+  recoveryAvg: number | null;
+};
+
+export type CycleFatigueSummary = {
+  buckets: CycleFatigueBucket[];
+  hasInformedPhase: boolean;
+  totalInformed: number;
+};
+
+type CycleFatigueCheckInput = Pick<CheckIn, "fatigue" | "recovery" | "cycle"> &
+  Partial<Pick<CheckIn, "cyclePhase">>;
+
+const CANONICAL_CYCLE_PHASES: ReadonlyArray<{
+  phase: Exclude<CyclePhaseBucketKey, "Não informada">;
+  shortLabel: string;
+}> = [
+  { phase: "Menstrual", shortLabel: "Menstrual" },
+  { phase: "Folicular", shortLabel: "Folicular" },
+  { phase: "Ovulatória", shortLabel: "Ovulatória" },
+  { phase: "Lútea", shortLabel: "Lútea" },
+];
+
+function resolveCyclePhaseBucket(check: CycleFatigueCheckInput): CyclePhaseBucketKey {
+  const rawPhase =
+    check.cyclePhase?.trim() || check.cycle.match(/(?:^|·)\s*Fase:\s*([^·]+)/i)?.[1]?.trim() || "";
+  const normalized = rawPhase.toLowerCase();
+  if (!normalized || normalized.includes("não") || normalized.includes("nao")) {
+    return "Não informada";
+  }
+  if (normalized.includes("menstrual")) return "Menstrual";
+  if (normalized.includes("folicular")) return "Folicular";
+  if (normalized.includes("ovulat")) return "Ovulatória";
+  if (normalized.includes("lútea") || normalized.includes("lutea")) return "Lútea";
+  return "Não informada";
+}
+
+function roundOneDecimal(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function formatPtScore(value: number | null): string {
+  return value === null ? "—" : value.toFixed(1).replace(".", ",");
+}
+
+/**
+ * Aggregates check-in fatigue and recovery scores by menstrual cycle phase.
+ */
+export function buildCycleFatigueSummary(checks: CycleFatigueCheckInput[]): CycleFatigueSummary {
+  const totals: Record<CyclePhaseBucketKey, { count: number; fatigue: number; recovery: number }> =
+    {
+      Menstrual: { count: 0, fatigue: 0, recovery: 0 },
+      Folicular: { count: 0, fatigue: 0, recovery: 0 },
+      Ovulatória: { count: 0, fatigue: 0, recovery: 0 },
+      Lútea: { count: 0, fatigue: 0, recovery: 0 },
+      "Não informada": { count: 0, fatigue: 0, recovery: 0 },
+    };
+
+  for (const check of checks) {
+    const bucket = resolveCyclePhaseBucket(check);
+    totals[bucket].count += 1;
+    totals[bucket].fatigue += check.fatigue;
+    totals[bucket].recovery += check.recovery;
+  }
+
+  const totalInformed = CANONICAL_CYCLE_PHASES.reduce(
+    (sum, item) => sum + totals[item.phase].count,
+    0,
+  );
+  const hasInformedPhase = totalInformed > 0;
+
+  const toBucket = (phase: CyclePhaseBucketKey, shortLabel: string): CycleFatigueBucket => {
+    const entry = totals[phase];
+    return {
+      phase,
+      shortLabel,
+      count: entry.count,
+      fatigueAvg: entry.count > 0 ? roundOneDecimal(entry.fatigue / entry.count) : null,
+      recoveryAvg: entry.count > 0 ? roundOneDecimal(entry.recovery / entry.count) : null,
+    };
+  };
+
+  const buckets: CycleFatigueBucket[] = CANONICAL_CYCLE_PHASES.map(({ phase, shortLabel }) =>
+    toBucket(phase, shortLabel),
+  );
+  if (totals["Não informada"].count > 0) {
+    buckets.push(toBucket("Não informada", "Não inf."));
+  }
+
+  return {
+    buckets,
+    hasInformedPhase,
+    totalInformed,
+  };
+}
+
+export function CycleFatigueChart({
+  checks,
+  hidden,
+  onToggleHidden,
+  onOpenCheckIn,
+}: {
+  checks: CycleFatigueCheckInput[];
+  hidden?: boolean;
+  onToggleHidden?: (nextHidden: boolean) => void;
+  onOpenCheckIn?: () => void;
+}) {
+  const [internalHidden, setInternalHidden] = useState(false);
+  const headingId = useId();
+  const rawPatternId = useId();
+  const recoveryPatternId = `cycle-recovery-pattern-${rawPatternId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const isHidden = hidden ?? internalHidden;
+  const summary = buildCycleFatigueSummary(checks);
+
+  function handleToggleHidden() {
+    const next = !isHidden;
+    if (hidden === undefined) {
+      setInternalHidden(next);
+    }
+    onToggleHidden?.(next);
+  }
+
+  return (
+    <section className="panel cycle-fatigue-card" aria-labelledby={headingId}>
+      <div className="cycle-fatigue-head">
+        <div>
+          <h2 id={headingId} className="text-lg">
+            Fadiga e recuperação por fase do ciclo
+          </h2>
+          <p className="cycle-fatigue-subtitle">
+            Médias pessoais de fadiga e recuperação (escala 1–5)
+          </p>
+        </div>
+        {summary.hasInformedPhase && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="cycle-privacy-toggle"
+            aria-pressed={isHidden}
+            aria-expanded={!isHidden}
+            onClick={handleToggleHidden}
+          >
+            {isHidden ? (
+              <>
+                <Eye size={16} aria-hidden="true" />
+                <span>Mostrar dados do ciclo</span>
+              </>
+            ) : (
+              <>
+                <EyeOff size={16} aria-hidden="true" />
+                <span>Ocultar dados do ciclo</span>
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+
+      {!summary.hasInformedPhase ? (
+        <div className="cycle-empty-state">
+          <p>
+            Você ainda não registrou fases do ciclo nos seus check-ins. Quando quiser notar padrões
+            entre ciclo, cansaço e recuperação, o preenchimento é sempre opcional.
+          </p>
+          {onOpenCheckIn && (
+            <Button type="button" variant="outline" size="sm" onClick={onOpenCheckIn}>
+              Registrar no check-in (opcional)
+            </Button>
+          )}
+        </div>
+      ) : isHidden ? (
+        <div className="cycle-privacy-masked" role="status">
+          <LockKeyhole size={18} aria-hidden="true" />
+          <div>
+            <strong>Dados do ciclo ocultos na tela</strong>
+            <p>
+              Gráfico e tabela estão recolhidos para proteger sua privacidade em ambientes
+              compartilhados.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="cycle-chart-legend" aria-label="Legenda das séries">
+            <span>
+              <i className="cycle-legend-swatch solid" aria-hidden="true" />
+              Fadiga média (1–5)
+            </span>
+            <span>
+              <i className="cycle-legend-swatch hatched" aria-hidden="true" />
+              Recuperação média (1–5)
+            </span>
+          </div>
+
+          <div
+            className="cycle-chart"
+            role="img"
+            aria-label="Gráfico de fadiga média e recuperação média por fase do ciclo"
+          >
+            <ClientOnly fallback={<div className="h-full bg-background" />}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={summary.buckets}
+                  margin={{ top: 18, right: 6, left: -26, bottom: 2 }}
+                  barGap={4}
+                >
+                  <defs>
+                    <pattern
+                      id={recoveryPatternId}
+                      width="6"
+                      height="6"
+                      patternUnits="userSpaceOnUse"
+                      patternTransform="rotate(45)"
+                    >
+                      <rect width="6" height="6" fill="var(--card)" />
+                      <line
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="6"
+                        stroke="var(--readiness)"
+                        strokeWidth="2.5"
+                      />
+                    </pattern>
+                  </defs>
+                  <CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false} />
+                  <XAxis
+                    dataKey="shortLabel"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                  />
+                  <YAxis
+                    domain={[0, 5]}
+                    ticks={[1, 2, 3, 4, 5]}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 12,
+                      fontSize: 12,
+                      color: "var(--foreground)",
+                    }}
+                    labelFormatter={(_label, payload) => {
+                      const item = payload?.[0]?.payload as CycleFatigueBucket | undefined;
+                      if (!item) return "";
+                      return `${item.phase} · ${item.count} ${item.count === 1 ? "registro" : "registros"}`;
+                    }}
+                    formatter={(value: number | string, name: string) => [
+                      typeof value === "number" ? `${formatPtScore(value)}/5` : value,
+                      name,
+                    ]}
+                  />
+                  <Bar
+                    dataKey="fatigueAvg"
+                    name="Fadiga média (1–5)"
+                    fill="var(--primary)"
+                    stroke="var(--primary)"
+                    strokeWidth={1}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={20}
+                  >
+                    <LabelList
+                      dataKey="fatigueAvg"
+                      position="top"
+                      fill="var(--foreground)"
+                      fontSize={10}
+                      formatter={(value: number | null) =>
+                        value === null ? "" : formatPtScore(value)
+                      }
+                    />
+                  </Bar>
+                  <Bar
+                    dataKey="recoveryAvg"
+                    name="Recuperação média (1–5)"
+                    fill={`url(#${recoveryPatternId})`}
+                    stroke="var(--readiness)"
+                    strokeWidth={1.5}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={20}
+                  >
+                    <LabelList
+                      dataKey="recoveryAvg"
+                      position="top"
+                      fill="var(--foreground)"
+                      fontSize={10}
+                      formatter={(value: number | null) =>
+                        value === null ? "" : formatPtScore(value)
+                      }
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </ClientOnly>
+          </div>
+
+          <details className="cycle-table-details">
+            <summary>Ver dados em tabela</summary>
+            <div className="table-wrap">
+              <table className="cycle-summary-table">
+                <caption>Médias de fadiga e recuperação por fase do ciclo</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Fase</th>
+                    <th scope="col">Reg.</th>
+                    <th scope="col">Fadiga</th>
+                    <th scope="col">Recup.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.buckets.map((bucket) => (
+                    <tr key={bucket.phase}>
+                      <th scope="row">{bucket.phase}</th>
+                      <td>{bucket.count}</td>
+                      <td>{formatPtScore(bucket.fatigueAvg)}</td>
+                      <td>{formatPtScore(bucket.recoveryAvg)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+
+      <p className="cycle-disclaimer">
+        A correlação entre ciclo, fadiga e recuperação ajuda a notar padrões pessoais, mas não prevê
+        lesões nem substitui avaliação profissional.
+      </p>
+    </section>
   );
 }
 export type TimelineEntry = {

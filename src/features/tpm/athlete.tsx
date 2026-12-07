@@ -49,7 +49,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
-import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
+import {
+  Header,
+  Brand,
+  CareNote,
+  Footer,
+  EvolutionChart,
+  CycleFatigueChart,
+  StatusBadge,
+} from "./shared";
 import {
   FOOD_CATALOG,
   FOOD_MEAL_SLOTS,
@@ -245,6 +253,7 @@ export function AthleteApp() {
   const [privacyReturnTab, setPrivacyReturnTab] = useState<"home" | "history" | "identity">(
     "identity",
   );
+  const [cycleDetailsHidden, setCycleDetailsHidden] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const phoneContentRef = useRef<HTMLDivElement | null>(null);
   const athlete = view.athletes[0];
@@ -1036,6 +1045,19 @@ export function AthleteApp() {
                   <h2 className="text-lg mb-4">Últimos 14 dias</h2>
                   <EvolutionChart checks={checks} />
                 </div>
+                <CycleFatigueChart
+                  checks={checks}
+                  hidden={cycleDetailsHidden}
+                  onToggleHidden={(nextHidden) => {
+                    setCycleDetailsHidden(nextHidden);
+                    setLiveAnnouncement(
+                      nextHidden
+                        ? "Dados do ciclo ocultos na tela."
+                        : "Dados do ciclo visíveis na tela.",
+                    );
+                  }}
+                  onOpenCheckIn={openCheckIn}
+                />
                 <h2 className="phone-section-title">
                   <History />
                   Histórico de cuidado
@@ -1094,7 +1116,13 @@ export function AthleteApp() {
                     <LockKeyhole size={16} />
                     Seus registros privados
                   </div>
-                  <p>Último registro do ciclo: {checks.at(-1)?.cycle || "Não informado"}.</p>
+                  <p>
+                    Último registro do ciclo:{" "}
+                    {cycleDetailsHidden
+                      ? "oculto na tela"
+                      : checks.at(-1)?.cycle || "Não informado"}
+                    .
+                  </p>
                 </div>
                 {activeHormonalSignal && (
                   <HormonalFatigueCareCard
