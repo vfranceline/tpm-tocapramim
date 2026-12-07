@@ -24,7 +24,7 @@ import {
   NUTRITIONIST_ROLE,
   type Athlete,
   type NutritionDraft,
-  type NutritionPlan,
+  type NutritionWeekPlan,
   type NutritionWeekPhase,
 } from "@/data/demo";
 
@@ -40,7 +40,7 @@ function phaseLabel(phase: NutritionWeekPhase) {
   return WEEK_PHASES.find((item) => item.key === phase)?.label ?? phase;
 }
 
-function redsTone(risk: NutritionPlan["redsRisk"]) {
+function redsTone(risk: NutritionWeekPlan["redsRisk"]) {
   if (risk === "Alto") return "pink";
   if (risk === "Atenção") return "amber";
   return "green";
@@ -81,7 +81,7 @@ export function NutritionView({
   const [editedText, setEditedText] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const plans = state.nutritionPlans ?? [];
+  const plans = state.nutritionWeekPlans ?? [];
   const athletes = state.athletes.filter((athlete) => {
     if (!onlyPriorityAlerts) return true;
     const risk = plans.find((p) => p.athleteId === athlete.id)?.redsRisk;

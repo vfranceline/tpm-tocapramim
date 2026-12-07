@@ -218,11 +218,14 @@ export function CoachWorkspace() {
                             aria-label={`Ver ${a.name}`}
                             onClick={() => {
                               setSelected(a);
-                              logAccess({
-                                viewer: "Marcos Lima · Comissão técnica",
-                                dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
-                                event: "viewed",
-                              });
+                              logAccess(
+                                {
+                                  viewer: "Marcos Lima · Comissão técnica",
+                                  dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
+                                  event: "viewed",
+                                },
+                                a.id,
+                              );
                             }}
                           >
                             <ArrowRight />
@@ -303,7 +306,17 @@ export function CoachWorkspace() {
                       <Button
                         variant="outline"
                         onClick={() => {
-                          if (person) setSelected(person);
+                          if (person) {
+                            setSelected(person);
+                            logAccess(
+                              {
+                                viewer: "Marcos Lima · Comissão técnica",
+                                dataViewed: `Status funcional, disponibilidade e recomendações de ${person.name}`,
+                                event: "viewed",
+                              },
+                              person.id,
+                            );
+                          }
                         }}
                       >
                         Ver atleta
@@ -355,7 +368,10 @@ export function CoachWorkspace() {
                   .map((p) => (
                     <div className="guidance" key={p.id}>
                       <p>{p.guidance}</p>
-                      <time>{p.date} · Dra. Helena Duarte</time>
+                      <time>
+                        {p.date} · {p.authorName ?? "Dra. Helena Duarte"}
+                        {p.authorSpecialty ? ` (${p.authorSpecialty})` : ""}
+                      </time>
                     </div>
                   ))}
                 {!view.functional.some((p) => p.athleteId === current.id) && (

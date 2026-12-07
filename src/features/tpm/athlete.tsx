@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -28,7 +28,6 @@ import {
   Watch,
   Smartphone,
   Info,
-  Users,
   CreditCard,
   RotateCcw,
   Share2,
@@ -40,13 +39,17 @@ import {
   Phone,
   Stethoscope,
   Trash2,
+  Utensils,
+  BatteryCharging,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
-import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge, NutritionDraftGrid } from "./shared";
-import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
-type Tab = "home" | "checkin" | "history" | "nutrition" | "identity" | "privacy" | "wallet";
+import { AccessibilityMenu } from "./accessibility";
+import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
+import { sleepLabel, selectForProfile, type Athlete, type ClubShareSections } from "@/data/demo";
+type Tab = "home" | "checkin" | "nutrition" | "history" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
 
 const CHECKIN_STEPS: readonly { kicker: string; title: string }[] = [
@@ -192,8 +195,8 @@ function Rating({
   );
 }
 export function AthleteApp() {
-  const { state, checkIn, setNutritionalRisk } = useDemo();
-  const view = selectForProfile(state, "athlete");
+  const { state, activeAthleteId, setActiveAthleteId, checkIn } = useDemo();
+  const view = selectForProfile(state, "athlete", activeAthleteId);
   const [tab, setTab] = useState<Tab>("home");
   const [sent, setSent] = useState(false);
   const [step, setStep] = useState<CheckInStep>(0);
@@ -220,24 +223,21 @@ export function AthleteApp() {
   const [cycleIntensity, setCycleIntensity] = useState(1);
   const [cycleOther, setCycleOther] = useState("");
   const athlete = view.athletes[0];
-  const athleteLoad = athlete?.load ?? 100;
+  const athleteId = athlete?.id;
   const checks = view.checkIns ?? [];
-  const guidance = view.functional
-    .filter((p) => p.athleteId === "camila")
-    .slice()
-    .reverse();
+  const guidance = view.functional.slice().reverse();
   if (!athlete) return null;
+  const firstName = athlete.name.split(" ")[0] ?? athlete.name;
   const sleepAverage =
     checks.slice(-14).reduce((s, c) => s + c.sleep, 0) / Math.max(checks.slice(-14).length, 1);
   const sleepValidation = validateSleep(hours, minutes);
-  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0]!;
+  const currentStepMeta = CHECKIN_STEPS[step] ?? CHECKIN_STEPS[0];
   const nav = [
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
+    { key: "nutrition" as const, label: "Alimentação", icon: Utensils },
     { key: "history" as const, label: "Histórico", icon: History },
-    { key: "nutrition" as const, label: "Alimentação", icon: Droplets },
     { key: "identity" as const, label: "Identidade", icon: UserRound },
-    { key: "privacy" as const, label: "Privacidade", icon: ShieldCheck },
   ];
   function resetCheckInForm() {
     setStep(0);
@@ -298,57 +298,34 @@ export function AthleteApp() {
     setSleepError("");
     goToStep(1);
   }
-  async function submitCurrentCheckIn(includeCycle: boolean) {
-    const sleepHours = Number(hours) + Number(minutes) / 60;
-    const reportedPain = Math.max(0, ...Object.values(pains));
+  function submitCurrentCheckIn(includeCycle: boolean) {
+    if (!athleteId) return;
+    const savedRegions = regions.map((item) =>
+      item === "outra" && otherRegion.trim() ? `outra: ${otherRegion.trim()}` : item,
+    );
+    const savedPains = Object.fromEntries(
+      regions.map((item, index) => [savedRegions[index], pains[item] ?? 0]),
+    );
+    const trimmedCycleOther = cycleOther.trim();
     const cycleDetails = includeCycle
       ? [
           cyclePhase ? `Fase: ${cyclePhase}` : "",
           cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
           cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
-          cycleOther.trim() ? `Outro: ${cycleOther.trim()}` : "",
-        ].filter(Boolean).join(" · ")
+          trimmedCycleOther ? `Outro: ${trimmedCycleOther}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
       : "";
-
-    try {
-      const response = await fetch("http://localhost:8000/analisar-checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          horas_sono: sleepHours,
-          qualidade_sono: recovery,
-          variacao_carga_pct: athleteLoad - 100,
-          rpe: fatigue,
-          dor_muscular: reportedPain,
-          estresse: 6 - energy,
-          historico_lesao_6m: state.injuries.some((item) => item.athleteId === "camila"),
-          fase_ciclo: includeCycle ? cyclePhase : "",
-        }),
-      });
-      if (response.ok) {
-        const result = await response.json();
-        const risco = ["Baixo", "Atenção", "Alto"].includes(result.risco)
-          ? result.risco
-          : "Atenção";
-        setNutritionalRisk({
-          athleteId: "camila",
-          risco,
-          confianca_pct: Number(result.confianca_pct ?? 0),
-        });
-      }
-    } catch {
-      /* A demo continua localmente quando a API não estiver disponível. */
-    }
-
     checkIn({
       energy,
       fatigue,
       recovery,
       sleep: Number(hours) + Number(minutes) / 60,
-      region: regions[0] ?? "",
-      pain: pains[regions[0] ?? ""] ?? 0,
-      regions,
-      pains,
+      region: savedRegions[0] ?? "",
+      pain: savedPains[savedRegions[0] ?? ""] ?? 0,
+      regions: savedRegions,
+      pains: savedPains,
       otherRegion: regions.includes("outra") ? otherRegion.trim() : "",
       energyObservation: energyObservation.trim(),
       fatigueObservation: fatigueObservation.trim(),
@@ -361,7 +338,7 @@ export function AthleteApp() {
             ...(cyclePhase ? { cyclePhase } : {}),
             ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
             ...(cycleSymptoms.length ? { cycleIntensity } : {}),
-            ...(cycleOther.trim() ? { cycleOther: cycleOther.trim() } : {}),
+            ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
           }
         : {
             cyclePhase: "",
@@ -392,9 +369,23 @@ export function AthleteApp() {
     <>
       <Header profile="athlete" />
       <main className="athlete-stage">
-        <div className="stage-label">
-          <Footprints size={14} />
-          Seu espaço de cuidado
+        <div className="stage-label flex flex-wrap items-center justify-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <Footprints size={14} />
+            Seu espaço de cuidado
+          </span>
+          <select
+            className="input h-7 min-w-36 px-2 py-0 text-xs"
+            aria-label="Selecionar atleta da demonstração"
+            value={activeAthleteId}
+            onChange={(e) => setActiveAthleteId(e.target.value)}
+          >
+            {state.athletes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
         </div>
         <section className="phone" aria-label="Aplicativo da atleta">
           <div className="phone-statusbar">
@@ -407,14 +398,18 @@ export function AthleteApp() {
           </div>
           <div className="phone-toolbar">
             <Brand />
-            <span className="avatar">CS</span>
+            <div className="flex items-center gap-2">
+              <AccessibilityMenu compact />
+              <span className="avatar">{athlete.initials}</span>
+            </div>
           </div>
           <div className="phone-content" key={tab}>
             {tab === "home" && (
               <div className="fade-in">
                 <div className="flex items-center justify-between">
                   <h1>
-                    Olá, Camila<span className="text-primary">.</span>
+                    Olá, {firstName}
+                    <span className="text-primary">.</span>
                   </h1>
                   <span className="small-muted">06 dez</span>
                 </div>
@@ -432,14 +427,6 @@ export function AthleteApp() {
                     )}
                     <div>
                       <strong>{athlete.status}</strong>
-                      {state.nutritionalRisk && (
-                        <p>
-                          Risco nutricional: <b>{state.nutritionalRisk.risco}</b>
-                          {state.nutritionalRisk.confianca_pct > 0
-                            ? ` · ${state.nutritionalRisk.confianca_pct}% de confiança`
-                            : ""}
-                        </p>
-                      )}
                       <p>
                         {athlete.status === "Em acompanhamento"
                           ? "Você está sendo acompanhada pela equipe."
@@ -471,48 +458,31 @@ export function AthleteApp() {
                   <HeartPulse />
                   Quem cuida de você
                 </h2>
-                {(state.approvedNutrition ?? [])
-                  .filter((item) => item.athleteId === "camila")
-                  .slice()
-                  .reverse()
-                  .map((item) => (
-                    <article className="panel" key={item.id}>
+                {guidance.slice(0, 2).map((p) => {
+                  const authorName = p.authorName ?? "Dra. Helena Duarte";
+                  const authorSpecialty = p.authorSpecialty ?? "Fisioterapia";
+                  const authorInitials = authorName
+                    .replace(/^Dra?\.\s*/i, "")
+                    .split(" ")
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part) => part[0]?.toUpperCase() ?? "")
+                    .join("");
+                  return (
+                    <article className="panel" key={p.id}>
                       <div className="recommendation-person">
-                        <span className="avatar">
-                          {item.nutricionista
-                            .split(" ")
-                            .map((name) => name[0])
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase()}
-                        </span>
+                        <span className="avatar">{authorInitials || "HD"}</span>
                         <div>
-                          <strong>{item.nutricionista}</strong>
-                          <span>Nutricionista · Orientação aprovada</span>
+                          <strong>{authorName}</strong>
+                          <span>Orientação · {authorSpecialty}</span>
                         </div>
-                        <CircleCheck size={17} className="ml-auto text-readiness" />
+                        <CircleCheck size={17} className="ml-auto text-data" />
                       </div>
-                      <div className="nutrition-approved-banner athlete-approved-banner">
-                        <strong><CircleCheck /> Aprovada com supervisão</strong>
-                        <span>{item.nutricionista} · Nutricionista</span>
-                      </div>
-                      <NutritionDraftGrid text={item.texto_final} compact />
+                      <p className="recommendation-text">{p.guidance}</p>
+                      <time className="recommendation-date">{p.date}</time>
                     </article>
-                  ))}
-                {guidance.slice(0, 2).map((p) => (
-                  <article className="panel" key={p.id}>
-                    <div className="recommendation-person">
-                      <span className="avatar">HD</span>
-                      <div>
-                        <strong>Dra. Helena Duarte</strong>
-                        <span>Orientação da fisioterapia</span>
-                      </div>
-                      <CircleCheck size={17} className="ml-auto text-data" />
-                    </div>
-                    <p className="recommendation-text">{p.guidance}</p>
-                    <time className="recommendation-date">{p.date}</time>
-                  </article>
-                ))}
+                  );
+                })}
                 <CareNote className="phone-care-note" />
               </div>
             )}
@@ -524,7 +494,7 @@ export function AthleteApp() {
                   </span>
                   <h1>Check-in registrado.</h1>
                   <p>
-                    Obrigada por ouvir o seu corpo, Camila. Cada registro ajuda a cuidar da sua
+                    Obrigada por ouvir o seu corpo, {firstName}. Cada registro ajuda a cuidar da sua
                     trajetória.
                   </p>
                   <div className="panel text-left">
@@ -533,7 +503,7 @@ export function AthleteApp() {
                       <strong className="text-base">Seu cuidado continua</strong>
                     </div>
                     <p className="mb-0 text-sm">
-                      {state.alerts.some((a) => a.athleteId === "camila" && a.isNew)
+                      {view.alerts.some((a) => a.isNew)
                         ? "Os sinais registrados sugerem avaliação. Sua equipe de saúde recebeu um alerta de atenção."
                         : "Seu registro já está disponível para o acompanhamento da equipe de saúde."}
                     </p>
@@ -562,14 +532,14 @@ export function AthleteApp() {
                   <p className="intro-text">Um momento para ouvir o seu corpo.</p>
                   <div className="checkin-stepper">
                     <div className="checkin-stepper-top">
-                      <span className="checkin-step-kicker">{currentStepMeta.kicker}</span>
+                      <span className="checkin-step-kicker">{currentStepMeta?.kicker}</span>
                       <span className="checkin-step-count">{step + 1}/3</span>
                     </div>
-                    <h2 className="checkin-step-title">{currentStepMeta.title}</h2>
+                    <h2 className="checkin-step-title">{currentStepMeta?.title}</h2>
                     <div
                       className="checkin-progress"
                       role="progressbar"
-                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta.title}`}
+                      aria-label={`Etapa ${step + 1} de 3: ${currentStepMeta?.title ?? ""}`}
                       aria-valuemin={1}
                       aria-valuemax={3}
                       aria-valuenow={step + 1}
@@ -966,6 +936,7 @@ export function AthleteApp() {
                   </form>
                 </div>
               ))}
+            {tab === "nutrition" && <NutritionTab />}
             {tab === "history" && (
               <div className="fade-in">
                 <h1>Sua trajetória</h1>
@@ -979,8 +950,7 @@ export function AthleteApp() {
                   Histórico de cuidado
                 </h2>
                 <div className="timeline">
-                  {(state.clinicalRecords ?? [])
-                    .filter((record) => record.athleteId === "camila")
+                  {(view.clinicalRecords ?? [])
                     .slice()
                     .reverse()
                     .map((record) => (
@@ -1038,90 +1008,13 @@ export function AthleteApp() {
                 <CareNote className="phone-care-note" />
               </div>
             )}
-            {tab === "nutrition" && (() => {
-              const plan = (state.nutritionPlans ?? []).find((item) => item.athleteId === "camila");
-              const approved = (state.approvedNutrition ?? []).filter((item) => item.athleteId === "camila").slice().reverse()[0];
-              const phase = plan?.activePhase ?? "treino_regenerativo";
-              const phasePlan = plan?.weekPlans.find((item) => item.phase === phase) ?? plan?.weekPlans[0];
-              const phaseLabels: Record<string, string> = {
-                treino_regenerativo: "Treino regenerativo",
-                carga_intensa: "Carga intensa",
-                pre_jogo: "Pré-jogo",
-                jogo_pos_jogo: "Jogo / Pós-jogo",
-              };
-              return (
-                <div className="fade-in">
-                  <h1>
-                    Alimentação<span className="text-primary">.</span>
-                  </h1>
-                  <p className="intro-text">Orientações para energia disponível, recuperação e prevenção de RED-S.</p>
-
-                  <div className="panel">
-                    <div className="week-title">
-                      <h2>Plano nutricional</h2>
-                      <Droplets size={17} className="text-muted-foreground" />
-                    </div>
-                    <div className="recommendation-person">
-                      <span className="avatar">SR</span>
-                      <div>
-                        <strong>Nut. Sofia Ribeiro</strong>
-                        <span>Nutricionista Esportiva</span>
-                      </div>
-                      {plan?.publishedAt ? <CircleCheck size={17} className="ml-auto text-readiness" /> : <Info size={17} className="ml-auto text-muted-foreground" />}
-                    </div>
-                    {plan?.approvedByAI && (
-                      <div className="nutrition-approved-banner athlete-approved-banner">
-                        <strong><CircleCheck /> Aprovada com supervisão</strong>
-                        <span>Nut. Sofia Ribeiro · Nutricionista Esportiva</span>
-                      </div>
-                    )}
-                    <div className="athlete-nutrition-meta">
-                      <div className="athlete-nutrition-meta-item">
-                        <small>Meta hídrica diária</small>
-                        <strong>{(plan?.hydrationTargetMl ?? 2600).toLocaleString("pt-BR")} ml</strong>
-                      </div>
-                      <div className="athlete-nutrition-meta-item">
-                        <small>Fase da semana</small>
-                        <strong>{phaseLabels[phase] ?? phase}</strong>
-                      </div>
-                    </div>
-                    {phasePlan && (
-                      <div className="athlete-nutrition-cards">
-                        <article className="athlete-nutrition-card">
-                          <h3>Pré-treino</h3>
-                          <p>{phasePlan.preTreino}</p>
-                        </article>
-                        <article className="athlete-nutrition-card">
-                          <h3>Pós-treino / recuperação</h3>
-                          <p>{phasePlan.posTreino}</p>
-                        </article>
-                        <article className="athlete-nutrition-card athlete-nutrition-card-wide">
-                          <h3>Hidratação</h3>
-                          <p>{phasePlan.hidratacao}</p>
-                        </article>
-                      </div>
-                    )}
-                    {!plan?.publishedAt && !approved && (
-                      <p className="small-muted">Quando a nutricionista publicar seu plano, ele aparecerá aqui em tempo real.</p>
-                    )}
-                  </div>
-
-                  {approved && (
-                    <div className="panel">
-                      <div className="week-title">
-                        <h2>Orientação aprovada</h2>
-                        <CircleCheck size={17} className="text-readiness" />
-                      </div>
-                      <NutritionDraftGrid text={approved.texto_final} compact />
-                    </div>
-                  )}
-
-                  <CareNote className="phone-care-note" />
-                </div>
-              );
-            })()}
-            {tab === "identity" && <IdentityTab onOpenWallet={() => setTab("wallet")} />}
-            {tab === "privacy" && <PrivacyTab />}
+            {tab === "identity" && (
+              <IdentityTab
+                onOpenWallet={() => setTab("wallet")}
+                onOpenPrivacy={() => setTab("privacy")}
+              />
+            )}
+            {tab === "privacy" && <PrivacyTab onBack={() => setTab("identity")} />}
             {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}
           </div>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
@@ -1129,12 +1022,16 @@ export function AthleteApp() {
               <Button
                 key={n.key}
                 variant="ghost"
-                className={`bottom-item ${tab === n.key ? "active" : ""}`}
+                className={`bottom-item ${
+                  tab === n.key || (tab === "privacy" && n.key === "identity") ? "active" : ""
+                }`}
                 onClick={() => {
                   if (n.key === "checkin") openCheckIn();
                   else setTab(n.key);
                 }}
-                aria-current={tab === n.key ? "page" : undefined}
+                aria-current={
+                  tab === n.key || (tab === "privacy" && n.key === "identity") ? "page" : undefined
+                }
                 title={n.label}
               >
                 <n.icon />
@@ -1146,6 +1043,361 @@ export function AthleteApp() {
         <Footer />
       </main>
     </>
+  );
+}
+
+const CYCLE_NUTRITION_GUIDANCE: Record<
+  "Menstrual" | "Folicular" | "Ovulatória" | "Lútea",
+  { title: string; tip: string }
+> = {
+  Menstrual: {
+    title: "Fase menstrual",
+    tip: "Capriche em alimentos ricos em ferro (feijões, folhas escuras, carnes ou leguminosas) combinados com vitamina C, além de magnésio e hidratação regular para apoiar seu conforto e energia.",
+  },
+  Folicular: {
+    title: "Fase folicular",
+    tip: "Bom momento para manter suporte energético consistente com carboidratos variados e proteínas ao longo do dia, sustentando treinos intensos e adaptação.",
+  },
+  Ovulatória: {
+    title: "Fase ovulatória",
+    tip: "Mantenha constância hídrica antes e depois dos treinos e garanta refeições de recuperação completas para acompanhar a intensidade em campo.",
+  },
+  Lútea: {
+    title: "Fase lútea",
+    tip: "Prefira refeições equilibradas com carboidratos complexos, fibras suaves e fontes de magnésio para conforto digestivo e energia estável durante o dia.",
+  },
+};
+
+const DAILY_HYDRATION_GOAL_ML = 2500;
+
+function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
+  const normalized = `${cyclePhase ?? ""} ${cycleLabel ?? ""}`.toLowerCase();
+  if (normalized.includes("menstrual")) return CYCLE_NUTRITION_GUIDANCE["Menstrual"];
+  if (normalized.includes("folicular")) return CYCLE_NUTRITION_GUIDANCE["Folicular"];
+  if (normalized.includes("ovulat")) return CYCLE_NUTRITION_GUIDANCE["Ovulatória"];
+  if (normalized.includes("lútea") || normalized.includes("lutea"))
+    return CYCLE_NUTRITION_GUIDANCE["Lútea"];
+  return {
+    title: "Escuta do corpo ao longo do ciclo",
+    tip: "Suas necessidades de energia disponível e hidratação variam naturalmente ao longo do mês. Se quiser, registre a fase no check-in para receber dicas alinhadas ao seu momento.",
+  };
+}
+
+export function NutritionTab() {
+  const {
+    state,
+    activeAthleteId,
+    logAthleteHydration,
+    toggleMealAdherence,
+    sendNutritionQuestion,
+  } = useDemo();
+  const [nutritionQuestion, setNutritionQuestion] = useState("");
+  const view = selectForProfile(state, "athlete", activeAthleteId);
+  const athlete = view.athletes[0];
+  if (!athlete) return null;
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const latestHydrationLog = view.hydrationLogs.at(-1);
+  const todayHydrationLogs = view.hydrationLogs.filter(
+    (log) => log.date.slice(0, 10) === todayKey,
+  );
+  const latestCheckInHydration = [...view.checkIns]
+    .reverse()
+    .find((item) => typeof item.hydrationMl === "number" && item.hydrationMl > 0)?.hydrationMl;
+  const dayKey = todayHydrationLogs.length
+    ? todayKey
+    : (latestHydrationLog?.date.slice(0, 10) ?? null);
+  const loggedHydrationMl = dayKey
+    ? view.hydrationLogs
+        .filter((log) => log.date.slice(0, 10) === dayKey)
+        .reduce((sum, log) => sum + log.amountMl + (log.baselineMl ?? 0), 0)
+    : 0;
+  const hasHydrationRecord = loggedHydrationMl > 0 || typeof latestCheckInHydration === "number";
+  const hydrationMl = loggedHydrationMl > 0 ? loggedHydrationMl : (latestCheckInHydration ?? 1800);
+  const hydrationLiters = (Math.round(hydrationMl / 100) / 10).toFixed(1);
+  const hydrationGoalLiters = (DAILY_HYDRATION_GOAL_ML / 1000).toFixed(1);
+  const hydrationPercent = Math.min(100, Math.round((hydrationMl / DAILY_HYDRATION_GOAL_ML) * 100));
+  const recoveryAdherence = view.nutritionAdherence.find(
+    (item) =>
+      item.date === todayKey && item.window === "recovery" && item.athleteId === activeAthleteId,
+  );
+  const nutritionQuestions = [...view.nutritionQuestions].reverse();
+
+  const highLoadWeek = athlete.load >= 115;
+  const weeklyFocusTitle = highLoadWeek
+    ? "Semana de carga alta · prioridade em reposição"
+    : "Ritmo equilibrado · foco em energia constante";
+  const weeklyFocusNote = highLoadWeek
+    ? "Com o volume elevado de treinos, garantir energia disponível evita fadiga acumulada e protege sua recuperação."
+    : "Mantenha refeições regulares ao longo do dia para sustentar sua disposição em campo e fora dele.";
+
+  const latestCycleCheckIn = [...view.checkIns]
+    .reverse()
+    .find((item) => item.cyclePhase || item.cycle);
+  const cycleGuidance = getCycleNutritionGuidance(
+    latestCycleCheckIn?.cyclePhase,
+    latestCycleCheckIn?.cycle,
+  );
+
+  const plans = [...view.nutritionPlans].reverse();
+
+  return (
+    <div className="fade-in athlete-nutrition">
+      <div className="athlete-nutrition-header">
+        <p className="eyebrow">Cuidado e energia</p>
+        <h1>Sua energia em campo</h1>
+        <p className="intro-text">
+          Nutrir o corpo é cuidar da sua força e recuperação, sem pressões.
+        </p>
+      </div>
+
+      <section
+        className="panel athlete-nutrition-energy-card"
+        aria-label="Resumo de energia e hidratação"
+      >
+        <div className="athlete-nutrition-hydration-row">
+          <div className="athlete-nutrition-hydration-label">
+            <Droplets size={17} className="text-data" />
+            <div>
+              <span>Hidratação do dia</span>
+              <small>
+                {hasHydrationRecord
+                  ? "Registro recente de hidratação"
+                  : "Referência diária acolhedora"}
+              </small>
+            </div>
+          </div>
+          <strong
+            className="athlete-nutrition-hydration-value"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {hydrationLiters}L / {hydrationGoalLiters}L
+          </strong>
+        </div>
+        <div
+          className="athlete-nutrition-hydration-track"
+          role="progressbar"
+          aria-label={`Hidratação: ${hydrationLiters}L de ${hydrationGoalLiters}L`}
+          aria-valuenow={hydrationPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="athlete-nutrition-hydration-fill"
+            style={{ "--hydration-width": `${hydrationPercent}%` } as CSSProperties}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2 mt-3" aria-label="Registrar hidratação">
+          {[250, 500].map((amountMl) => (
+            <Button
+              key={amountMl}
+              type="button"
+              variant="outline"
+              className="min-h-[44px] min-w-[44px]"
+              onClick={() =>
+                logAthleteHydration(
+                  amountMl,
+                  activeAthleteId,
+                  todayHydrationLogs.length > 0 ? 0 : hydrationMl,
+                )
+              }
+            >
+              +{amountMl}ml
+            </Button>
+          ))}
+        </div>
+        <div className="athlete-nutrition-focus">
+          <div className="athlete-nutrition-focus-badge">
+            <BatteryCharging size={16} />
+            <strong>{weeklyFocusTitle}</strong>
+          </div>
+          <p>{weeklyFocusNote}</p>
+        </div>
+      </section>
+
+      <section
+        className="panel athlete-nutrition-recovery"
+        aria-labelledby="nutrition-recovery-title"
+      >
+        <div>
+          <h2 id="nutrition-recovery-title">Recuperação</h2>
+          <p>Pequenos combinados ajudam a cuidar da sua energia, no seu ritmo.</p>
+        </div>
+        <Button
+          type="button"
+          variant={recoveryAdherence?.completed ? "default" : "outline"}
+          aria-pressed={recoveryAdherence?.completed ?? false}
+          onClick={() => toggleMealAdherence("recovery", activeAthleteId)}
+        >
+          {recoveryAdherence?.completed
+            ? "Reposição pós-treino registrada"
+            : "Fiz minha reposição pós-treino"}
+        </Button>
+      </section>
+
+      <section className="athlete-nutrition-section" aria-labelledby="nutrition-windows-title">
+        <h2 id="nutrition-windows-title" className="phone-section-title">
+          <Clock3 />
+          Janelas de cuidado no treino
+        </h2>
+        <div className="timeline">
+          <div className="timeline-item">
+            <span className="timeline-icon">
+              <BatteryCharging />
+            </span>
+            <div>
+              <strong>Pré-treino · 60 a 90 min antes</strong>
+              <p>
+                Carboidratos de fácil digestão (ex.: fruta, pão ou tapioca) e um copo de água para
+                entrar em campo com energia estável.
+              </p>
+            </div>
+          </div>
+          <div className="timeline-item">
+            <span className="timeline-icon">
+              <Droplets />
+            </span>
+            <div>
+              <strong>Durante o treino · pausas e intervalo</strong>
+              <p>
+                Pequenos goles de água com frequência e reposição leve em sessões mais longas ou de
+                calor intenso.
+              </p>
+            </div>
+          </div>
+          <div className="timeline-item">
+            <span className="timeline-icon">
+              <HeartPulse />
+            </span>
+            <div>
+              <strong>Pós-treino · até 45 min após</strong>
+              <p>
+                Combine carboidratos e proteínas (ex.: iogurte com aveia, vitamina ou refeição
+                completa) para recuperar força e disposição.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        className="panel athlete-nutrition-cycle-card"
+        aria-labelledby="nutrition-cycle-title"
+      >
+        <div className="athlete-nutrition-cycle-header">
+          <HeartPulse size={16} className="text-primary" />
+          <span className="athlete-nutrition-eyebrow">Cuidado por fase do ciclo</span>
+        </div>
+        <h2 id="nutrition-cycle-title">{cycleGuidance.title}</h2>
+        <p>{cycleGuidance.tip}</p>
+      </section>
+
+      <section className="athlete-nutrition-section" aria-labelledby="nutrition-guidance-title">
+        <h2 id="nutrition-guidance-title" className="phone-section-title">
+          <Stethoscope />
+          Orientações da Nutrição
+        </h2>
+        {plans.length > 0 ? (
+          <div className="timeline">
+            {plans.map((plan) => {
+              const author =
+                !plan.authorName || plan.authorName === "Nutricionista esportiva"
+                  ? "Nut. Sofia Ribeiro"
+                  : plan.authorName;
+              return (
+                <article className="timeline-item" key={plan.id}>
+                  <span className="timeline-icon">
+                    <Utensils />
+                  </span>
+                  <div className="athlete-nutrition-plan-body">
+                    <strong>{plan.title}</strong>
+                    <p>{plan.plan}</p>
+                    {plan.athleteQuestion && (
+                      <p className="athlete-nutrition-question">
+                        <MessageCircle size={13} />
+                        <span>Sua dúvida: {plan.athleteQuestion}</span>
+                      </p>
+                    )}
+                    <time>
+                      {author} · {plan.date}
+                    </time>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <article className="panel athlete-nutrition-empty">
+            <strong>Suas orientações individuais aparecerão aqui</strong>
+            <p>
+              Ainda não há um plano individual publicado por Nut. Sofia Ribeiro. Quando a nutrição
+              registrar combinados para sua rotina, tudo ficará reunido neste espaço. Leve suas
+              dúvidas e percepções para a próxima conversa com a equipe.
+            </p>
+            <ul className="athlete-nutrition-tips">
+              <li>
+                Leve sua garrafinha para o treino e hidrate-se em pequenos goles ao longo do dia.
+              </li>
+              <li>
+                Evite ficar longos períodos sem comer após treinos intensos: repor energia protege
+                sua recuperação.
+              </li>
+            </ul>
+          </article>
+        )}
+      </section>
+
+      <section
+        className="panel athlete-nutrition-question-panel"
+        aria-labelledby="nutrition-question-title"
+      >
+        <h2 id="nutrition-question-title">Converse com a Nutrição</h2>
+        <p>Você pode perguntar ou contar como está se sentindo com o plano.</p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            sendNutritionQuestion(nutritionQuestion, activeAthleteId);
+            setNutritionQuestion("");
+          }}
+        >
+          <label className="field">
+            <span>Alguma dúvida ou desconforto com o plano de hoje?</span>
+            <input
+              className="input"
+              value={nutritionQuestion}
+              onChange={(event) => setNutritionQuestion(event.target.value)}
+              placeholder="Escreva sua dúvida ou percepção"
+              maxLength={280}
+              required
+            />
+          </label>
+          <Button type="submit" disabled={!nutritionQuestion.trim()}>
+            Enviar para a nutricionista
+          </Button>
+        </form>
+        {nutritionQuestions.length > 0 && (
+          <div className="athlete-nutrition-question-history" aria-live="polite">
+            {nutritionQuestions.map((question) => (
+              <article key={question.id}>
+                <p>
+                  <MessageCircle size={14} />
+                  <span>{question.message}</span>
+                </p>
+                {question.reply && (
+                  <p className="athlete-nutrition-reply">
+                    <strong>{question.responderName ?? "Nut. Sofia Ribeiro"} respondeu:</strong>
+                    <span>{question.reply}</span>
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <CareNote className="phone-care-note" />
+    </div>
   );
 }
 
@@ -1167,8 +1419,15 @@ const formatDateTime = (value: string) =>
     minute: "2-digit",
   });
 
-function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
-  const { state, shareWithClub, revokeShare } = useDemo();
+function IdentityTab({
+  onOpenWallet,
+  onOpenPrivacy,
+}: {
+  onOpenWallet: () => void;
+  onOpenPrivacy: () => void;
+}) {
+  const { state, activeAthleteId, shareWithClub, revokeShare } = useDemo();
+  const view = selectForProfile(state, "athlete", activeAthleteId);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [professionals, setProfessionals] = useState<string[]>(["Fisioterapeuta"]);
@@ -1183,13 +1442,12 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
   const [validity, setValidity] = useState<30 | 90>(30);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [successUntil, setSuccessUntil] = useState<string | null>(null);
-  const athlete = state.athletes.find((item) => item.id === "camila");
-  const injuries = state.injuries.filter((item) => item.athleteId === "camila");
-  const guidance = state.providencias.filter(
-    (item) => item.athleteId === "camila" && item.published,
-  );
+  const athlete = view.athletes[0];
+  const injuries = view.injuries;
+  const guidance = view.functional;
+  const checks = view.checkIns;
   const shares = state.clubShares
-    .filter((item) => item.athleteId === "camila")
+    .filter((item) => item.athleteId === activeAthleteId)
     .slice()
     .reverse();
   const selectedSections = shareSectionLabels.filter(({ key }) => sections[key]);
@@ -1207,12 +1465,15 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + validity);
     const nextSections = { ...sections, cycle: cycleUnlocked && sections.cycle };
-    shareWithClub({
-      club: "Atlântico FC",
-      professionals,
-      sections: nextSections,
-      validUntil: expiresAt.toISOString(),
-    });
+    shareWithClub(
+      {
+        club: "Atlântico FC",
+        professionals,
+        sections: nextSections,
+        validUntil: expiresAt.toISOString(),
+      },
+      activeAthleteId,
+    );
     setSuccessUntil(expiresAt.toISOString());
     setWizardOpen(false);
     setPreviewId(null);
@@ -1231,10 +1492,10 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
         </div>
       </div>
       <section className="panel identity-profile">
-        <span className="avatar">CS</span>
+        <span className="avatar">{athlete.initials}</span>
         <div>
           <h2>{athlete.name}</h2>
-          <p>Meio-campista · Categoria Sub-20</p>
+          <p>{athlete.position} · Categoria Sub-20</p>
           <span className="identity-club">
             <Building2 size={15} />
             Clube Exemplo FC
@@ -1245,6 +1506,16 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
       <Button className="identity-wallet-button" size="lg" onClick={onOpenWallet}>
         <CreditCard />
         Acessar carteira
+        <ChevronRight className="ml-auto" />
+      </Button>
+      <Button
+        variant="outline"
+        className="identity-privacy-button"
+        size="lg"
+        onClick={onOpenPrivacy}
+      >
+        <ShieldCheck />
+        Privacidade e LGPD
         <ChevronRight className="ml-auto" />
       </Button>
 
@@ -1320,8 +1591,7 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
           <ClipboardList />
           Avaliações físicas e funcionais
         </h2>
-        {(state.clinicalRecords ?? [])
-          .filter((record) => record.athleteId === "camila")
+        {(view.clinicalRecords ?? [])
           .slice()
           .reverse()
           .map((record) => (
@@ -1356,14 +1626,8 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
             </span>
             <strong>
               {sleepLabel(
-                state.checkIns
-                  .filter((item) => item.athleteId === "camila")
-                  .slice(-14)
-                  .reduce((sum, item) => sum + item.sleep, 0) /
-                  Math.max(
-                    state.checkIns.filter((item) => item.athleteId === "camila").slice(-14).length,
-                    1,
-                  ),
+                checks.slice(-14).reduce((sum, item) => sum + item.sleep, 0) /
+                  Math.max(checks.slice(-14).length, 1),
               )}
             </strong>
           </div>
@@ -1384,7 +1648,10 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
             .reverse()
             .map((item) => (
               <article className="panel identity-recommendation" key={item.id}>
-                <strong>Dra. Helena Duarte · Fisioterapia</strong>
+                <strong>
+                  {item.authorName ?? "Dra. Helena Duarte"} ·{" "}
+                  {item.authorSpecialty ?? "Fisioterapia"}
+                </strong>
                 <p>{item.guidance}</p>
                 <time>{item.date}</time>
               </article>
@@ -1610,10 +1877,11 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
                 </div>
                 {previewShare?.id === share.id && (
                   <ClubPreview
+                    athlete={athlete}
                     sections={share.sections}
                     injuries={injuries}
                     guidance={guidance}
-                    checkIns={state.checkIns.filter((item) => item.athleteId === "camila")}
+                    checkIns={checks}
                   />
                 )}
               </article>
@@ -1627,14 +1895,16 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
 }
 
 function ClubPreview({
+  athlete,
   sections,
   injuries,
   guidance,
   checkIns,
 }: {
+  athlete: Athlete;
   sections: ClubShareSections;
   injuries: ReturnType<typeof useDemo>["state"]["injuries"];
-  guidance: ReturnType<typeof useDemo>["state"]["providencias"];
+  guidance: { id: string; guidance: string }[];
   checkIns: ReturnType<typeof useDemo>["state"]["checkIns"];
 }) {
   const sharedInjuries = sections.injuries || sections.treatments;
@@ -1648,7 +1918,9 @@ function ClubPreview({
         </div>
       </div>
       <div className="club-preview-content">
-        <strong>Camila S. · Meio-campista · Sub-20</strong>
+        <strong>
+          {athlete.name} · {athlete.position} · Sub-20
+        </strong>
         {sections.injuries && (
           <div>
             <h4>Lesões e ocorrências anteriores</h4>
@@ -1672,7 +1944,7 @@ function ClubPreview({
         {sections.evaluations && (
           <div>
             <h4>Avaliações físicas e funcionais</h4>
-            <p>Carga semanal: 124% da média · registros de sono e recuperação.</p>
+            <p>Carga semanal: {athlete.load}% da média · registros de sono e recuperação.</p>
             <EvolutionChart checks={checkIns} />
           </div>
         )}
@@ -1711,24 +1983,21 @@ function ClubPreview({
 }
 
 function WalletTab({ onBack }: { onBack: () => void }) {
+  const { state, activeAthleteId } = useDemo();
+  const athlete = selectForProfile(state, "athlete", activeAthleteId).athletes[0];
   const [flipped, setFlipped] = useState(false);
   const [notice, setNotice] = useState("");
 
   function generatePdf() {
-    setNotice("Carteira pronta para compartilhar com consentimento da atleta.");
+    setNotice("Gerando PDF assinado…");
+    window.setTimeout(() => setNotice("PDF assinado preparado para download."), 900);
   }
 
   return (
-    <div className="fade-in wallet-tab">
+    <div className="fade-in wallet-page">
       <header className="wallet-topbar">
-        <Button
-          variant="quiet"
-          size="icon"
-          className="wallet-back"
-          aria-label="Voltar para identidade"
-          onClick={onBack}
-        >
-          <ArrowLeft />
+        <Button variant="quiet" size="sm" className="wallet-back" onClick={onBack}>
+          <ArrowLeft /> Voltar
         </Button>
         <span className="wallet-active-badge">
           <span /> Ativa
@@ -1780,10 +2049,10 @@ function WalletTab({ onBack }: { onBack: () => void }) {
             </span>
             <span className="cie-document-title">Carteira de Saúde Esportiva</span>
             <span className="cie-body">
-              <span className="cie-photo">CS</span>
+              <span className="cie-photo">{athlete?.initials ?? "AT"}</span>
               <span className="cie-data">
-                <strong>Camila S.</strong>
-                <span>Meio-campista · Sub-20</span>
+                <strong>{athlete?.name ?? "Atleta"}</strong>
+                <span>{athlete?.position ?? "Elenco"} · Sub-20</span>
                 <span>Clube Exemplo FC</span>
                 <span>Nasc. 17/03/2006</span>
               </span>
@@ -1861,11 +2130,17 @@ function WalletTab({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function PrivacyTab() {
-  const { state, setCycleConsent, logAccess, reset } = useDemo();
-  const cycleAllowed = state.consents.some((item) => item.athleteId === "camila" && item.cycle);
+export function PrivacyTab({ onBack }: { onBack: () => void }) {
+  const { state, activeAthleteId, setCycleConsent, logAccess, reset } = useDemo();
+  const [consentAnnouncement, setConsentAnnouncement] = useState("");
+  const view = selectForProfile(state, "athlete", activeAthleteId);
+  const athlete = view.athletes[0];
+  const consent = view.consents.find((item) => item.athleteId === activeAthleteId);
+  const cycleAllowed = consent?.cycle.medicalPhysio ?? false;
+  const cyclePsychologyAllowed = consent?.cycle.psychology ?? false;
+  const cycleNutritionAllowed = consent?.cycle.nutrition ?? false;
   const accessEntries = state.accessLog
-    .filter((item) => item.athleteId === "camila")
+    .filter((item) => item.athleteId === activeAthleteId)
     .slice()
     .sort((a, b) => Date.parse(b.accessedAt) - Date.parse(a.accessedAt));
   const statusLabel = {
@@ -1877,13 +2152,13 @@ export function PrivacyTab() {
 
   function exportData() {
     const exportable = {
-      athlete: state.athletes.find((item) => item.id === "camila"),
-      checkIns: state.checkIns.filter((item) => item.athleteId === "camila"),
-      injuries: state.injuries.filter((item) => item.athleteId === "camila"),
-      clinicalRecords: state.clinicalRecords.filter((item) => item.athleteId === "camila"),
-      consents: state.consents.filter((item) => item.athleteId === "camila"),
-      clubShares: state.clubShares.filter((item) => item.athleteId === "camila"),
-      accessLog: state.accessLog.filter((item) => item.athleteId === "camila"),
+      athlete,
+      checkIns: view.checkIns,
+      injuries: view.injuries,
+      clinicalRecords: view.clinicalRecords,
+      consents: view.consents,
+      clubShares: state.clubShares.filter((item) => item.athleteId === activeAthleteId),
+      accessLog: state.accessLog.filter((item) => item.athleteId === activeAthleteId),
     };
     const blob = new Blob([JSON.stringify(exportable, null, 2)], {
       type: "application/json;charset=utf-8",
@@ -1891,7 +2166,7 @@ export function PrivacyTab() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tpm-camila-dados.json";
+    link.download = `tpm-${activeAthleteId}-dados.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -1902,8 +2177,82 @@ export function PrivacyTab() {
     }
   }
 
+  const cycleSpecialties = [
+    {
+      key: "medicalPhysio" as const,
+      label: "Medicina e Fisioterapia",
+      checked: cycleAllowed,
+    },
+    {
+      key: "psychology" as const,
+      label: "Psicologia Esportiva",
+      checked: cyclePsychologyAllowed,
+    },
+    {
+      key: "nutrition" as const,
+      label: "Nutrição Esportiva",
+      checked: cycleNutritionAllowed,
+    },
+  ];
+  const categories: {
+    title: string;
+    recipients: {
+      name: string;
+      access: string;
+      consent?: (typeof cycleSpecialties)[number];
+    }[];
+  }[] = [
+    {
+      title: "Check-in físico e sono",
+      recipients: [
+        { name: "Comissão técnica", access: "Somente status funcional" },
+        { name: "Medicina e Fisioterapia", access: "Dados clínicos e de recuperação" },
+        { name: "Psicologia Esportiva", access: "Sono e indicadores emocionais" },
+        { name: "Nutrição Esportiva", access: "Hidratação e contexto nutricional" },
+      ],
+    },
+    {
+      title: "Ciclo menstrual",
+      recipients: [
+        { name: "Comissão técnica", access: "Nunca" },
+        ...cycleSpecialties.map((consent) => ({
+          name: consent.label,
+          access: consent.checked ? "Autorizado" : "Não autorizado",
+          consent,
+        })),
+      ],
+    },
+    {
+      title: "Lesões e condutas médicas",
+      recipients: [
+        { name: "Comissão técnica", access: "Somente restrições funcionais" },
+        { name: "Medicina e Fisioterapia", access: "Registros e condutas clínicas" },
+        { name: "Psicologia Esportiva", access: "Sem acesso a dados clínicos" },
+        { name: "Nutrição Esportiva", access: "Sem acesso a dados de lesões" },
+      ],
+    },
+    {
+      title: "Acolhimento psicológico e nutrição",
+      recipients: [
+        { name: "Comissão técnica", access: "Nunca acessa conteúdo confidencial" },
+        { name: "Medicina e Fisioterapia", access: "Orientações publicadas para o cuidado" },
+        { name: "Psicologia Esportiva", access: "Registros e orientações psicológicas" },
+        { name: "Nutrição Esportiva", access: "Planos e orientações nutricionais" },
+      ],
+    },
+  ];
+
   return (
     <div className="fade-in athlete-privacy">
+      <Button
+        variant="ghost"
+        className="privacy-back-button"
+        onClick={onBack}
+        aria-label="Voltar à identidade"
+      >
+        <ArrowLeft />
+        Voltar à identidade
+      </Button>
       <div className="identity-heading">
         <span className="identity-mark">
           <LockKeyhole />
@@ -1918,83 +2267,60 @@ export function PrivacyTab() {
       </p>
       <section className="panel privacy-matrix">
         <h2>Quem pode ver cada dado</h2>
-        <div className="privacy-matrix-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Dado</th>
-                <th>
-                  <Users size={15} />
-                  Comissão técnica
-                </th>
-                <th>
-                  <Stethoscope size={15} />
-                  Profissionais de saúde
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>Check-in geral</th>
-                <td>
-                  <span className="privacy-value">
-                    <CircleCheck />
-                    Só status funcional
-                  </span>
-                </td>
-                <td>
-                  <span className="privacy-value">
-                    <CircleCheck />
-                    Dados de acompanhamento
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <th>Ciclo menstrual</th>
-                <td>
-                  <span className="privacy-value blocked">
-                    <LockKeyhole />
-                    Nunca
-                  </span>
-                </td>
-                <td>
-                  <div className="privacy-cycle-control">
-                    <Switch
-                      checked={cycleAllowed}
-                      onCheckedChange={(checked) => {
-                        setCycleConsent(checked);
-                        logAccess({
-                          viewer: "Camila S. · Atleta",
-                          dataViewed: `Autorização para profissionais de saúde verem o ciclo: ${
-                            checked ? "concedida" : "revogada"
-                          }`,
-                          event: "consent",
-                        });
-                      }}
-                      aria-label="Profissionais de saúde veem meu ciclo"
-                    />
-                    <span>{cycleAllowed ? "Autorizado" : "Não autorizado"}</span>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <th>Lesões e tratamentos</th>
-                <td>
-                  <span className="privacy-value">
-                    <ShieldCheck />
-                    Só restrições funcionais
-                  </span>
-                </td>
-                <td>
-                  <span className="privacy-value">
-                    <CircleCheck />
-                    Sim
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div className="privacy-matrix-cards">
+          {categories.map((category) => (
+            <article className="privacy-category-card" key={category.title}>
+              <h3>{category.title}</h3>
+              <dl className="privacy-recipient-list">
+                {category.recipients.map((item) => {
+                  const consent = item.consent;
+                  const blocked = /^(Nunca|Sem acesso)/.test(item.access);
+                  return (
+                    <div className="privacy-recipient" key={item.name}>
+                      <dt>{item.name}</dt>
+                      <dd>
+                        {consent ? (
+                          <label className="privacy-cycle-control">
+                            <Switch
+                              checked={consent.checked}
+                              onCheckedChange={(checked) => {
+                                setCycleConsent(consent.key, checked, activeAthleteId);
+                                const status = checked ? "autorizado" : "não autorizado";
+                                setConsentAnnouncement(
+                                  `Ciclo menstrual para ${consent.label}: ${status}.`,
+                                );
+                                logAccess(
+                                  {
+                                    viewer: `${athlete?.name ?? "Atleta"} · Atleta`,
+                                    dataViewed: `Autorização de ciclo para ${consent.label}: ${
+                                      checked ? "concedida" : "revogada"
+                                    }`,
+                                    event: "consent",
+                                  },
+                                  activeAthleteId,
+                                );
+                              }}
+                              aria-label={`Autorizar ciclo menstrual para ${consent.label}`}
+                            />
+                            <span>{consent.checked ? "Autorizado" : "Não autorizado"}</span>
+                          </label>
+                        ) : (
+                          <span className={`privacy-value ${blocked ? "blocked" : ""}`}>
+                            {blocked ? <LockKeyhole /> : <CircleCheck />}
+                            {item.access}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </article>
+          ))}
         </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {consentAnnouncement}
+        </p>
       </section>
       <section className="identity-section">
         <h2 className="phone-section-title">

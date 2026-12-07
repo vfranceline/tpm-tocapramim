@@ -1,4 +1,7 @@
-export type Profile = "athlete" | "health" | "coach";
+export type Profile = "athlete" | "coach" | "medical-physio" | "psychology" | "nutrition";
+export type HealthSpecialtyKey = "physio" | "medical" | "psychology" | "nutrition";
+export type CycleSpecialty = "medicalPhysio" | "psychology" | "nutrition";
+export type CycleConsentMatrix = Record<CycleSpecialty, boolean>;
 export type Status = "Estável" | "Atenção" | "Em acompanhamento" | "Avaliação necessária";
 export type Athlete = {
   id: string;
@@ -35,6 +38,11 @@ export type CheckIn = {
   cycleSymptoms?: string[];
   cycleIntensity?: number;
   cycleOther?: string;
+  hydrationMl?: number;
+  emotionalState?: string;
+  mentalFatigue?: number;
+  preGameStress?: number;
+  nutritionQuestion?: string;
 };
 export type Injury = {
   id: string;
@@ -54,6 +62,49 @@ export type ClinicalRecord = {
   details: string;
   treatment: string;
 };
+export type PsychologyRecord = {
+  id: string;
+  athleteId: string;
+  date: string;
+  authorName: string;
+  emotionalIndicators: string[];
+  preGameStress?: number;
+  confidentialNotes: string;
+  followUp?: string;
+};
+export type NutritionPlan = {
+  id: string;
+  athleteId: string;
+  date: string;
+  authorName: string;
+  title: string;
+  plan: string;
+  athleteQuestion?: string;
+};
+export type HydrationLog = {
+  id: string;
+  athleteId: string;
+  date: string;
+  amountMl: number;
+  baselineMl?: number;
+  note?: string;
+};
+export type NutritionAdherence = {
+  id: string;
+  athleteId: string;
+  date: string;
+  window: "recovery" | "pre-training" | "post-training";
+  completed: boolean;
+};
+export type NutritionQuestion = {
+  id: string;
+  athleteId: string;
+  date: string;
+  message: string;
+  reply?: string;
+  repliedAt?: string;
+  responderName?: string;
+};
 export type Alert = {
   id: string;
   athleteId: string;
@@ -72,8 +123,11 @@ export type Providencia = {
   guidance: string;
   published: boolean;
   date: string;
+  authorRole: Profile;
+  authorName: string;
+  authorSpecialty?: string;
 };
-export type Consent = { athleteId: string; cycle: boolean; nutrition?: boolean };
+export type Consent = { athleteId: string; cycle: CycleConsentMatrix };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
 export type ClubShareSections = {
   injuries: boolean;
@@ -141,7 +195,7 @@ export type CycleNutritionGuidance = {
   guidance: string;
 };
 
-export type NutritionPlan = {
+export type NutritionWeekPlan = {
   athleteId: string;
   hydrationTargetMl: number;
   hydrationAdherencePct: number;
@@ -160,13 +214,19 @@ export type NutritionPlan = {
 };
 
 export type DemoState = {
+  schemaVersion: 2;
   athletes: Athlete[];
   nutritionalRisk?: NutritionalRisk;
   approvedNutrition?: ApprovedNutrition[];
-  nutritionPlans?: NutritionPlan[];
+  nutritionWeekPlans: NutritionWeekPlan[];
   checkIns: CheckIn[];
   injuries: Injury[];
   clinicalRecords: ClinicalRecord[];
+  psychologyRecords: PsychologyRecord[];
+  nutritionPlans: NutritionPlan[];
+  hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
   alerts: Alert[];
   providencias: Providencia[];
   consents: Consent[];
@@ -182,7 +242,14 @@ export type FunctionalProvidencia = {
   guidance: string;
   action: string;
   date: string;
+  authorName?: string;
+  authorSpecialty?: string;
 };
+export type AthleteIdentity = Pick<Athlete, "id" | "name" | "initials" | "number" | "position">;
+export type NutritionAthleteIdentity = Pick<
+  Athlete,
+  "id" | "name" | "initials" | "number" | "position"
+>;
 export type CoachProfileView = {
   athletes: Athlete[];
   functional: FunctionalProvidencia[];
@@ -199,6 +266,70 @@ export type HealthProfileView = {
   consents: Consent[];
   nutritionPlans: NutritionPlan[];
 };
+export type MedicalPhysioCheckIn = Omit<
+  CheckIn,
+  "emotionalState" | "mentalFatigue" | "preGameStress" | "nutritionQuestion" | "hydrationMl"
+>;
+export type MedicalPhysioProfileView = Omit<HealthProfileView, "checkIns"> & {
+  checkIns: MedicalPhysioCheckIn[];
+};
+export type PsychologyCheckIn = Pick<
+  CheckIn,
+  | "id"
+  | "athleteId"
+  | "day"
+  | "energy"
+  | "sleep"
+  | "fatigue"
+  | "emotionalState"
+  | "mentalFatigue"
+  | "preGameStress"
+  | "cycle"
+  | "cyclePhase"
+  | "cycleSymptoms"
+  | "cycleIntensity"
+  | "cycleOther"
+>;
+export type PsychologySignal = {
+  athleteId: string;
+  criteria: string[];
+  summary: string;
+  sleepAverage: number;
+  energyAverage: number;
+  mentalFatigueAverage: number;
+  preGameStressAverage: number;
+  latestEmotionalState?: string;
+};
+export type PsychologyProfileView = {
+  athletes: AthleteIdentity[];
+  checkIns: PsychologyCheckIn[];
+  psychologyRecords: PsychologyRecord[];
+  consents: Consent[];
+};
+export type NutritionCheckIn = Pick<
+  CheckIn,
+  | "id"
+  | "athleteId"
+  | "day"
+  | "energy"
+  | "recovery"
+  | "cycle"
+  | "cyclePhase"
+  | "cycleSymptoms"
+  | "cycleIntensity"
+  | "cycleOther"
+  | "hydrationMl"
+  | "nutritionQuestion"
+>;
+export type NutritionProfileView = {
+  athletes: NutritionAthleteIdentity[];
+  checkIns: NutritionCheckIn[];
+  nutritionPlans: NutritionPlan[];
+  hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
+  consents: Consent[];
+};
 export type AthleteProfileView = {
   athletes: Athlete[];
   functional: FunctionalProvidencia[];
@@ -208,8 +339,10 @@ export type AthleteProfileView = {
   clinicalRecords: ClinicalRecord[];
   providencias: Providencia[];
   consents: Consent[];
-  nutritionPlans: NutritionPlan[];
+  nutritionWeekPlans?: NutritionWeekPlan[];
+  nutritionPlans?: NutritionPlan[];
 };
+
 const baseWeekPlans: NutritionPhasePlan[] = [
   {
     phase: "treino_regenerativo",
@@ -255,8 +388,58 @@ const baseCycleGuidance: CycleNutritionGuidance[] = [
 export const NUTRITIONIST_NAME = "Nut. Sofia Ribeiro";
 export const NUTRITIONIST_ROLE = "Nutricionista Esportiva";
 
+function createAthleteCheckIns(
+  athleteId: string,
+  config: {
+    energy: number | ((index: number) => number);
+    fatigue: number | number[];
+    recovery: number | ((index: number) => number);
+    sleep: number | number[];
+    region?: (index: number) => string;
+    pain?: (index: number) => number;
+    mentalFatigue?: number | number[];
+    preGameStress?: number | number[];
+    emotionalState?: string | ((index: number) => string);
+  },
+): CheckIn[] {
+  return Array.from({ length: 14 }, (_, i) => {
+    const dayNum = 23 + i > 30 ? 23 + i - 30 : 23 + i;
+    const month = 23 + i > 30 ? "12" : "11";
+    const energy = typeof config.energy === "function" ? config.energy(i) : config.energy;
+    const fatigue = Array.isArray(config.fatigue) ? (config.fatigue[i] ?? 3) : config.fatigue;
+    const sleep = Array.isArray(config.sleep) ? (config.sleep[i] ?? 6) : config.sleep;
+    const recovery = typeof config.recovery === "function" ? config.recovery(i) : config.recovery;
+    const mentalFatigue = Array.isArray(config.mentalFatigue)
+      ? (config.mentalFatigue[i] ?? 3)
+      : config.mentalFatigue;
+    const preGameStress = Array.isArray(config.preGameStress)
+      ? (config.preGameStress[i] ?? 3)
+      : config.preGameStress;
+    const emotionalState =
+      typeof config.emotionalState === "function"
+        ? config.emotionalState(i)
+        : config.emotionalState;
+    return {
+      id: `seed-${athleteId}-${i}`,
+      athleteId,
+      day: `${dayNum}/${month}`,
+      energy,
+      fatigue,
+      recovery,
+      sleep,
+      region: config.region ? config.region(i) : "",
+      pain: config.pain ? config.pain(i) : 0,
+      cycle: "",
+      ...(mentalFatigue !== undefined ? { mentalFatigue } : {}),
+      ...(preGameStress !== undefined ? { preGameStress } : {}),
+      ...(emotionalState ? { emotionalState } : {}),
+    };
+  });
+}
+
 export function createSeed(): DemoState {
   return {
+    schemaVersion: 2,
     athletes: [
       {
         id: "camila",
@@ -307,18 +490,56 @@ export function createSeed(): DemoState {
         updated: "Hoje, 07:48",
       },
     ],
-    checkIns: Array.from({ length: 14 }, (_, i) => ({
-      id: `seed-${i}`,
-      athleteId: "camila",
-      day: `${23 + i > 30 ? 23 + i - 30 : 23 + i}/${23 + i > 30 ? "12" : "11"}`,
-      energy: 3,
-      fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4][i] ?? 3,
-      recovery: 2,
-      sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33][i] ?? 5.67,
-      region: i >= 12 ? "coxa direita" : "",
-      pain: i >= 12 ? 4 : 0,
-      cycle: "",
-    })),
+    checkIns: [
+      ...createAthleteCheckIns("camila", {
+        energy: (i) => (i >= 10 ? 2 : 3),
+        fatigue: [2, 3, 2, 3, 2, 3, 3, 4, 3, 4, 3, 4, 4, 4],
+        recovery: 2,
+        sleep: [6.5, 6, 5.5, 6, 5, 6, 5.5, 5, 6, 5.5, 5.5, 5, 5.5, 6.33],
+        region: (i) => (i >= 11 ? "coxa direita" : ""),
+        pain: (i) => (i >= 11 ? 4 : 0),
+        mentalFatigue: [2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 4],
+        preGameStress: [2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 4],
+        emotionalState: (i) =>
+          i >= 11
+            ? "Pressão pré-jogo e mente acelerada"
+            : i >= 8
+              ? "Cansaço mental moderado"
+              : "Foco estável",
+      }),
+      ...createAthleteCheckIns("beatriz", {
+        energy: 4,
+        fatigue: 2,
+        recovery: 4,
+        sleep: 7.5,
+        mentalFatigue: 2,
+        preGameStress: 2,
+        emotionalState: "Confiante e tranquila",
+      }),
+      ...createAthleteCheckIns("larissa", {
+        energy: 3,
+        fatigue: 3,
+        recovery: 3,
+        sleep: 7,
+        region: (i) => (i >= 12 ? "tornozelo" : ""),
+        pain: (i) => (i >= 12 ? 2 : 0),
+        mentalFatigue: [2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2],
+        preGameStress: 2,
+        emotionalState: "Paciente com o retorno gradual",
+      }),
+      ...createAthleteCheckIns("dandara", {
+        energy: 2,
+        fatigue: 4,
+        recovery: (i) => (i >= 11 ? 1 : 2),
+        sleep: 5.6,
+        region: (i) => (i >= 11 ? "posterior da coxa" : ""),
+        pain: (i) => (i >= 11 ? 5 : 0),
+        mentalFatigue: [3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 4, 5],
+        preGameStress: [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 4],
+        emotionalState: (i) =>
+          i >= 10 ? "Sobrecarga emocional e sono fragmentado" : "Oscilação de disposição",
+      }),
+    ],
     injuries: [
       {
         id: "injury-1",
@@ -338,7 +559,56 @@ export function createSeed(): DemoState {
       },
     ],
     clinicalRecords: [],
-    alerts: [],
+    psychologyRecords: [
+      {
+        id: "seed-psych-camila",
+        athleteId: "camila",
+        date: "04 dez · 16:10",
+        authorName: "Psi. Mariana Costa",
+        emotionalIndicators: ["Pressão pré-jogo", "Sono irregular"],
+        preGameStress: 4,
+        confidentialNotes:
+          "Relatou autocobrança elevada antes da próxima rodada e dificuldade para desacelerar à noite.",
+        followUp: "Manter rotina de respiração pós-treino e novo acolhimento antes da viagem.",
+      },
+      {
+        id: "seed-psych-dandara",
+        athleteId: "dandara",
+        date: "05 dez · 11:20",
+        authorName: "Psi. Mariana Costa",
+        emotionalIndicators: ["Fadiga mental", "Sobrecarga emocional"],
+        preGameStress: 4,
+        confidentialNotes:
+          "Descreveu desgaste mental acumulado na semana e sono fragmentado após sessões intensas.",
+        followUp: "Acompanhar resposta à redução de reuniões táticas longas.",
+      },
+    ],
+    nutritionPlans: [],
+    hydrationLogs: [],
+    nutritionAdherence: [],
+    nutritionQuestions: [],
+    alerts: [
+      {
+        id: "seed-alert-camila",
+        athleteId: "camila",
+        region: "coxa direita",
+        consecutive: 3,
+        loadIncrease: 24,
+        sleepAverage: 5.67,
+        isNew: true,
+        resolved: false,
+      },
+      {
+        id: "seed-alert-dandara",
+        athleteId: "dandara",
+        region: "posterior da coxa",
+        consecutive: 3,
+        loadIncrease: 12,
+        sleepAverage: 5.6,
+        isNew: true,
+        resolved: false,
+      },
+    ],
     providencias: [
       {
         id: "seed-guidance",
@@ -348,15 +618,38 @@ export function createSeed(): DemoState {
         guidance: "Treino adaptado por 7 dias.",
         published: true,
         date: "04 dez · 14:30",
+        authorRole: "medical-physio",
+        authorName: "Dra. Helena Duarte",
+        authorSpecialty: "Fisioterapia",
       },
     ],
     consents: [
-      { athleteId: "camila", cycle: false, nutrition: true },
-      { athleteId: "beatriz", cycle: true, nutrition: false },
-      { athleteId: "larissa", cycle: false, nutrition: true },
-      { athleteId: "dandara", cycle: false, nutrition: true },
+      {
+        athleteId: "camila",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "beatriz",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "larissa",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
+      {
+        athleteId: "dandara",
+        cycle: { medicalPhysio: false, psychology: false, nutrition: false },
+      },
     ],
-    nutritionPlans: [
+    grants: [
+      { athleteId: "camila", profile: "coach", functional: true },
+      { athleteId: "beatriz", profile: "coach", functional: true },
+      { athleteId: "larissa", profile: "coach", functional: true },
+      { athleteId: "dandara", profile: "coach", functional: true },
+    ],
+    psychologyRecords: [],
+    nutritionPlans: [],
+    nutritionWeekPlans: [
       {
         athleteId: "camila",
         hydrationTargetMl: 2800,
@@ -402,19 +695,417 @@ export function createSeed(): DemoState {
         cycleGuidance: baseCycleGuidance,
       },
     ],
-    grants: [{ athleteId: "camila", profile: "coach", functional: true }],
+    hydrationLogs: [],
+    nutritionAdherence: [],
+    nutritionQuestions: [],
     clubShares: [],
     accessLog: [],
   };
 }
-export function updateCycleConsent(state: DemoState, athleteId: string, cycle: boolean): DemoState {
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isArrayOfObjects(value: unknown): value is Record<string, unknown>[] {
+  return Array.isArray(value) && value.every(isObject);
+}
+export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoState | null {
+  if (!isObject(payload)) return null;
+  const requiredArrays = [
+    "athletes",
+    "checkIns",
+    "injuries",
+    "alerts",
+    "providencias",
+    "consents",
+    "grants",
+  ];
+  if (!requiredArrays.every((key) => isArrayOfObjects(payload[key]))) return null;
+
+  const legacy = payload as Record<string, unknown>;
+  const consents = (legacy["consents"] as Record<string, unknown>[]).map((consent) => {
+    const rawCycle = consent["cycle"];
+    if (typeof rawCycle === "boolean") {
+      if (fromVersion === 2) return null;
+      return {
+        athleteId: consent["athleteId"],
+        cycle: { medicalPhysio: rawCycle, psychology: false, nutrition: false },
+      };
+    }
+    if (isObject(rawCycle)) {
+      if (
+        fromVersion === 2 &&
+        !["medicalPhysio", "psychology", "nutrition"].every(
+          (key) => typeof rawCycle[key] === "boolean",
+        )
+      )
+        return null;
+      return {
+        athleteId: consent["athleteId"],
+        cycle: {
+          medicalPhysio: rawCycle["medicalPhysio"] === true,
+          psychology: rawCycle["psychology"] === true,
+          nutrition: rawCycle["nutrition"] === true,
+        },
+      };
+    }
+    return null;
+  });
+  if (
+    consents.some(
+      (consent) =>
+        !consent ||
+        typeof consent.athleteId !== "string" ||
+        !consent.cycle ||
+        typeof consent.cycle !== "object",
+    )
+  )
+    return null;
+
+  const grants = (legacy["grants"] as Record<string, unknown>[]).map((grant) => {
+    const profile = grant["profile"];
+    return {
+      ...grant,
+      profile: profile === "health" ? "medical-physio" : profile,
+    } as Record<string, unknown>;
+  });
+  if (
+    grants.some(
+      (grant) =>
+        typeof grant["athleteId"] !== "string" ||
+        !["athlete", "coach", "medical-physio", "psychology", "nutrition"].includes(
+          String(grant["profile"]),
+        ) ||
+        typeof grant["functional"] !== "boolean",
+    )
+  )
+    return null;
+  const athletes = legacy["athletes"] as Record<string, unknown>[];
+  const checkIns = legacy["checkIns"] as Record<string, unknown>[];
+  const injuries = legacy["injuries"] as Record<string, unknown>[];
+  const alerts = legacy["alerts"] as Record<string, unknown>[];
+  const providencias = legacy["providencias"] as Record<string, unknown>[];
+  if (
+    athletes.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["name"] !== "string" ||
+        typeof item["status"] !== "string" ||
+        typeof item["load"] !== "number",
+    ) ||
+    checkIns.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["day"] !== "string" ||
+        typeof item["sleep"] !== "number" ||
+        typeof item["cycle"] !== "string",
+    ) ||
+    injuries.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["description"] !== "string",
+    ) ||
+    alerts.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["region"] !== "string" ||
+        typeof item["isNew"] !== "boolean",
+    ) ||
+    providencias.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["action"] !== "string" ||
+        typeof item["published"] !== "boolean",
+    )
+  )
+    return null;
+
+  const legacyOptionalArrays = [
+    "clinicalRecords",
+    "psychologyRecords",
+    "nutritionPlans",
+    "hydrationLogs",
+    "clubShares",
+    "accessLog",
+  ];
+  const optionalArrays = [...legacyOptionalArrays, "nutritionAdherence", "nutritionQuestions"];
+  for (const key of optionalArrays) {
+    if (legacy[key] !== undefined && !isArrayOfObjects(legacy[key])) return null;
+  }
+  if (fromVersion === 2 && !legacyOptionalArrays.every((key) => isArrayOfObjects(legacy[key])))
+    return null;
+  const psychologyRecords = (legacy["psychologyRecords"] ?? []) as Record<string, unknown>[];
+  const nutritionPlans = (legacy["nutritionPlans"] ?? []) as Record<string, unknown>[];
+  const hydrationLogs = (legacy["hydrationLogs"] ?? []) as Record<string, unknown>[];
+  const nutritionAdherence = (legacy["nutritionAdherence"] ?? []) as Record<string, unknown>[];
+  const nutritionQuestions = (legacy["nutritionQuestions"] ?? []) as Record<string, unknown>[];
+  const clubShares = (legacy["clubShares"] ?? []) as Record<string, unknown>[];
+  const accessLog = (legacy["accessLog"] ?? []) as Record<string, unknown>[];
+  const clinicalRecords = (legacy["clinicalRecords"] ?? []) as Record<string, unknown>[];
+  if (
+    clinicalRecords.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["title"] !== "string" ||
+        typeof item["details"] !== "string",
+    ) ||
+    psychologyRecords.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["confidentialNotes"] !== "string",
+    ) ||
+    nutritionPlans.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["title"] !== "string" ||
+        typeof item["plan"] !== "string",
+    ) ||
+    hydrationLogs.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["amountMl"] !== "number" ||
+        (item["baselineMl"] !== undefined && typeof item["baselineMl"] !== "number"),
+    ) ||
+    nutritionAdherence.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        !["recovery", "pre-training", "post-training"].includes(String(item["window"])) ||
+        typeof item["completed"] !== "boolean",
+    ) ||
+    nutritionQuestions.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        typeof item["message"] !== "string" ||
+        (item["reply"] !== undefined && typeof item["reply"] !== "string"),
+    ) ||
+    clubShares.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["club"] !== "string" ||
+        !Array.isArray(item["professionals"]),
+    ) ||
+    accessLog.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["viewer"] !== "string" ||
+        typeof item["dataViewed"] !== "string",
+    )
+  )
+    return null;
+  if (fromVersion === 2 && legacy["schemaVersion"] !== 2) return null;
+
+  const seed = createSeed();
+  const seedChecksById = new Map(seed.checkIns.map((item) => [item.id, item]));
+  const hydratedCheckIns = (legacy["checkIns"] as CheckIn[]).map((item) => {
+    const seedMatch = seedChecksById.get(item.id);
+    if (!seedMatch) return item;
+    return {
+      ...item,
+      energy: seedMatch.energy,
+      ...(item.mentalFatigue === undefined && seedMatch.mentalFatigue !== undefined
+        ? { mentalFatigue: seedMatch.mentalFatigue }
+        : {}),
+      ...(item.preGameStress === undefined && seedMatch.preGameStress !== undefined
+        ? { preGameStress: seedMatch.preGameStress }
+        : {}),
+      ...(item.emotionalState === undefined && seedMatch.emotionalState
+        ? { emotionalState: seedMatch.emotionalState }
+        : {}),
+    };
+  });
+  const hydratedPsychologyRecords =
+    psychologyRecords.length > 0
+      ? (psychologyRecords as PsychologyRecord[])
+      : seed.psychologyRecords;
+
+  return {
+    schemaVersion: 2,
+    athletes: legacy["athletes"] as Athlete[],
+    checkIns: hydratedCheckIns,
+    injuries: legacy["injuries"] as Injury[],
+    clinicalRecords: clinicalRecords as ClinicalRecord[],
+    psychologyRecords: hydratedPsychologyRecords,
+    nutritionPlans: nutritionPlans as NutritionPlan[],
+    hydrationLogs: hydrationLogs as HydrationLog[],
+    nutritionAdherence: nutritionAdherence as NutritionAdherence[],
+    nutritionQuestions: nutritionQuestions as NutritionQuestion[],
+    alerts: legacy["alerts"] as Alert[],
+    providencias: providencias.map((item) => ({
+      ...item,
+      authorRole: item["authorRole"] ?? "medical-physio",
+      authorName: item["authorName"] ?? "Profissional de saúde",
+    })) as Providencia[],
+    consents: consents as Consent[],
+    grants: grants as ShareGrant[],
+    clubShares: clubShares as ClubShare[],
+    accessLog: accessLog as AccessLog[],
+  };
+}
+export function updateCycleConsent(
+  state: DemoState,
+  athleteId: string,
+  specialty: CycleSpecialty,
+  allowed: boolean,
+): DemoState {
   const consent = state.consents.find((item) => item.athleteId === athleteId);
+  const cycle = consent?.cycle ?? {
+    medicalPhysio: false,
+    psychology: false,
+    nutrition: false,
+  };
   return {
     ...state,
     consents: consent
-      ? state.consents.map((item) => (item.athleteId === athleteId ? { ...item, cycle } : item))
-      : [...state.consents, { athleteId, cycle }],
+      ? state.consents.map((item) =>
+          item.athleteId === athleteId
+            ? { ...item, cycle: { ...cycle, [specialty]: allowed } }
+            : item,
+        )
+      : [...state.consents, { athleteId, cycle: { ...cycle, [specialty]: allowed } }],
   };
+}
+export function savePsychologyRecord(state: DemoState, record: PsychologyRecord): DemoState {
+  return { ...state, psychologyRecords: [...state.psychologyRecords, record] };
+}
+export function savePsychologyGuidance(state: DemoState, item: Providencia): DemoState {
+  return {
+    ...state,
+    providencias: [...state.providencias, item],
+    athletes: state.athletes.map((a) =>
+      a.id === item.athleteId && item.published
+        ? {
+            ...a,
+            functional: item.guidance,
+            updated: "Agora",
+          }
+        : a,
+    ),
+  };
+}
+export function evaluatePsychologySignals(
+  checkIns: PsychologyCheckIn[],
+  athleteId: string,
+): PsychologySignal | null {
+  const athleteChecks = checkIns.filter((check) => check.athleteId === athleteId);
+  const recent = athleteChecks.slice(-4);
+  if (recent.length === 0) return null;
+
+  const avg = (values: number[]) =>
+    values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+
+  const sleepAverage = avg(recent.map((check) => check.sleep));
+  const energyAverage = avg(recent.map((check) => check.energy));
+  const mentalValues = recent
+    .map((check) => check.mentalFatigue)
+    .filter((value): value is number => value !== undefined);
+  const stressValues = recent
+    .map((check) => check.preGameStress)
+    .filter((value): value is number => value !== undefined);
+  const mentalFatigueAverage = avg(mentalValues);
+  const preGameStressAverage = avg(stressValues);
+
+  const baselineEnergy = avg(athleteChecks.slice(0, -4).map((check) => check.energy));
+  const hasEnergyDrop =
+    energyAverage <= 2.5 || (baselineEnergy > 0 && baselineEnergy - energyAverage >= 0.75);
+
+  const criteria: string[] = [];
+  if (stressValues.length > 0 && preGameStressAverage >= 4) {
+    criteria.push(`Estresse pré-jogo elevado (${preGameStressAverage.toFixed(1).replace(".", ",")}/5)`);
+  }
+  if (sleepAverage < 6) {
+    criteria.push(`Sono reduzido (${sleepLabel(sleepAverage)} · < 6h)`);
+  }
+  if (hasEnergyDrop) {
+    criteria.push(`Queda persistente de disposição (${energyAverage.toFixed(1).replace(".", ",")}/5)`);
+  }
+  if (mentalValues.length > 0 && mentalFatigueAverage >= 4) {
+    criteria.push(`Fadiga mental elevada (${mentalFatigueAverage.toFixed(1).replace(".", ",")}/5)`);
+  }
+
+  if (criteria.length < 2) return null;
+
+  const latestEmotionalState = [...recent]
+    .reverse()
+    .find((check) => check.emotionalState)?.emotionalState;
+
+  return {
+    athleteId,
+    criteria,
+    summary: "Sinais emocionais pedem escuta, não rótulo.",
+    sleepAverage,
+    energyAverage,
+    mentalFatigueAverage,
+    preGameStressAverage,
+    ...(latestEmotionalState ? { latestEmotionalState } : {}),
+  };
+}
+export function saveNutritionPlan(state: DemoState, plan: NutritionPlan): DemoState {
+  return { ...state, nutritionPlans: [...state.nutritionPlans, plan] };
+}
+export function logAthleteHydration(state: DemoState, log: HydrationLog): DemoState {
+  return { ...state, hydrationLogs: [...state.hydrationLogs, log] };
+}
+export function addHydrationLog(state: DemoState, log: HydrationLog): DemoState {
+  return logAthleteHydration(state, log);
+}
+export function toggleMealAdherence(
+  state: DemoState,
+  adherence: Omit<NutritionAdherence, "completed">,
+): DemoState {
+  const existing = state.nutritionAdherence.find(
+    (item) =>
+      item.athleteId === adherence.athleteId &&
+      item.date === adherence.date &&
+      item.window === adherence.window,
+  );
+  const nextAdherence: NutritionAdherence = existing
+    ? { ...existing, completed: !existing.completed }
+    : { ...adherence, completed: true };
+  return {
+    ...state,
+    nutritionAdherence: existing
+      ? state.nutritionAdherence.map((item) => (item.id === existing.id ? nextAdherence : item))
+      : [...state.nutritionAdherence, nextAdherence],
+  };
+}
+export function sendNutritionQuestion(state: DemoState, question: NutritionQuestion): DemoState {
+  const message = question.message.trim();
+  if (!message) return state;
+  return {
+    ...state,
+    nutritionQuestions: [...state.nutritionQuestions, { ...question, message }],
+  };
+}
+export function replyToNutritionQuestion(
+  state: DemoState,
+  questionId: string,
+  athleteId: string,
+  reply: string,
+  repliedAt: string,
+  responderName: string,
+): DemoState {
+  const answer = reply.trim();
+  if (!answer) return state;
+  let updated = false;
+  const nutritionQuestions = state.nutritionQuestions.map((question) => {
+    if (question.id !== questionId || question.athleteId !== athleteId) return question;
+    updated = true;
+    return { ...question, reply: answer, repliedAt, responderName };
+  });
+  return updated ? { ...state, nutritionQuestions } : state;
 }
 export function addClubShare(state: DemoState, share: ClubShare): DemoState {
   return {
@@ -547,9 +1238,19 @@ export function selectForProfile(
 ): CoachProfileView;
 export function selectForProfile(
   state: DemoState,
-  profile: "health",
+  profile: "medical-physio",
   athleteId?: string,
-): HealthProfileView;
+): MedicalPhysioProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "psychology",
+  athleteId?: string,
+): PsychologyProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "nutrition",
+  athleteId?: string,
+): NutritionProfileView;
 export function selectForProfile(
   state: DemoState,
   profile: "athlete",
@@ -557,19 +1258,60 @@ export function selectForProfile(
 ): AthleteProfileView;
 export function selectForProfile(
   state: DemoState,
-  profile: Profile,
-  athleteId = "camila",
-): CoachProfileView | HealthProfileView | AthleteProfileView {
+  profile: "health",
+  options: { specialty: "physio" | "medical"; athleteId?: string },
+): MedicalPhysioProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: "psychology"; athleteId?: string },
+): PsychologyProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: "nutrition"; athleteId?: string },
+): NutritionProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: "health",
+  options: { specialty: HealthSpecialtyKey; athleteId?: string },
+): MedicalPhysioProfileView | PsychologyProfileView | NutritionProfileView;
+export function selectForProfile(
+  state: DemoState,
+  profile: Profile | "health",
+  athleteIdOrOptions: string | { specialty: HealthSpecialtyKey; athleteId?: string } = "camila",
+):
+  | CoachProfileView
+  | MedicalPhysioProfileView
+  | PsychologyProfileView
+  | NutritionProfileView
+  | AthleteProfileView {
+  if (profile === "health") {
+    const { specialty, athleteId = "camila" } =
+      typeof athleteIdOrOptions === "object"
+        ? athleteIdOrOptions
+        : { specialty: "physio" as HealthSpecialtyKey, athleteId: athleteIdOrOptions };
+    const mappedProfile: Exclude<Profile, "athlete" | "coach"> =
+      specialty === "psychology"
+        ? "psychology"
+        : specialty === "nutrition"
+          ? "nutrition"
+          : "medical-physio";
+    return selectForProfile(state, mappedProfile as never, athleteId);
+  }
+  const athleteId = typeof athleteIdOrOptions === "string" ? athleteIdOrOptions : "camila";
   const athletes =
     profile === "athlete" ? state.athletes.filter((a) => a.id === athleteId) : state.athletes;
   const functional: FunctionalProvidencia[] = state.providencias
     .filter((p) => p.published && (profile !== "athlete" || p.athleteId === athleteId))
-    .map(({ id, athleteId: idAthlete, guidance, action, date }) => ({
+    .map(({ id, athleteId: idAthlete, guidance, action, date, authorName, authorSpecialty }) => ({
       id,
       athleteId: idAthlete,
       guidance,
       action,
       date,
+      ...(authorName ? { authorName } : {}),
+      ...(authorSpecialty ? { authorSpecialty } : {}),
     }));
 
   if (profile === "coach") {
@@ -585,8 +1327,21 @@ export function selectForProfile(
   }
 
   const sanitizeCycle = (checkIn: CheckIn): CheckIn => {
-    const consented = state.consents.some((s) => s.athleteId === checkIn.athleteId && s.cycle);
-    if (profile === "athlete" || consented) return checkIn;
+    const specialty: CycleSpecialty | null =
+      profile === "medical-physio"
+        ? "medicalPhysio"
+        : profile === "psychology"
+          ? "psychology"
+          : profile === "nutrition"
+            ? "nutrition"
+            : null;
+    const consented =
+      profile === "athlete" ||
+      (specialty !== null &&
+        state.consents.some(
+          (item) => item.athleteId === checkIn.athleteId && item.cycle[specialty],
+        ));
+    if (consented) return checkIn;
 
     return {
       id: checkIn.id,
@@ -607,29 +1362,136 @@ export function selectForProfile(
       ...(checkIn.recoveryObservation ? { recoveryObservation: checkIn.recoveryObservation } : {}),
       ...(checkIn.sleepSource ? { sleepSource: checkIn.sleepSource } : {}),
       ...(checkIn.sleepSyncedAt ? { sleepSyncedAt: checkIn.sleepSyncedAt } : {}),
+      ...(checkIn.hydrationMl !== undefined ? { hydrationMl: checkIn.hydrationMl } : {}),
+      ...(checkIn.emotionalState ? { emotionalState: checkIn.emotionalState } : {}),
+      ...(checkIn.mentalFatigue !== undefined ? { mentalFatigue: checkIn.mentalFatigue } : {}),
+      ...(checkIn.preGameStress !== undefined ? { preGameStress: checkIn.preGameStress } : {}),
+      ...(checkIn.nutritionQuestion ? { nutritionQuestion: checkIn.nutritionQuestion } : {}),
     };
   };
 
-  const checkIns = state.checkIns
-    .filter((c) => profile === "health" || c.athleteId === athleteId)
+  const athleteChecks = state.checkIns
+    .filter((c) => (profile === "athlete" ? c.athleteId === athleteId : true))
     .map(sanitizeCycle);
-
-  const nutritionPlans = (state.nutritionPlans ?? []).filter(
-    (plan) => profile === "health" || plan.athleteId === athleteId,
-  );
-
-  return {
+  const consentForProfile = state.consents
+    .filter((item) => profile === "athlete" || item.athleteId === athleteId)
+    .map((item) => {
+      if (profile === "athlete") return item;
+      const currentSpecialty =
+        profile === "medical-physio"
+          ? "medicalPhysio"
+          : profile === "psychology"
+            ? "psychology"
+            : "nutrition";
+      return {
+        athleteId: item.athleteId,
+        cycle: {
+          medicalPhysio: currentSpecialty === "medicalPhysio" && item.cycle.medicalPhysio,
+          psychology: currentSpecialty === "psychology" && item.cycle.psychology,
+          nutrition: currentSpecialty === "nutrition" && item.cycle.nutrition,
+        },
+      };
+    });
+  const common = {
     athletes,
     functional,
-    alerts: state.alerts.filter((a) => profile === "health" || a.athleteId === athleteId),
-    checkIns,
-    injuries: state.injuries.filter((i) => profile === "health" || i.athleteId === athleteId),
+  };
+  if (profile === "medical-physio") {
+    return {
+      ...common,
+      alerts: state.alerts,
+      checkIns: athleteChecks.map(
+        ({
+          emotionalState: _emotionalState,
+          mentalFatigue: _mentalFatigue,
+          preGameStress: _preGameStress,
+          nutritionQuestion: _nutritionQuestion,
+          hydrationMl: _hydrationMl,
+          ...checkIn
+        }) => checkIn,
+      ),
+      injuries: state.injuries,
+      clinicalRecords: state.clinicalRecords,
+      providencias: state.providencias,
+      consents: consentForProfile,
+    };
+  }
+  if (profile === "psychology") {
+    const checkIns = athleteChecks.map((checkIn) => ({
+      id: checkIn.id,
+      athleteId: checkIn.athleteId,
+      day: checkIn.day,
+      energy: checkIn.energy,
+      sleep: checkIn.sleep,
+      fatigue: checkIn.fatigue,
+      ...(checkIn.emotionalState ? { emotionalState: checkIn.emotionalState } : {}),
+      ...(checkIn.mentalFatigue !== undefined ? { mentalFatigue: checkIn.mentalFatigue } : {}),
+      ...(checkIn.preGameStress !== undefined ? { preGameStress: checkIn.preGameStress } : {}),
+      cycle: checkIn.cycle,
+      ...(checkIn.cyclePhase ? { cyclePhase: checkIn.cyclePhase } : {}),
+      ...(checkIn.cycleSymptoms ? { cycleSymptoms: checkIn.cycleSymptoms } : {}),
+      ...(checkIn.cycleIntensity !== undefined ? { cycleIntensity: checkIn.cycleIntensity } : {}),
+      ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
+    }));
+    return {
+      athletes: athletes.map(({ id, name, initials, number, position }) => ({
+        id,
+        name,
+        initials,
+        number,
+        position,
+      })),
+      checkIns,
+      psychologyRecords: state.psychologyRecords,
+      consents: consentForProfile,
+    };
+  }
+  if (profile === "nutrition") {
+    const checkIns = athleteChecks.map((checkIn) => ({
+      id: checkIn.id,
+      athleteId: checkIn.athleteId,
+      day: checkIn.day,
+      energy: checkIn.energy,
+      recovery: checkIn.recovery,
+      cycle: checkIn.cycle,
+      ...(checkIn.cyclePhase ? { cyclePhase: checkIn.cyclePhase } : {}),
+      ...(checkIn.cycleSymptoms ? { cycleSymptoms: checkIn.cycleSymptoms } : {}),
+      ...(checkIn.cycleIntensity !== undefined ? { cycleIntensity: checkIn.cycleIntensity } : {}),
+      ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
+      ...(checkIn.hydrationMl !== undefined ? { hydrationMl: checkIn.hydrationMl } : {}),
+      ...(checkIn.nutritionQuestion ? { nutritionQuestion: checkIn.nutritionQuestion } : {}),
+    }));
+    return {
+      athletes: athletes.map(({ id, name, initials, number, position }) => ({
+        id,
+        name,
+        initials,
+        number,
+        position,
+      })),
+      checkIns,
+      nutritionPlans: state.nutritionPlans,
+      nutritionWeekPlans: state.nutritionWeekPlans ?? [],
+      hydrationLogs: state.hydrationLogs,
+      nutritionAdherence: state.nutritionAdherence,
+      nutritionQuestions: state.nutritionQuestions,
+      consents: consentForProfile,
+    };
+  }
+  return {
+    ...common,
+    alerts: state.alerts.filter((a) => a.athleteId === athleteId),
+    checkIns: athleteChecks.filter((checkIn) => checkIn.athleteId === athleteId),
+    injuries: state.injuries.filter((i) => i.athleteId === athleteId),
     clinicalRecords: state.clinicalRecords.filter((record) => record.athleteId === athleteId),
-    providencias: state.providencias.filter(
-      (p) => profile === "health" || p.athleteId === athleteId,
-    ),
-    consents: state.consents.filter((c) => profile === "health" || c.athleteId === athleteId),
-    nutritionPlans,
+    providencias: state.providencias.filter((p) => p.athleteId === athleteId),
+    consents: consentForProfile,
+    psychologyRecords: state.psychologyRecords.filter((record) => record.athleteId === athleteId),
+    nutritionPlans: state.nutritionPlans.filter((plan) => plan.athleteId === athleteId),
+    nutritionWeekPlans: (state.nutritionWeekPlans ?? []).filter((plan) => plan.athleteId === athleteId),
+    hydrationLogs: state.hydrationLogs.filter((log) => log.athleteId === athleteId),
+    nutritionAdherence: state.nutritionAdherence.filter((item) => item.athleteId === athleteId),
+    nutritionQuestions: state.nutritionQuestions.filter((item) => item.athleteId === athleteId),
   };
 }
 export function sleepLabel(hours: number) {
@@ -638,24 +1500,28 @@ export function sleepLabel(hours: number) {
 }
 
 export function hasNutritionCycleConsent(state: DemoState, athleteId: string) {
-  return state.consents.some((c) => c.athleteId === athleteId && c.nutrition === true);
+  return state.consents.some(
+    (c) => c.athleteId === athleteId && c.cycle?.nutrition === true,
+  );
 }
 
 export function hasClinicalCycleConsent(state: DemoState, athleteId: string) {
-  return state.consents.some((c) => c.athleteId === athleteId && c.cycle === true);
+  return state.consents.some(
+    (c) => c.athleteId === athleteId && c.cycle?.medicalPhysio === true,
+  );
 }
 
 export function publishNutritionPlan(
   state: DemoState,
   athleteId: string,
-  patch: Partial<Omit<NutritionPlan, "athleteId">> & {
+  patch: Partial<Omit<NutritionWeekPlan, "athleteId">> & {
     publishedText?: string | undefined;
     approvedByAI?: boolean | undefined;
     logisticNoteForStaff?: string | undefined;
   },
 ): DemoState {
-  const existing = (state.nutritionPlans ?? []).find((plan) => plan.athleteId === athleteId);
-  const base: NutritionPlan = existing ?? {
+  const existing = (state.nutritionWeekPlans ?? []).find((plan) => plan.athleteId === athleteId);
+  const base: NutritionWeekPlan = existing ?? {
     athleteId,
     hydrationTargetMl: 2600,
     hydrationAdherencePct: 0,
@@ -668,7 +1534,7 @@ export function publishNutritionPlan(
   };
   const now = "Hoje · agora";
   const { logisticNoteForStaff, publishedText, approvedByAI, ...planPatch } = patch;
-  const nextPlan: NutritionPlan = {
+  const nextPlan: NutritionWeekPlan = {
     ...base,
     ...planPatch,
     athleteId,
@@ -677,9 +1543,9 @@ export function publishNutritionPlan(
     ...(logisticNoteForStaff ? { logisticNote: logisticNoteForStaff, logisticPublishedAt: now } : {}),
   };
 
-  const plans = (state.nutritionPlans ?? []).some((plan) => plan.athleteId === athleteId)
-    ? (state.nutritionPlans ?? []).map((plan) => (plan.athleteId === athleteId ? nextPlan : plan))
-    : [...(state.nutritionPlans ?? []), nextPlan];
+  const plans = (state.nutritionWeekPlans ?? []).some((plan) => plan.athleteId === athleteId)
+    ? (state.nutritionWeekPlans ?? []).map((plan) => (plan.athleteId === athleteId ? nextPlan : plan))
+    : [...(state.nutritionWeekPlans ?? []), nextPlan];
 
   const logisticProvidencia: Providencia | null = logisticNoteForStaff
     ? {
@@ -695,7 +1561,7 @@ export function publishNutritionPlan(
 
   return {
     ...state,
-    nutritionPlans: plans,
+    nutritionWeekPlans: plans,
     providencias: logisticProvidencia ? [...state.providencias, logisticProvidencia] : state.providencias,
   };
 }

@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AccessibilityProvider } from "@/features/tpm/accessibility";
 import { DemoProvider } from "@/features/tpm/store";
 import { Button } from "@/components/ui/button";
 
@@ -104,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -133,9 +134,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <DemoProvider>
-        <Outlet />
-      </DemoProvider>
+      <AccessibilityProvider>
+        <DemoProvider>
+          <Outlet />
+        </DemoProvider>
+      </AccessibilityProvider>
     </QueryClientProvider>
   );
 }

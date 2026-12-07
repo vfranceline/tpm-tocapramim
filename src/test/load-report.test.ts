@@ -21,7 +21,7 @@ describe("load review report", () => {
     const html = buildLoadReportHtml({
       athlete,
       alert,
-      checkIns: seed.checkIns,
+      checkIns: seed.checkIns.filter((c) => c.athleteId === athlete.id),
       generatedAt: "06/12/2026, 11:00",
     });
 

@@ -42,6 +42,7 @@ import {
 } from "recharts";
 import { useState, type ReactNode } from "react";
 import { useDemo } from "./store";
+import { AccessibilityMenu } from "./accessibility";
 import { ThemeToggle } from "./theme-toggle";
 import type { Profile, Status, CheckIn } from "@/data/demo";
 export const profiles = [
@@ -62,7 +63,7 @@ export const profiles = [
     description: "Um olhar atento para o elenco. Decisões com mais cuidado.",
   },
   {
-    key: "health" as const,
+    key: "medical-physio" as const,
     path: "/saude" as const,
     label: "Profissional de Saúde",
     icon: Stethoscope,
@@ -123,7 +124,11 @@ export function Brand() {
           <span className="brand-letter-green">P</span>
           <span className="brand-letter-blue">M</span>
         </span>
-        <span className="brand-subtitle block">Toca Pra Mim</span>
+        <span className="brand-subtitle block">
+          <span className="brand-letter-pink">Toca</span>
+          <span className="brand-letter-green">Pra</span>
+          <span className="brand-letter-blue">Mim</span>
+        </span>
       </span>
     </Link>
   );
@@ -136,7 +141,7 @@ export function DemoLabel() {
     </span>
   );
 }
-export function Header({ profile }: { profile?: Profile }) {
+export function Header({ profile, profileLabel }: { profile?: Profile; profileLabel?: string }) {
   const selected = profiles.find((p) => p.key === profile);
   return (
     <header className="app-header">
@@ -145,11 +150,14 @@ export function Header({ profile }: { profile?: Profile }) {
         {profile && (
           <>
             <span className="header-divider" />
-            <span className="header-context text-sm text-muted-foreground">{selected?.label}</span>
+            <span className="header-context text-sm text-muted-foreground">
+              {profileLabel ?? selected?.label}
+            </span>
           </>
         )}
       </div>
       <div className="header-right">
+        <AccessibilityMenu />
         <ThemeToggle />
         <DemoLabel />
         {profile ? (
@@ -267,59 +275,81 @@ export function StatusBadge({ status }: { status: Status }) {
     </span>
   );
 }
+export type WorkspaceTab = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  count?: number;
+};
+export type WorkspaceUser = {
+  name: string;
+  role: string;
+  initials: string;
+};
 export function Workspace({
   profile,
   tab,
   setTab,
   alertCount = 0,
-  healthRole = "Fisioterapeuta",
+  tabs: customTabs,
+  user: customUser,
+  sidebarLabel,
+  profileLabel,
   children,
 }: {
-  profile: "coach" | "health";
+  profile: "coach" | "medical-physio";
   tab: string;
   setTab: (value: string) => void;
   alertCount?: number;
-  healthRole?: string;
+  tabs?: WorkspaceTab[];
+  user?: WorkspaceUser;
+  sidebarLabel?: string;
+  profileLabel?: string;
   children: ReactNode;
 }) {
-  const health = profile === "health";
-  const tabs = health
+  const health = profile === "medical-physio";
+  const resolvedUser: WorkspaceUser =
+    customUser ??
+    (health
+      ? { name: "Profissional de Saúde", role: "Equipe de Saúde", initials: "PS" }
+      : { name: "Marcos Lima", role: "Treinador · Sub-20", initials: "ML" });
+  const defaultTabs: WorkspaceTab[] = health
     ? [
+        { id: "alerts", label: "Alertas", icon: Bell, count: alertCount },
         { id: "athletes", label: "Atletas", icon: Users },
-        { id: "alerts", label: "Alertas", icon: Bell },
-        ...(healthRole === "Nutricionista"
-          ? [{ id: "nutrition", label: "Nutrição", icon: HeartPulse }]
-          : []),
         { id: "contents", label: "Conteúdos preventivos", icon: BookOpenCheck },
       ]
     : [
         { id: "overview", label: "Visão geral", icon: LayoutDashboard },
-        { id: "alerts", label: "Alertas", icon: Bell },
+        { id: "alerts", label: "Alertas", icon: Bell, count: alertCount },
       ];
+  const tabs = customTabs ?? defaultTabs;
+  const resolvedProfileLabel = profileLabel ?? (health ? resolvedUser.role : undefined);
   return (
     <>
-      <Header profile={profile} />
+      <Header profile={profile} {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})} />
       <div className="workspace">
         <aside className="sidebar">
           <p className="sidebar-label">
-            {health ? "Cuidado e acompanhamento" : "Gestão do elenco"}
+            {sidebarLabel ?? (health ? "Cuidado e acompanhamento" : "Gestão do elenco")}
           </p>
           <nav aria-label="Navegação principal">
-            {tabs.map((t) => (
-              <Button
-                key={t.id}
-                variant="ghost"
-                className={`nav-item ${tab === t.id ? "active" : ""}`}
-                onClick={() => setTab(t.id)}
-                aria-current={tab === t.id ? "page" : undefined}
-              >
-                <t.icon />
-                {t.label}
-                {t.id === "alerts" && alertCount > 0 && (
-                  <span className="nav-count">{alertCount}</span>
-                )}
-              </Button>
-            ))}
+            {tabs.map((t) => {
+              const badgeCount = t.count ?? (t.id === "alerts" ? alertCount : 0);
+              return (
+                <Button
+                  key={t.id}
+                  variant="ghost"
+                  className={`nav-item ${tab === t.id ? "active" : ""}`}
+                  onClick={() => setTab(t.id)}
+                  aria-current={tab === t.id ? "page" : undefined}
+                >
+                  <t.icon />
+                  {t.label}
+                  {badgeCount > 0 && <span className="nav-count">{badgeCount}</span>}
+                </Button>
+              );
+            })}
           </nav>
           <div className="sidebar-bottom">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -327,10 +357,10 @@ export function Workspace({
               Ambiente de demonstração
             </div>
             <div className="sidebar-user">
-              <div className="avatar">{health ? "HD" : "ML"}</div>
+              <div className="avatar">{resolvedUser.initials}</div>
               <div>
-                <strong>{health ? "Dra. Helena Duarte" : "Marcos Lima"}</strong>
-                <span>{health ? healthRole : "Treinador · Sub-20"}</span>
+                <strong>{resolvedUser.name}</strong>
+                <span>{resolvedUser.role}</span>
               </div>
             </div>
           </div>
@@ -394,33 +424,57 @@ export function EvolutionChart({
   checks,
   functional = false,
   load = 124,
+  mode,
 }: {
-  checks?: CheckIn[];
+  checks?: Array<
+    Pick<CheckIn, "day" | "sleep"> &
+      Partial<Pick<CheckIn, "fatigue" | "energy" | "mentalFatigue" | "preGameStress">>
+  >;
   functional?: boolean;
   load?: number;
+  mode?: "clinical" | "functional" | "psychology";
 }) {
-  const data = functional
-    ? [
-        { day: "09 nov", load: 85, recovery: 85 },
-        { day: "16 nov", load: 96, recovery: 78 },
-        { day: "23 nov", load: 100, recovery: 72 },
-        { day: "30 nov", load: 108, recovery: 65 },
-        { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
-      ]
-    : (checks ?? [])
-        .slice(-14)
-        .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue }));
+  const resolvedMode = mode ?? (functional ? "functional" : "clinical");
+  const data =
+    resolvedMode === "functional"
+      ? [
+          { day: "09 nov", load: 85, recovery: 85 },
+          { day: "16 nov", load: 96, recovery: 78 },
+          { day: "23 nov", load: 100, recovery: 72 },
+          { day: "30 nov", load: 108, recovery: 65 },
+          { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
+        ]
+      : resolvedMode === "psychology"
+        ? (checks ?? []).slice(-14).map((c) => ({
+            day: c.day,
+            sleep: +c.sleep.toFixed(1),
+            preGameStress: c.preGameStress ?? 0,
+            energy: c.energy ?? 0,
+          }))
+        : (checks ?? [])
+            .slice(-14)
+            .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue ?? 0 }));
   return (
     <>
       <div className="chart-legend">
         <span>
           <i className="legend-line" />
-          {functional ? "Carga relativa (%)" : "Sono (horas)"}
+          {resolvedMode === "functional" ? "Carga relativa (%)" : "Sono (horas)"}
         </span>
         <span>
           <i className="legend-line dashed" />
-          {functional ? "Recuperação (%)" : "Fadiga (1–5)"}
+          {resolvedMode === "functional"
+            ? "Recuperação (%)"
+            : resolvedMode === "psychology"
+              ? "Estresse pré-jogo (1–5)"
+              : "Fadiga (1–5)"}
         </span>
+        {resolvedMode === "psychology" && (
+          <span>
+            <i className="legend-line dotted" />
+            Disposição (1–5)
+          </span>
+        )}
       </div>
       <div className="chart">
         <ClientOnly fallback={<div className="h-full bg-background" />}>
@@ -454,12 +508,16 @@ export function EvolutionChart({
                       ? "Recuperação (%)"
                       : name === "sleep"
                         ? "Sono (h)"
-                        : "Fadiga",
+                        : name === "preGameStress"
+                          ? "Estresse pré-jogo"
+                          : name === "energy"
+                            ? "Disposição"
+                            : "Fadiga",
                 ]}
               />
               <Line
                 type="monotone"
-                dataKey={functional ? "load" : "sleep"}
+                dataKey={resolvedMode === "functional" ? "load" : "sleep"}
                 stroke="var(--data)"
                 strokeWidth={2.5}
                 dot={false}
@@ -467,17 +525,58 @@ export function EvolutionChart({
               />
               <Line
                 type="monotone"
-                dataKey={functional ? "recovery" : "fatigue"}
+                dataKey={
+                  resolvedMode === "functional"
+                    ? "recovery"
+                    : resolvedMode === "psychology"
+                      ? "preGameStress"
+                      : "fatigue"
+                }
                 stroke="var(--data)"
                 strokeWidth={2}
                 strokeDasharray="4 4"
                 dot={false}
               />
+              {resolvedMode === "psychology" && (
+                <Line
+                  type="monotone"
+                  dataKey="energy"
+                  stroke="var(--readiness)"
+                  strokeWidth={2}
+                  strokeDasharray="2 3"
+                  dot={false}
+                />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </ClientOnly>
       </div>
     </>
+  );
+}
+export type TimelineEntry = {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  lines: string[];
+  time: string;
+};
+export function Timeline({ items }: { items: TimelineEntry[] }) {
+  return (
+    <div className="timeline">
+      {items.map((item) => (
+        <div className="timeline-item" key={item.id}>
+          <span className="timeline-icon">{item.icon}</span>
+          <div>
+            <strong>{item.title}</strong>
+            {item.lines.map((line, index) => (
+              <p key={`${item.id}-${index}`}>{line}</p>
+            ))}
+            <time>{item.time}</time>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 export function LockedCycle() {
