@@ -238,9 +238,7 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
             <Accessibility className="h-5 w-5 text-primary" aria-hidden="true" />
             Acessibilidade
           </SheetTitle>
-          <SheetDescription>
-            Ajuste leitura, contraste e movimento. As preferências ficam salvas neste dispositivo.
-          </SheetDescription>
+          <SheetDescription>Preferências salvas neste dispositivo.</SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-col gap-6">
@@ -271,14 +269,9 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           </fieldset>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a11y-high-contrast" className="text-sm font-semibold text-foreground">
-                Alto contraste (AAA)
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Reforça bordas, textos e foco para máxima legibilidade.
-              </span>
-            </div>
+            <Label htmlFor="a11y-high-contrast" className="text-sm font-semibold text-foreground">
+              Alto contraste (AAA)
+            </Label>
             <Switch
               id="a11y-high-contrast"
               checked={preferences.highContrast}
@@ -287,14 +280,9 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a11y-reading-font" className="text-sm font-semibold text-foreground">
-                Fonte de leitura limpa
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Substitui Fraunces por DM Sans nos títulos.
-              </span>
-            </div>
+            <Label htmlFor="a11y-reading-font" className="text-sm font-semibold text-foreground">
+              Fonte de leitura limpa
+            </Label>
             <Switch
               id="a11y-reading-font"
               checked={preferences.cleanReadingFont}
@@ -303,14 +291,9 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a11y-reduce-motion" className="text-sm font-semibold text-foreground">
-                Reduzir movimento
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Desativa transições e animações, complementando o sistema.
-              </span>
-            </div>
+            <Label htmlFor="a11y-reduce-motion" className="text-sm font-semibold text-foreground">
+              Reduzir movimento
+            </Label>
             <Switch
               id="a11y-reduce-motion"
               checked={preferences.reduceMotion}

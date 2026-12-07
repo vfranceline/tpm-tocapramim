@@ -111,7 +111,6 @@ function validateSleep(hoursValue: string, minutesValue: string): SleepValidatio
 function ObservationDisclosure({
   id,
   topic,
-  label,
   placeholder,
   value,
   open,
@@ -120,7 +119,6 @@ function ObservationDisclosure({
 }: {
   id: string;
   topic: string;
-  label: string;
   placeholder: string;
   value: string;
   open: boolean;
@@ -141,7 +139,9 @@ function ObservationDisclosure({
       </button>
       {open && (
         <label className="checkin-observation" htmlFor={id}>
-          <span>{label}</span>
+          <span>
+            Observação (opcional)<span className="sr-only"> sobre {topic}</span>
+          </span>
           <textarea
             id={id}
             className="input"
@@ -429,11 +429,9 @@ export function AthleteApp() {
                     )}
                     <div>
                       <strong>{athlete.status}</strong>
-                      <p>
-                        {athlete.status === "Em acompanhamento"
-                          ? "Você está sendo acompanhada pela equipe."
-                          : "Um pouco mais de cuidado com você."}
-                      </p>
+                      {athlete.status !== "Em acompanhamento" && (
+                        <p>Um pouco mais de cuidado com você.</p>
+                      )}
                     </div>
                   </div>
                   <div className="week-metrics">
@@ -476,7 +474,7 @@ export function AthleteApp() {
                         <span className="avatar">{authorInitials || "HD"}</span>
                         <div>
                           <strong>{authorName}</strong>
-                          <span>Orientação · {authorSpecialty}</span>
+                          <span>{authorSpecialty}</span>
                         </div>
                         <CircleCheck size={17} className="ml-auto text-data" />
                       </div>
@@ -495,10 +493,7 @@ export function AthleteApp() {
                     <Check />
                   </span>
                   <h1>Check-in registrado.</h1>
-                  <p>
-                    Obrigada por ouvir o seu corpo, {firstName}. Cada registro ajuda a cuidar da sua
-                    trajetória.
-                  </p>
+                  <p>Obrigada por se escutar, {firstName}. Seu registro ajuda a cuidar de você.</p>
                   <div className="panel text-left">
                     <div className="flex items-center gap-2 text-data">
                       <HeartPulse size={19} />
@@ -506,8 +501,8 @@ export function AthleteApp() {
                     </div>
                     <p className="mb-0 text-sm">
                       {view.alerts.some((a) => a.isNew)
-                        ? "Os sinais registrados sugerem avaliação. Sua equipe de saúde recebeu um alerta de atenção."
-                        : "Seu registro já está disponível para o acompanhamento da equipe de saúde."}
+                        ? "Sua equipe de saúde recebeu um alerta para acompanhar você de perto."
+                        : "Sua equipe de saúde já pode ver seu registro."}
                     </p>
                   </div>
                   <Button size="lg" className="w-full" onClick={() => setTab("home")}>
@@ -531,7 +526,6 @@ export function AthleteApp() {
                     </Button>
                   )}
                   <h1>Seu check-in de hoje</h1>
-                  <p className="intro-text">Um momento para ouvir o seu corpo.</p>
                   <div className="checkin-stepper">
                     <div className="checkin-stepper-top">
                       <span className="checkin-step-kicker">{currentStepMeta?.kicker}</span>
@@ -576,7 +570,6 @@ export function AthleteApp() {
                           <ObservationDisclosure
                             id="energy-observation"
                             topic="disposição"
-                            label="Observação sobre disposição · opcional"
                             placeholder="Quer contar algo sobre sua disposição?"
                             value={energyObservation}
                             open={showEnergyObs}
@@ -595,7 +588,6 @@ export function AthleteApp() {
                           <ObservationDisclosure
                             id="fatigue-observation"
                             topic="cansaço"
-                            label="Observação sobre cansaço · opcional"
                             placeholder="Como o cansaço aparece para você?"
                             value={fatigueObservation}
                             open={showFatigueObs}
@@ -614,7 +606,6 @@ export function AthleteApp() {
                           <ObservationDisclosure
                             id="recovery-observation"
                             topic="recuperação"
-                            label="Observação sobre recuperação · opcional"
                             placeholder="Quer registrar algo sobre sua recuperação?"
                             value={recoveryObservation}
                             open={showRecoveryObs}
@@ -624,10 +615,6 @@ export function AthleteApp() {
                         </div>
                         <div>
                           <span className="field-label">Sono registrado pelo relógio</span>
-                          <p className="small-muted mt-1">
-                            Demonstração de sincronização com sistemas de saúde de relógios
-                            inteligentes.
-                          </p>
                           <div
                             className="sleep-sources"
                             role="group"
@@ -677,8 +664,7 @@ export function AthleteApp() {
                           </div>
                           <p className="sleep-demo-note">
                             <Info />
-                            Leitura fictícia para demonstração; não há conexão real com o
-                            dispositivo.
+                            Dados fictícios de demonstração (sem conexão real com o relógio).
                           </p>
                           {!sleepSynced && (
                             <details className="sleep-manual" open={sleepManualOpen}>
@@ -688,7 +674,7 @@ export function AthleteApp() {
                                   setSleepManualOpen((open) => !open);
                                 }}
                               >
-                                Sem relógio? Informar duração manualmente
+                                Informar sono manualmente
                               </summary>
                               <div className="mt-3 grid grid-cols-2 gap-3">
                                 <label className="field" htmlFor="sleep-hours">
@@ -754,7 +740,7 @@ export function AthleteApp() {
                       <>
                         <div>
                           <span className="field-label">
-                            Dor ou desconforto? Selecione todas as regiões
+                            Alguma dor ou desconforto? Marque onde sentir
                           </span>
                           <div className="regions" role="group" aria-label="Região do desconforto">
                             {[
@@ -839,11 +825,10 @@ export function AthleteApp() {
                     {step === 2 && (
                       <>
                         <div className="private-field">
-                          <span className="field-label">
-                            <LockKeyhole size={16} />
-                            Ciclo menstrual <span className="small-muted">· opcional</span>
-                          </span>
-                          <p>Só você vê. Você escolhe com quem compartilhar.</p>
+                          <p className="flex items-center gap-2">
+                            <LockKeyhole size={16} aria-hidden="true" />
+                            <span>Só você vê. Você escolhe com quem compartilhar.</span>
+                          </p>
                           <div className="field">
                             <label htmlFor="cycle-phase" className="field-label">
                               Fase do ciclo
@@ -865,7 +850,7 @@ export function AthleteApp() {
                             </select>
                           </div>
                           <fieldset className="cycle-symptoms">
-                            <legend>Sintomas · selecione os que se aplicam</legend>
+                            <legend>Sintomas</legend>
                             {[
                               "Cólicas",
                               "Dor de cabeça",
@@ -942,7 +927,6 @@ export function AthleteApp() {
             {tab === "history" && (
               <div className="fade-in">
                 <h1>Sua trajetória</h1>
-                <p className="intro-text">Cada passo faz parte da sua história.</p>
                 <div className="panel">
                   <h2 className="text-lg mb-4">Últimos 14 dias</h2>
                   <EvolutionChart checks={checks} />
@@ -1058,19 +1042,19 @@ const CYCLE_NUTRITION_GUIDANCE: Record<
 > = {
   Menstrual: {
     title: "Fase menstrual",
-    tip: "Capriche em alimentos ricos em ferro (feijões, folhas escuras, carnes ou leguminosas) combinados com vitamina C, além de magnésio e hidratação regular para apoiar seu conforto e energia.",
+    tip: "Priorize ferro (feijões, folhas escuras, carnes) com vitamina C, magnésio e água para mais conforto e energia.",
   },
   Folicular: {
     title: "Fase folicular",
-    tip: "Bom momento para manter suporte energético consistente com carboidratos variados e proteínas ao longo do dia, sustentando treinos intensos e adaptação.",
+    tip: "Mantenha carboidratos variados e proteínas ao longo do dia para sustentar treinos mais intensos.",
   },
   Ovulatória: {
     title: "Fase ovulatória",
-    tip: "Mantenha constância hídrica antes e depois dos treinos e garanta refeições de recuperação completas para acompanhar a intensidade em campo.",
+    tip: "Capriche na água antes e depois do treino e em refeições completas de recuperação.",
   },
   Lútea: {
     title: "Fase lútea",
-    tip: "Prefira refeições equilibradas com carboidratos complexos, fibras suaves e fontes de magnésio para conforto digestivo e energia estável durante o dia.",
+    tip: "Prefira carboidratos complexos, fibras suaves e magnésio para conforto digestivo e energia estável.",
   },
 };
 
@@ -1085,7 +1069,7 @@ function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
     return CYCLE_NUTRITION_GUIDANCE["Lútea"];
   return {
     title: "Escuta do corpo ao longo do ciclo",
-    tip: "Suas necessidades de energia disponível e hidratação variam naturalmente ao longo do mês. Se quiser, registre a fase no check-in para receber dicas alinhadas ao seu momento.",
+    tip: "Se quiser, registre a fase do ciclo no check-in para receber dicas alinhadas ao seu momento.",
   };
 }
 
@@ -1119,7 +1103,6 @@ export function NutritionTab() {
         .filter((log) => log.date.slice(0, 10) === dayKey)
         .reduce((sum, log) => sum + log.amountMl + (log.baselineMl ?? 0), 0)
     : 0;
-  const hasHydrationRecord = loggedHydrationMl > 0 || typeof latestCheckInHydration === "number";
   const hydrationMl = loggedHydrationMl > 0 ? loggedHydrationMl : (latestCheckInHydration ?? 1800);
   const hydrationLiters = (Math.round(hydrationMl / 100) / 10).toFixed(1);
   const hydrationGoalLiters = (DAILY_HYDRATION_GOAL_ML / 1000).toFixed(1);
@@ -1135,8 +1118,8 @@ export function NutritionTab() {
     ? "Semana de carga alta · prioridade em reposição"
     : "Ritmo equilibrado · foco em energia constante";
   const weeklyFocusNote = highLoadWeek
-    ? "Com o volume elevado de treinos, garantir energia disponível evita fadiga acumulada e protege sua recuperação."
-    : "Mantenha refeições regulares ao longo do dia para sustentar sua disposição em campo e fora dele.";
+    ? "Treinos mais intensos pedem reposição caprichada para proteger sua recuperação."
+    : "Refeições regulares ao longo do dia ajudam a manter sua disposição.";
 
   const latestCycleCheckIn = [...view.checkIns]
     .reverse()
@@ -1151,11 +1134,8 @@ export function NutritionTab() {
   return (
     <div className="fade-in athlete-nutrition">
       <div className="athlete-nutrition-header">
-        <p className="eyebrow">Cuidado e energia</p>
         <h1>Sua energia em campo</h1>
-        <p className="intro-text">
-          Nutrir o corpo é cuidar da sua força e recuperação, sem pressões.
-        </p>
+        <p className="intro-text">Nutrir o corpo é cuidar da sua força, sem pressões.</p>
       </div>
 
       <section
@@ -1165,14 +1145,7 @@ export function NutritionTab() {
         <div className="athlete-nutrition-hydration-row">
           <div className="athlete-nutrition-hydration-label">
             <Droplets size={17} className="text-data" />
-            <div>
-              <span>Hidratação do dia</span>
-              <small>
-                {hasHydrationRecord
-                  ? "Registro recente de hidratação"
-                  : "Referência diária acolhedora"}
-              </small>
-            </div>
+            <span>Hidratação do dia</span>
           </div>
           <strong
             className="athlete-nutrition-hydration-value"
@@ -1227,10 +1200,7 @@ export function NutritionTab() {
         className="panel athlete-nutrition-recovery"
         aria-labelledby="nutrition-recovery-title"
       >
-        <div>
-          <h2 id="nutrition-recovery-title">Recuperação</h2>
-          <p>Pequenos combinados ajudam a cuidar da sua energia, no seu ritmo.</p>
-        </div>
+        <h2 id="nutrition-recovery-title">Recuperação</h2>
         <Button
           type="button"
           variant={recoveryAdherence?.completed ? "default" : "outline"}
@@ -1255,10 +1225,7 @@ export function NutritionTab() {
             </span>
             <div>
               <strong>Pré-treino · 60 a 90 min antes</strong>
-              <p>
-                Carboidratos de fácil digestão (ex.: fruta, pão ou tapioca) e um copo de água para
-                entrar em campo com energia estável.
-              </p>
+              <p>Fruta, pão ou tapioca e um copo de água para começar com energia.</p>
             </div>
           </div>
           <div className="timeline-item">
@@ -1267,10 +1234,7 @@ export function NutritionTab() {
             </span>
             <div>
               <strong>Durante o treino · pausas e intervalo</strong>
-              <p>
-                Pequenos goles de água com frequência e reposição leve em sessões mais longas ou de
-                calor intenso.
-              </p>
+              <p>Goles frequentes de água; em treinos longos ou quentes, faça reposição leve.</p>
             </div>
           </div>
           <div className="timeline-item">
@@ -1280,8 +1244,8 @@ export function NutritionTab() {
             <div>
               <strong>Pós-treino · até 45 min após</strong>
               <p>
-                Combine carboidratos e proteínas (ex.: iogurte com aveia, vitamina ou refeição
-                completa) para recuperar força e disposição.
+                Combine carboidrato e proteína (iogurte com aveia, vitamina ou refeição) para
+                recuperar.
               </p>
             </div>
           </div>
@@ -1337,20 +1301,7 @@ export function NutritionTab() {
         ) : (
           <article className="panel athlete-nutrition-empty">
             <strong>Suas orientações individuais aparecerão aqui</strong>
-            <p>
-              Ainda não há um plano individual publicado por Nut. Sofia Ribeiro. Quando a nutrição
-              registrar combinados para sua rotina, tudo ficará reunido neste espaço. Leve suas
-              dúvidas e percepções para a próxima conversa com a equipe.
-            </p>
-            <ul className="athlete-nutrition-tips">
-              <li>
-                Leve sua garrafinha para o treino e hidrate-se em pequenos goles ao longo do dia.
-              </li>
-              <li>
-                Evite ficar longos períodos sem comer após treinos intensos: repor energia protege
-                sua recuperação.
-              </li>
-            </ul>
+            <p>Quando Nut. Sofia Ribeiro publicar seu plano, ele aparecerá aqui.</p>
           </article>
         )}
       </section>
@@ -1360,7 +1311,6 @@ export function NutritionTab() {
         aria-labelledby="nutrition-question-title"
       >
         <h2 id="nutrition-question-title">Converse com a Nutrição</h2>
-        <p>Você pode perguntar ou contar como está se sentindo com o plano.</p>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -1370,12 +1320,12 @@ export function NutritionTab() {
           }}
         >
           <label className="field">
-            <span>Alguma dúvida ou desconforto com o plano de hoje?</span>
+            <span>Sua dúvida ou percepção</span>
             <input
               className="input"
               value={nutritionQuestion}
               onChange={(event) => setNutritionQuestion(event.target.value)}
-              placeholder="Escreva sua dúvida ou percepção"
+              placeholder="Ex.: senti desconforto no pré-treino"
               maxLength={280}
               required
             />
@@ -1502,7 +1452,7 @@ function IdentityTab({
           <ShieldCheck />
         </span>
         <div>
-          <p className="eyebrow">Perfil portátil e longitudinal</p>
+          <p className="eyebrow">Seu perfil portátil</p>
           <h1>Identidade de Saúde Esportiva Digital</h1>
         </div>
       </div>
@@ -1695,7 +1645,7 @@ function IdentityTab({
           <CircleCheck />
           <div>
             <strong>Acesso concedido até {formatDate(successUntil)}</strong>
-            <p>O compartilhamento foi registrado no histórico de acessos.</p>
+            <p>Salvo no histórico de acessos abaixo.</p>
           </div>
         </div>
       )}
@@ -1706,10 +1656,7 @@ function IdentityTab({
       {wizardOpen && (
         <section className="panel share-wizard">
           <div className="share-wizard-heading">
-            <div>
-              <p className="eyebrow">Compartilhamento seguro</p>
-              <h2>Compartilhar identidade</h2>
-            </div>
+            <h2>Compartilhar identidade</h2>
             <Button
               variant="quiet"
               size="icon"
@@ -1767,9 +1714,7 @@ function IdentityTab({
 
           {step === 1 && (
             <div className="share-step-content">
-              <p className="small-muted">
-                Escolha quais partes da sua trajetória poderão ser consultadas.
-              </p>
+              <p className="small-muted">Escolha o que compartilhar.</p>
               {shareSectionLabels.map(({ key, label }) => (
                 <div
                   className={`share-section-choice ${key === "cycle" ? "private" : ""}`}
@@ -1818,7 +1763,7 @@ function IdentityTab({
           {step === 2 && (
             <div className="share-step-content">
               <p className="small-muted">
-                O acesso será encerrado automaticamente ao fim do prazo. Você pode revogar antes.
+                O acesso expira no prazo escolhido e você pode revogar antes.
               </p>
               <div className="share-validity-options" role="group" aria-label="Validade do acesso">
                 {([30, 90] as const).map((days) => (
@@ -1969,7 +1914,7 @@ function ClubPreview({
         {sections.evaluations && (
           <div>
             <h4>Avaliações físicas e funcionais</h4>
-            <p>Carga semanal: {athlete.load}% da média · registros de sono e recuperação.</p>
+            <p>Carga semanal: {athlete.load}% da média</p>
             <EvolutionChart checks={checkIns} />
           </div>
         )}
@@ -2031,7 +1976,6 @@ function WalletTab({ onBack }: { onBack: () => void }) {
 
       <div className="wallet-title">
         <h1>Carteira da Atleta</h1>
-        <p>Sua Identidade Esportiva está ativa</p>
       </div>
 
       <button
@@ -2136,7 +2080,7 @@ function WalletTab({ onBack }: { onBack: () => void }) {
               </span>
             </span>
             <span className="cie-back-seal">
-              Documento portátil e longitudinal · Protegido por consentimento da atleta
+              Documento portátil · Protegido pelo seu consentimento
             </span>
           </span>
         </span>
@@ -2352,7 +2296,6 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
           <HistoryIcon />
           Registro de acessos
         </h2>
-        <p className="small-muted">Veja quem consultou informações ou recebeu uma autorização.</p>
         {accessEntries.length ? (
           <div className="privacy-access-list">
             {accessEntries.map((entry) => (
@@ -2374,27 +2317,23 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
           <div className="panel privacy-empty">
             <Eye size={20} />
             <p>Nenhum acesso registrado ainda.</p>
-            <span>
-              Quando um perfil autorizado consultar seus dados, o registro aparecerá aqui.
-            </span>
+            <span>Os acessos autorizados aparecerão aqui.</span>
           </div>
         )}
       </section>
       <section className="panel longitudinal-privacy-note">
         <ShieldCheck />
         <div>
-          <h2>Acompanhamento longitudinal seguro</h2>
+          <h2>Acompanhamento do ciclo com segurança</h2>
           <p>
-            Alterações no ciclo podem ajudar a identificar padrões ao longo do tempo. Elas não
-            permitem concluir risco de lesão ou fazer diagnóstico; cada interpretação deve ser
-            acompanhada por profissional habilitado.
+            O registro do ciclo ajuda a notar padrões, mas não prevê lesões nem substitui avaliação
+            profissional.
           </p>
         </div>
       </section>
       <section className="panel privacy-data-controls">
         <div>
           <h2>Controle dos seus dados</h2>
-          <p>Exportar uma cópia ou restaurar os dados fictícios desta demonstração.</p>
         </div>
         <div className="privacy-control-actions">
           <Button variant="outline" onClick={exportData}>
@@ -2405,10 +2344,6 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
           </Button>
         </div>
       </section>
-      <div className="privacy-promise">
-        <ShieldCheck />
-        <p>Você decide quem vê. Pode revogar a qualquer momento. Tratamento conforme a LGPD.</p>
-      </div>
     </div>
   );
 }

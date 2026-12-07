@@ -157,7 +157,7 @@ export function PsychologyView({
         <>
           <PageHeading
             title="Sinais e Acolhimento"
-            description="Alertas explicáveis baseados em sono, disposição, fadiga mental e estresse pré-jogo. Sinais emocionais pedem escuta, não rótulo."
+            description="Alertas explicáveis de sono, disposição, fadiga mental e estresse pré-jogo."
           />
 
           <div className="stat-grid psych-summary-grid" aria-label="Panorama psicossocial do elenco">
@@ -258,18 +258,13 @@ export function PsychologyView({
             <div className="panel empty-state">
               <HeartPulse />
               <h2>Nenhum sinal psicossocial ativo.</h2>
-              <p>Sinais emocionais pedem escuta, não rótulo. O elenco segue em acompanhamento.</p>
+              <p>O elenco segue em acompanhamento.</p>
             </div>
           )}
 
           <section className="panel psych-recent-records" aria-label="Escutas e combinados recentes">
             <div className="psych-recent-head">
-              <div>
-                <h2>Escutas e combinados recentes</h2>
-                <p className="small-muted">
-                  Continuidade dos atendimentos individuais e combinados de rotina com cada atleta.
-                </p>
-              </div>
+              <h2>Escutas e combinados recentes</h2>
             </div>
             {view.psychologyRecords.length > 0 ? (
               <div className="psych-recent-list">
@@ -347,7 +342,7 @@ export function PsychologyView({
         <>
           <PageHeading
             title="Atletas · Psicologia Esportiva"
-            description="Acompanhamento individual de sono, bem-estar emocional e diário sigiloso de acolhimento."
+            description="Sono, bem-estar emocional e diário sigiloso."
           />
           <section className="psych-athlete-grid" aria-label="Elenco na Psicologia Esportiva">
             {view.athletes.map((athlete) => {
@@ -498,7 +493,7 @@ export function PsychologyView({
                   <fieldset className="psych-fieldset psych-fieldset-private">
                     <legend>
                       <LockKeyhole size={14} />
-                      Nota sigilosa de atendimento (somente Psicologia)
+                      Atendimento sigiloso
                     </legend>
                     <label className="field">
                       <span>Indicadores emocionais (separados por vírgula)</span>
@@ -543,12 +538,11 @@ export function PsychologyView({
                   <fieldset className="psych-fieldset psych-fieldset-guidance">
                     <legend>
                       <ShieldCheck size={14} />
-                      Orientação socioemocional funcional para a Comissão (opcional e sem dados
-                      clínicos)
+                      Orientação funcional para a Comissão
                     </legend>
                     <p className="small-muted">
-                      Apenas este texto operacional é enviado para a Comissão Técnica. Notas
-                      sigilosas nunca saem da Psicologia Esportiva.
+                      Somente este texto operacional vai para a Comissão Técnica. Notas sigilosas
+                      permanecem restritas.
                     </p>
                     <label className="field">
                       <span>

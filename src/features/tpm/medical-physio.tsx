@@ -357,10 +357,8 @@ export function MedicalPhysioView({
             }
             description={
               alert
-                ? "Conecte os sinais de dor, carga ACWR e sono para registrar os próximos passos do cuidado."
-                : isMedical
-                  ? "Triagem de dor por região, razão ACWR e condutas médicas com privacidade por design."
-                  : "Triagem fisioterapêutica de dor recorrente, sobrecarga ACWR e sinais que merecem cuidado."
+                ? "Cruze dor, ACWR e sono para registrar a conduta."
+                : "Dor por região, ACWR e sinais para triagem."
             }
           />
           {!alert && (
@@ -369,34 +367,26 @@ export function MedicalPhysioView({
                 <article className="panel mp-kpi-card">
                   <span>Alertas ativos</span>
                   <strong>{activeAlertCount}</strong>
-                  <small>Sinais combinados para avaliação</small>
                 </article>
                 <article className="panel mp-kpi-card">
                   <span>ACWR acima de 1,30</span>
                   <strong>{overloadCount}</strong>
-                  <small>Atletas com atenção de sobrecarga</small>
                 </article>
                 <article className="panel mp-kpi-card">
                   <span>Sono médio &lt; 6h</span>
                   <strong>{lowSleepCount}</strong>
-                  <small>Média dos últimos 14 registros</small>
+                  <small>Últimos 14 registros</small>
                 </article>
                 <article className="panel mp-kpi-card">
                   <span>Regiões com dor</span>
                   <strong>{painTriage.length}</strong>
-                  <small>Relatos nos últimos 7 check-ins</small>
+                  <small>Últimos 7 check-ins</small>
                 </article>
               </section>
 
               <section className="panel mp-triage-panel" aria-labelledby="pain-triage-title">
                 <div className="section-title">
-                  <div>
-                    <h2 id="pain-triage-title">Triagem de dor por região</h2>
-                    <p className="small-muted mt-1">
-                      Consolidação dos relatos recentes de desconforto e cruzamento com histórico de
-                      lesões.
-                    </p>
-                  </div>
+                  <h2 id="pain-triage-title">Triagem de dor por região</h2>
                   <Activity size={18} className="text-data" aria-hidden="true" />
                 </div>
                 {painTriage.length === 0 ? (
@@ -448,10 +438,7 @@ export function MedicalPhysioView({
                 <div className="panel empty-state">
                   <CircleCheck />
                   <h2>Nenhum alerta novo por aqui.</h2>
-                  <p>
-                    O acompanhamento continua. Os registros das atletas ajudam a identificar sinais
-                    que sugerem avaliação.
-                  </p>
+                  <p>Nenhum sinal pendente de avaliação.</p>
                   <Button variant="outline" onClick={() => setTab("athletes")}>
                     <Users />
                     Ver elenco clínico
@@ -649,7 +636,6 @@ export function MedicalPhysioView({
                       <ClipboardCheck size={20} className="text-data" />
                       <h2>Registrar providência</h2>
                     </div>
-                    <p className="small-muted">Transforme os sinais em um próximo passo.</p>
                     <div aria-live="polite" aria-atomic="true">
                       {saved && (
                         <div className="success" role="status">
@@ -688,10 +674,7 @@ export function MedicalPhysioView({
                     </div>
                     {action === "Revisar a carga de treino" && (
                       <div className="load-report-action">
-                        <p>
-                          Consulte a evolução de carga, ACWR, histórico de lesões e sono em uma
-                          visualização ampliada.
-                        </p>
+                        <p>Visualize ACWR, sono e histórico de lesões em nova aba.</p>
                         <Button
                           type="button"
                           variant="outline"
@@ -840,7 +823,7 @@ export function MedicalPhysioView({
         <>
           <PageHeading
             title={isMedical ? "Elenco Clínico · Medicina" : "Elenco Clínico"}
-            description="Indicadores de carga (ACWR), histórico de lesões e acompanhamento individualizado."
+            description="ACWR, histórico de lesões e ficha individual."
           />
           <div className="health-athletes">
             {view.athletes.map((a) => {
@@ -891,7 +874,9 @@ export function MedicalPhysioView({
           >
             <SheetContent className="detail-drawer">
               <SheetTitle>Ficha da atleta</SheetTitle>
-              <SheetDescription>Histórico clínico-esportivo e acompanhamento.</SheetDescription>
+              <SheetDescription className="sr-only">
+                Histórico clínico-esportivo e acompanhamento.
+              </SheetDescription>
               {activeAthlete && (
                 <>
                   <div className="drawer-profile">
@@ -1067,7 +1052,7 @@ export function MedicalPhysioView({
         <>
           <PageHeading
             title="Relatórios de Carga"
-            description="Emita relatórios de carga aguda vs. crônica (ACWR), sono e histórico de lesões sem dados de ciclo ou notas sigilosas."
+            description="ACWR, sono e lesões sem dados de ciclo ou psicologia."
           />
           <div className="mp-privacy-banner panel">
             <ShieldCheck size={18} className="text-data shrink-0" aria-hidden="true" />
@@ -1178,10 +1163,7 @@ function ClinicalRecordForm({
   return (
     <section className="drawer-section clinical-record-section">
       <div className="clinical-record-heading">
-        <div>
-          <h3>Dados da atleta</h3>
-          <p>Registre avaliações e atualize o acompanhamento clínico-esportivo.</p>
-        </div>
+        <h3>Dados da atleta</h3>
         <Button
           variant={expanded ? "outline" : "default"}
           onClick={() => {
