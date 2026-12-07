@@ -40,7 +40,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { ThemeToggle } from "./theme-toggle";
@@ -656,7 +656,13 @@ export function LockedCycle() {
     </div>
   );
 }
-export function HormonalFatigueSignalPanel({ signal }: { signal: HormonalFatigueSignal }) {
+export function HormonalFatigueSignalPanel({
+  signal,
+  headingLevel = "h4",
+}: {
+  signal: HormonalFatigueSignal;
+  headingLevel?: "h3" | "h4";
+}) {
   return (
     <article
       className="hormonal-signal-panel"
@@ -671,7 +677,11 @@ export function HormonalFatigueSignalPanel({ signal }: { signal: HormonalFatigue
           <span className="hormonal-signal-pill">Impacto {signal.latestImpactLabel}</span>
         )}
       </div>
-      <h4>Fadiga associada ao ciclo hormonal</h4>
+      {headingLevel === "h3" ? (
+        <h3>Fadiga associada ao ciclo hormonal</h3>
+      ) : (
+        <h4>Fadiga associada ao ciclo hormonal</h4>
+      )}
       <p className="hormonal-signal-summary">{signal.summary}</p>
       <ul className="hormonal-signal-criteria">
         {signal.criteria.map((criterion) => (
@@ -682,97 +692,273 @@ export function HormonalFatigueSignalPanel({ signal }: { signal: HormonalFatigue
     </article>
   );
 }
-export function parseNutritionDraftSections(value: string) {
-  const cleaned = value
-    .replace(/^\s*\[Modo Offline\]\s*/i, "")
-    .replace(/\*+/g, "")
-    .replace(/\r/g, "")
-    .trim();
 
-  const sectionTitles = [
-    "Foco Nutricional do Dia",
-    "Pré-treino",
-    "Pós-treino",
-    "Ceia e Suporte ao Sono",
-    "Hidratação e Micronutrientes-chave",
-    "Nota para a Nutricionista",
-  ];
-  const sections: Array<{ title: string; lines: Array<{ text: string; startsBullet: boolean }> }> =
-    [];
+export type HealthMetricTone = "good" | "moderate" | "alert";
 
-  cleaned.split(/\n+/).forEach((rawLine) => {
-    const line = rawLine.trim();
-    if (!line) return;
-    const normalized = line.replace(/[:：].*$/, "").trim();
-    const matchedTitle = sectionTitles.find((title) =>
-      normalized.toLowerCase().startsWith(title.toLowerCase()),
-    );
-    const explicitHeading =
-      /^(?:foco nutricional|pré-treino|pós-treino|ceia|hidratação|nota para)/i.test(normalized);
+export type HealthRosterItem = {
+  id: string;
+  name: string;
+  initials: string;
+  number: number | string;
+  position: string;
+};
 
-    if (matchedTitle || explicitHeading) {
-      let title = matchedTitle ?? normalized;
-      if (/hidratação/i.test(title) && !/micronutrientes/i.test(title))
-        title = "Hidratação e Micronutrientes-chave";
-      if (/ceia/i.test(title) && !/sono/i.test(title)) title = "Ceia e Suporte ao Sono";
-      if (/pré-treino/i.test(title)) title = "Pré-treino";
-      if (/pós-treino/i.test(title)) title = "Pós-treino";
-      if (/nota para/i.test(title)) title = "Nota para a Nutricionista";
-      sections.push({ title, lines: [] });
-      const inlineText = line
-        .replace(new RegExp(`^${normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"), "")
-        .replace(/^\s*[:：]\s*/, "")
-        .trim();
-      if (inlineText) {
-        const current = sections.at(-1);
-        if (current) current.lines.push({ text: inlineText, startsBullet: false });
-      }
-      return;
-    }
+export type HealthPageTabItem<T extends string> = {
+  id: T;
+  label: string;
+  count?: number | undefined;
+  controlsId?: string | undefined;
+};
 
-    const text = line.replace(/^[-•]\s*/, "").trim();
-    if (!text) return;
-    if (sections.length === 0) sections.push({ title: "Foco Nutricional do Dia", lines: [] });
-    const current = sections.at(-1);
-    if (current) current.lines.push({ text, startsBullet: /^[-•]\s/.test(line) });
-  });
-
-  return sections.length
-    ? sections
-    : [{ title: "Foco Nutricional do Dia", lines: [{ text: cleaned, startsBullet: false }] }];
-}
-
-function nutritionSectionKind(title: string) {
-  if (/Foco/i.test(title)) return "focus";
-  if (/Pré-treino/i.test(title)) return "pre";
-  if (/Pós-treino/i.test(title)) return "post";
-  if (/Ceia/i.test(title)) return "sleep";
-  if (/Hidratação/i.test(title)) return "hydration";
-  if (/Nota/i.test(title)) return "note";
-  return "other";
-}
-
-export function NutritionDraftGrid({ text, compact = false }: { text: string; compact?: boolean }) {
+/** Região acessível para anúncios dinâmicos sem poluir o layout visual. */
+export function HealthLiveRegion({ message }: { message: string }) {
   return (
-    <div className={`nutri-grid${compact ? " nutri-grid-compact" : ""}`}>
-      {parseNutritionDraftSections(text).map((section) => (
-        <section
-          className={`nutri-card nutri-card-${nutritionSectionKind(section.title)}`}
-          key={section.title}
-        >
-          <h3>{section.title}</h3>
-          <div className="nutrition-section-lines">
-            {section.lines.map((line, index) => (
-              <p
-                className={line.startsBullet ? "nutrition-section-bullet" : ""}
-                key={`${section.title}-${index}`}
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {message}
+    </p>
+  );
+}
+
+/** Avatar circular padronizado para o módulo Profissional de Saúde. */
+export function HealthAvatar({
+  initials,
+  size = "md",
+  className = "",
+}: {
+  initials: string;
+  size?: "md" | "lg";
+  className?: string;
+}) {
+  return (
+    <span
+      className={`health-avatar${size === "lg" ? " is-large" : ""}${className ? ` ${className}` : ""}`}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  );
+}
+
+/** Cabeçalho padronizado de seção com eyebrow opcional, título semântico e metadados à direita. */
+export function HealthSectionHeading({
+  eyebrow,
+  eyebrowAccent = false,
+  title,
+  titleId,
+  headingLevel = "h2",
+  count,
+  icon: Icon,
+  action,
+  className = "",
+}: {
+  eyebrow?: string;
+  eyebrowAccent?: boolean;
+  title: string;
+  titleId?: string;
+  headingLevel?: "h2" | "h3";
+  count?: number;
+  icon?: LucideIcon;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`health-section-heading${className ? ` ${className}` : ""}`}>
+      <div>
+        {eyebrow && (
+          <span className={`health-eyebrow${eyebrowAccent ? " is-accent" : ""}`}>{eyebrow}</span>
+        )}
+        {headingLevel === "h3" ? <h3 id={titleId}>{title}</h3> : <h2 id={titleId}>{title}</h2>}
+      </div>
+      {(action || count !== undefined || Icon) && (
+        <div className="health-heading-meta">
+          {action}
+          {count !== undefined && <span className="health-count-badge">{count}</span>}
+          {Icon && <Icon size={18} aria-hidden="true" />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Seletor horizontal de atletas compartilhado no módulo de Saúde. */
+export function HealthAthleteRoster<T extends HealthRosterItem>({
+  athletes,
+  selectedId,
+  onSelect,
+  title = "Selecione uma atleta",
+  eyebrow = "Elenco acompanhado",
+  titleId = "health-roster-title",
+  emptyMessage = "Nenhuma atleta disponível para acompanhamento.",
+}: {
+  athletes: T[];
+  selectedId?: string | null | undefined;
+  onSelect: (athlete: T) => void;
+  title?: string;
+  eyebrow?: string;
+  titleId?: string;
+  emptyMessage?: string;
+}) {
+  return (
+    <section className="health-roster" aria-labelledby={titleId}>
+      <HealthSectionHeading eyebrow={eyebrow} eyebrowAccent title={title} titleId={titleId} />
+      {athletes.length > 0 ? (
+        <div className="health-roster-list">
+          {athletes.map((athlete) => {
+            const isSelected = athlete.id === selectedId;
+            return (
+              <Button
+                key={athlete.id}
+                type="button"
+                variant="outline"
+                className={`health-athlete-option${isSelected ? " is-selected" : ""}`}
+                aria-pressed={isSelected}
+                onClick={() => onSelect(athlete)}
               >
-                {line.text}
-              </p>
-            ))}
-          </div>
-        </section>
-      ))}
+                <HealthAvatar initials={athlete.initials} />
+                <span className="health-athlete-option-copy">
+                  <strong>{athlete.name}</strong>
+                  <small>
+                    #{athlete.number} · {athlete.position}
+                  </small>
+                </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="health-empty-inline">{emptyMessage}</div>
+      )}
+    </section>
+  );
+}
+
+/** Banner resumo da atleta selecionada (uso em página principal ou dentro de drawers). */
+export function HealthAthleteSummary({
+  initials,
+  name,
+  subtitle,
+  eyebrow,
+  titleAs = "h2",
+  meta,
+  className = "",
+}: {
+  initials: string;
+  name: string;
+  subtitle: string;
+  eyebrow?: string;
+  titleAs?: "h2" | "h3" | "p";
+  meta?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`panel health-athlete-summary${className ? ` ${className}` : ""}`}>
+      <HealthAvatar initials={initials} size="lg" />
+      <div className="health-athlete-summary-copy">
+        {eyebrow && <span className="health-eyebrow is-accent">{eyebrow}</span>}
+        {titleAs === "p" ? (
+          <p className="health-athlete-summary-name">{name}</p>
+        ) : titleAs === "h3" ? (
+          <h3>{name}</h3>
+        ) : (
+          <h2>{name}</h2>
+        )}
+        <p className="health-athlete-summary-sub">{subtitle}</p>
+      </div>
+      {meta && <div className="health-athlete-summary-meta">{meta}</div>}
+    </section>
+  );
+}
+
+/** Abas internas segmentadas com navegação completa por teclado (WAI-ARIA Tabs) e alvo >= 44px. */
+export function HealthPageTabs<T extends string>({
+  tabs,
+  activeTab,
+  onChange,
+  ariaLabel,
+  idPrefix = "health-tab",
+}: {
+  tabs: Array<HealthPageTabItem<T>>;
+  activeTab: T;
+  onChange: (next: T) => void;
+  ariaLabel: string;
+  idPrefix?: string;
+}) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (tabs.length === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const targetTab = tabs[nextIndex];
+    if (!targetTab) return;
+    onChange(targetTab.id);
+    tabRefs.current[nextIndex]?.focus();
+  }
+
+  return (
+    <div className="health-page-tabs" role="tablist" aria-label={ariaLabel}>
+      {tabs.map((item, index) => {
+        const isActive = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            ref={(el) => {
+              tabRefs.current[index] = el;
+            }}
+            id={`${idPrefix}-${item.id}`}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            aria-controls={item.controlsId}
+            tabIndex={isActive ? 0 : -1}
+            className={`health-page-tab${isActive ? " is-active" : ""}`}
+            onClick={() => onChange(item.id)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
+          >
+            <span>{item.label}</span>
+            {item.count !== undefined && (
+              <span className="health-page-tab-badge">{item.count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Card de métrica com badge tonal e barra visual proporcional. */
+export function HealthMetricTile({
+  label,
+  value,
+  tone,
+  percent,
+}: {
+  label: string;
+  value: string;
+  tone: HealthMetricTone;
+  percent: number;
+}) {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  return (
+    <div className={`health-metric-tile is-${tone}`}>
+      <div className="health-metric-tile-head">
+        <small>{label}</small>
+        <strong className="health-metric-pill">{value}</strong>
+      </div>
+      <div className="health-metric-bar" aria-hidden="true">
+        <span style={{ width: `${clamped}%` }} />
+      </div>
     </div>
   );
 }

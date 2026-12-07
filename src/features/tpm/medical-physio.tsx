@@ -39,11 +39,18 @@ import { buildLoadReportHtml, computeAthleteAcwr, type AcwrSummary } from "@/lib
 import {
   CareNote,
   EvolutionChart,
+  HealthAthleteSummary,
+  HealthAvatar,
+  HealthLiveRegion,
+  HealthMetricTile,
+  HealthPageTabs,
+  HealthSectionHeading,
   HormonalFatigueSignalPanel,
   LockedCycle,
   PageHeading,
   Sparkline,
   StatusBadge,
+  type HealthMetricTone,
   type WorkspaceUser,
 } from "./shared";
 import { useDemo } from "./store";
@@ -56,7 +63,7 @@ type PainTriageItem = {
   hasPriorInjury: boolean;
 };
 
-type MetricTone = "good" | "moderate" | "alert";
+type MetricTone = HealthMetricTone;
 type RosterFilter = "all" | "attention" | "overload";
 
 function getPainTone(maxPain: number): MetricTone {
@@ -232,6 +239,7 @@ export function MedicalPhysioView({
   const [saved, setSaved] = useState(false);
   const [reportPopupBlocked, setReportPopupBlocked] = useState<string | null>(null);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>("all");
+  const [athleteAnnouncement, setAthleteAnnouncement] = useState("");
 
   const alerts = view.alerts;
   const alert = alerts.find((a) => a.id === selectedId);
@@ -316,6 +324,7 @@ export function MedicalPhysioView({
     const targetAlert = alerts.find((item) => item.id === id);
     const targetAthlete = view.athletes.find((item) => item.id === targetAlert?.athleteId);
     if (targetAlert && targetAthlete) {
+      setAthleteAnnouncement(`Alerta clínico aberto para ${targetAthlete.name}.`);
       logAccess(
         {
           viewer: viewerStamp,
@@ -329,6 +338,7 @@ export function MedicalPhysioView({
 
   function openAthleteDrawer(target: Athlete) {
     setSelectedAthlete(target);
+    setAthleteAnnouncement(`Ficha clínico-esportiva de ${target.name} aberta.`);
     logAccess(
       {
         viewer: viewerStamp,
@@ -408,6 +418,7 @@ export function MedicalPhysioView({
 
   return (
     <>
+      <HealthLiveRegion message={athleteAnnouncement} />
       {tab === "alerts" && (
         <>
           <PageHeading
@@ -427,23 +438,23 @@ export function MedicalPhysioView({
 
           {!alert && (
             <>
-              <section className="mp-summary-grid" aria-label="Resumo clínico do elenco">
+              <section className="health-summary-grid" aria-label="Resumo clínico do elenco">
                 <article
-                  className={`panel mp-kpi-card ${activeAlertCount > 0 ? "is-alert" : "is-good"}`}
+                  className={`panel health-kpi-card ${activeAlertCount > 0 ? "is-alert" : "is-good"}`}
                 >
-                  <div className="mp-kpi-head">
-                    <span className="mp-eyebrow">Monitoramento</span>
+                  <div className="health-kpi-head">
+                    <span className="health-eyebrow">Monitoramento</span>
                     <span
-                      className={`mp-kpi-icon ${activeAlertCount > 0 ? "is-alert" : "is-good"}`}
+                      className={`health-kpi-icon ${activeAlertCount > 0 ? "is-alert" : "is-good"}`}
                     >
                       <Bell size={15} aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="mp-kpi-label">Alertas ativos</span>
-                  <div className="mp-kpi-value-row">
+                  <span className="health-kpi-label">Alertas ativos</span>
+                  <div className="health-kpi-value-row">
                     <strong>{activeAlertCount}</strong>
                     <span
-                      className={`mp-metric-pill ${activeAlertCount > 0 ? "is-alert" : "is-good"}`}
+                      className={`health-metric-pill ${activeAlertCount > 0 ? "is-alert" : "is-good"}`}
                     >
                       {activeAlertCount > 0 ? "Atenção" : "Estável"}
                     </span>
@@ -451,19 +462,21 @@ export function MedicalPhysioView({
                 </article>
 
                 <article
-                  className={`panel mp-kpi-card ${overloadCount > 0 ? "is-alert" : "is-good"}`}
+                  className={`panel health-kpi-card ${overloadCount > 0 ? "is-alert" : "is-good"}`}
                 >
-                  <div className="mp-kpi-head">
-                    <span className="mp-eyebrow">Carga aguda</span>
-                    <span className={`mp-kpi-icon ${overloadCount > 0 ? "is-alert" : "is-data"}`}>
+                  <div className="health-kpi-head">
+                    <span className="health-eyebrow">Carga aguda</span>
+                    <span
+                      className={`health-kpi-icon ${overloadCount > 0 ? "is-alert" : "is-data"}`}
+                    >
                       <Gauge size={15} aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="mp-kpi-label">ACWR acima de 1,30</span>
-                  <div className="mp-kpi-value-row">
+                  <span className="health-kpi-label">ACWR acima de 1,30</span>
+                  <div className="health-kpi-value-row">
                     <strong>{overloadCount}</strong>
                     <span
-                      className={`mp-metric-pill ${overloadCount > 0 ? "is-alert" : "is-good"}`}
+                      className={`health-metric-pill ${overloadCount > 0 ? "is-alert" : "is-good"}`}
                     >
                       {overloadCount > 0 ? "Sobrecarga" : "Equilíbrio"}
                     </span>
@@ -471,21 +484,21 @@ export function MedicalPhysioView({
                 </article>
 
                 <article
-                  className={`panel mp-kpi-card ${lowSleepCount > 0 ? "is-moderate" : "is-good"}`}
+                  className={`panel health-kpi-card ${lowSleepCount > 0 ? "is-moderate" : "is-good"}`}
                 >
-                  <div className="mp-kpi-head">
-                    <span className="mp-eyebrow">Recuperação</span>
+                  <div className="health-kpi-head">
+                    <span className="health-eyebrow">Recuperação</span>
                     <span
-                      className={`mp-kpi-icon ${lowSleepCount > 0 ? "is-moderate" : "is-good"}`}
+                      className={`health-kpi-icon ${lowSleepCount > 0 ? "is-moderate" : "is-good"}`}
                     >
                       <Moon size={15} aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="mp-kpi-label">Sono médio &lt; 6h</span>
-                  <div className="mp-kpi-value-row">
+                  <span className="health-kpi-label">Sono médio &lt; 6h</span>
+                  <div className="health-kpi-value-row">
                     <strong>{lowSleepCount}</strong>
                     <span
-                      className={`mp-metric-pill ${lowSleepCount > 0 ? "is-moderate" : "is-good"}`}
+                      className={`health-metric-pill ${lowSleepCount > 0 ? "is-moderate" : "is-good"}`}
                     >
                       {lowSleepCount > 0 ? "Observar" : "Adequado"}
                     </span>
@@ -493,46 +506,44 @@ export function MedicalPhysioView({
                   <small>Últimos 14 registros</small>
                 </article>
 
-                <article className="panel mp-kpi-card is-data">
-                  <div className="mp-kpi-head">
-                    <span className="mp-eyebrow">Check-ins</span>
-                    <span className="mp-kpi-icon is-data">
+                <article className="panel health-kpi-card is-data">
+                  <div className="health-kpi-head">
+                    <span className="health-eyebrow">Check-ins</span>
+                    <span className="health-kpi-icon is-data">
                       <Activity size={15} aria-hidden="true" />
                     </span>
                   </div>
-                  <span className="mp-kpi-label">Regiões com dor</span>
-                  <div className="mp-kpi-value-row">
+                  <span className="health-kpi-label">Regiões com dor</span>
+                  <div className="health-kpi-value-row">
                     <strong>{painTriage.length}</strong>
-                    <span className="mp-metric-pill is-moderate">7 dias</span>
+                    <span className="health-metric-pill is-moderate">7 dias</span>
                   </div>
                   <small>Últimos 7 check-ins</small>
                 </article>
               </section>
 
-              <div className="mp-workspace">
-                <div className="mp-main-column">
+              <div className="health-workspace">
+                <div className="health-main-column">
                   <section
-                    className={`panel mp-alerts-panel ${activeAlertCount > 0 ? "mp-accent-panel is-alert" : "mp-accent-panel"}`}
+                    className={`panel health-accent-panel mp-alerts-panel ${activeAlertCount > 0 ? "is-alert" : ""}`}
                     aria-labelledby="mp-alerts-heading"
                   >
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow mp-eyebrow-data">
-                          {isMedical ? "Avaliação médica" : "Triagem fisioterapêutica"}
-                        </span>
-                        <h2 id="mp-alerts-heading">Alertas do elenco</h2>
-                      </div>
-                      <div className="mp-heading-pills">
+                    <HealthSectionHeading
+                      eyebrow={isMedical ? "Avaliação médica" : "Triagem fisioterapêutica"}
+                      eyebrowAccent
+                      title="Alertas do elenco"
+                      titleId="mp-alerts-heading"
+                      count={alerts.length}
+                      action={
                         <span className="mp-role-pill">
                           <Stethoscope size={14} aria-hidden="true" />
                           {persona.role}
                         </span>
-                        <span className="mp-history-count">{alerts.length}</span>
-                      </div>
-                    </div>
+                      }
+                    />
 
                     {alerts.length === 0 ? (
-                      <div className="mp-empty-state">
+                      <div className="health-empty-state">
                         <CircleCheck size={34} />
                         <h3>Nenhum alerta novo por aqui.</h3>
                         <p>Nenhum sinal pendente de avaliação.</p>
@@ -557,7 +568,7 @@ export function MedicalPhysioView({
                               >
                                 <div className="mp-alert-card-head">
                                   <div className="athlete-cell">
-                                    <span className="mp-avatar">{person?.initials}</span>
+                                    <HealthAvatar initials={person?.initials ?? "--"} />
                                     <div>
                                       <strong>{person?.name}</strong>
                                       <span>
@@ -578,7 +589,7 @@ export function MedicalPhysioView({
 
                                 <div className="mp-alert-summary-box">
                                   <div className="mp-alert-summary-head">
-                                    <span className="mp-eyebrow">
+                                    <span className="health-eyebrow">
                                       {a.resolved ? "Cuidado em andamento" : "Alerta de atenção"}
                                     </span>
                                     <span className="mp-alert-region-pill">{a.region}</span>
@@ -620,37 +631,37 @@ export function MedicalPhysioView({
                   </section>
                 </div>
 
-                <aside className="mp-context-column">
+                <aside className="health-context-column">
                   <section
-                    className="panel mp-triage-panel mp-accent-panel"
+                    className="panel mp-triage-panel health-accent-panel"
                     aria-labelledby="pain-triage-title"
                   >
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow mp-eyebrow-data">Relatos recentes</span>
-                        <h2 id="pain-triage-title">Triagem de dor por região</h2>
-                      </div>
-                      <Activity size={18} aria-hidden="true" />
-                    </div>
+                    <HealthSectionHeading
+                      eyebrow="Relatos recentes"
+                      eyebrowAccent
+                      title="Triagem de dor por região"
+                      titleId="pain-triage-title"
+                      icon={Activity}
+                    />
                     {painTriage.length === 0 ? (
-                      <p className="mp-empty-inline">
+                      <p className="health-empty-inline">
                         Nenhum desconforto relatado nos últimos 7 check-ins do elenco.
                       </p>
                     ) : (
                       <div className="mp-triage-list">
                         {painTriage.map((item) => {
                           const tone = getPainTone(item.maxPain);
-                          const painPct = `${Math.min(100, Math.max(8, (item.maxPain / 10) * 100))}%`;
+                          const painPct = Math.min(100, Math.max(8, (item.maxPain / 10) * 100));
                           return (
                             <article className="mp-triage-card" key={item.region}>
                               <div className="mp-triage-card-head">
                                 <h3 className="capitalize">{item.region}</h3>
-                                <span className={`mp-metric-pill is-${tone}`}>
+                                <span className={`health-metric-pill is-${tone}`}>
                                   Pico {item.maxPain}/10
                                 </span>
                               </div>
-                              <div className={`mp-metric-bar is-${tone}`} aria-hidden="true">
-                                <span style={{ width: painPct }} />
+                              <div className={`health-metric-bar is-${tone}`} aria-hidden="true">
+                                <span style={{ width: `${painPct}%` }} />
                               </div>
                               <p className="mp-triage-athletes">
                                 {item.reports}{" "}
@@ -677,19 +688,18 @@ export function MedicalPhysioView({
                   </section>
 
                   <section className="panel mp-care-history-panel" aria-labelledby="mp-care-title">
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow">Prontuário</span>
-                        <h2 id="mp-care-title">Últimos cuidados registrados</h2>
-                      </div>
-                      <History size={18} aria-hidden="true" />
-                    </div>
+                    <HealthSectionHeading
+                      eyebrow="Prontuário"
+                      title="Últimos cuidados registrados"
+                      titleId="mp-care-title"
+                      icon={History}
+                    />
                     {recentProvidencias.length > 0 ? (
                       <div className="mp-care-list">
                         {recentProvidencias.map((p) => (
                           <article className="mp-care-item" key={p.id}>
                             <div className="mp-care-item-head">
-                              <span className="mp-checkin-date-badge">{p.date}</span>
+                              <span className="health-date-badge">{p.date}</span>
                               <small>{p.authorName}</small>
                             </div>
                             <strong>
@@ -700,7 +710,7 @@ export function MedicalPhysioView({
                         ))}
                       </div>
                     ) : (
-                      <p className="mp-empty-inline">Nenhuma providência registrada ainda.</p>
+                      <p className="health-empty-inline">Nenhuma providência registrada ainda.</p>
                     )}
                   </section>
                 </aside>
@@ -715,37 +725,34 @@ export function MedicalPhysioView({
                 Todos os alertas
               </Button>
 
-              <section className="panel mp-athlete-summary">
-                <span className="mp-avatar large">{athlete.initials}</span>
-                <div>
-                  <span className="mp-eyebrow mp-eyebrow-data">
-                    Acompanhamento de alerta · {persona.role}
-                  </span>
-                  <h2>{athlete.name}</h2>
-                  <p>
-                    #{athlete.number} · {athlete.position}
-                  </p>
-                </div>
-                <div className="mp-athlete-summary-meta">
-                  {alertAcwr && <AcwrBadge acwr={alertAcwr} />}
-                  {alert.isNew && <span className="new-badge">Novo</span>}
-                  <StatusBadge status={athlete.status} />
-                </div>
-              </section>
+              <HealthAthleteSummary
+                initials={athlete.initials}
+                name={athlete.name}
+                eyebrow={`Acompanhamento de alerta · ${persona.role}`}
+                subtitle={`#${athlete.number} · ${athlete.position}`}
+                meta={
+                  <>
+                    {alertAcwr && <AcwrBadge acwr={alertAcwr} />}
+                    {alert.isNew && <span className="new-badge">Novo</span>}
+                    <StatusBadge status={athlete.status} />
+                  </>
+                }
+              />
 
-              <div className="mp-workspace">
-                <div className="mp-main-column">
-                  <section className="panel mp-accent-panel">
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow mp-eyebrow-data">Sinais combinados</span>
-                        <h2>Pontos identificados</h2>
-                      </div>
-                      <Button variant="outline" size="sm" onClick={() => setWhy(true)}>
-                        <Info />
-                        Por que este alerta?
-                      </Button>
-                    </div>
+              <div className="health-workspace">
+                <div className="health-main-column">
+                  <section className="panel health-accent-panel">
+                    <HealthSectionHeading
+                      eyebrow="Sinais combinados"
+                      eyebrowAccent
+                      title="Pontos identificados"
+                      action={
+                        <Button variant="outline" size="sm" onClick={() => setWhy(true)}>
+                          <Info />
+                          Por que este alerta?
+                        </Button>
+                      }
+                    />
 
                     <div className="mp-points-grid">
                       <article className="mp-point-card">
@@ -806,7 +813,7 @@ export function MedicalPhysioView({
                     </div>
 
                     <div className="mp-suggestions-box">
-                      <span className="mp-eyebrow mp-eyebrow-data">Protocolo sugerido</span>
+                      <span className="health-eyebrow is-accent">Protocolo sugerido</span>
                       <h3>Ações sugeridas</h3>
                       <ul className="list-none p-0 m-0">
                         {[
@@ -828,13 +835,11 @@ export function MedicalPhysioView({
 
                   {records.length > 0 && (
                     <section className="panel mp-care-history-panel">
-                      <div className="mp-section-heading">
-                        <div>
-                          <span className="mp-eyebrow">Prontuário</span>
-                          <h2>Linha do tempo de cuidado</h2>
-                        </div>
-                        <span className="mp-history-count">{records.length}</span>
-                      </div>
+                      <HealthSectionHeading
+                        eyebrow="Prontuário"
+                        title="Linha do tempo de cuidado"
+                        count={records.length}
+                      />
                       <div className="mp-care-list">
                         {records
                           .slice()
@@ -842,9 +847,9 @@ export function MedicalPhysioView({
                           .map((p) => (
                             <article className="mp-care-item" key={p.id}>
                               <div className="mp-care-item-head">
-                                <span className="mp-checkin-date-badge">{p.date}</span>
+                                <span className="health-date-badge">{p.date}</span>
                                 <span
-                                  className={`mp-metric-pill ${p.published ? "is-good" : "is-moderate"}`}
+                                  className={`health-metric-pill ${p.published ? "is-good" : "is-moderate"}`}
                                 >
                                   {p.published ? "Orientação publicada" : "Registro privado"}
                                 </span>
@@ -864,7 +869,7 @@ export function MedicalPhysioView({
                   )}
                 </div>
 
-                <aside className="mp-context-column">
+                <aside className="health-context-column">
                   <form
                     className="panel mp-record-form"
                     onSubmit={(e) => {
@@ -884,13 +889,12 @@ export function MedicalPhysioView({
                       setSaved(true);
                     }}
                   >
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow mp-eyebrow-data">Conduta clínica</span>
-                        <h2>Registrar providência</h2>
-                      </div>
-                      <ClipboardCheck size={19} aria-hidden="true" />
-                    </div>
+                    <HealthSectionHeading
+                      eyebrow="Conduta clínica"
+                      eyebrowAccent
+                      title="Registrar providência"
+                      icon={ClipboardCheck}
+                    />
                     <div aria-live="polite" aria-atomic="true">
                       {saved && (
                         <div className="success" role="status">
@@ -1061,41 +1065,29 @@ export function MedicalPhysioView({
             description="ACWR, histórico de lesões e ficha individual."
           />
 
-          <div className="mp-page-tabs" role="tablist" aria-label="Filtro do elenco clínico">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rosterFilter === "all"}
-              className={`mp-page-tab${rosterFilter === "all" ? " is-active" : ""}`}
-              onClick={() => setRosterFilter("all")}
-            >
-              <span>Todas as atletas</span>
-              <span className="mp-page-tab-badge">{view.athletes.length}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rosterFilter === "attention"}
-              className={`mp-page-tab${rosterFilter === "attention" ? " is-active" : ""}`}
-              onClick={() => setRosterFilter("attention")}
-            >
-              <span>Em atenção</span>
-              <span className="mp-page-tab-badge">{attentionCount}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rosterFilter === "overload"}
-              className={`mp-page-tab${rosterFilter === "overload" ? " is-active" : ""}`}
-              onClick={() => setRosterFilter("overload")}
-            >
-              <span>ACWR elevado</span>
-              <span className="mp-page-tab-badge">{overloadCount}</span>
-            </button>
-          </div>
+          <HealthPageTabs
+            idPrefix="mp-roster-filter"
+            ariaLabel="Filtro do elenco clínico"
+            activeTab={rosterFilter}
+            onChange={(next) => {
+              setRosterFilter(next);
+              const label =
+                next === "all"
+                  ? "Todas as atletas"
+                  : next === "attention"
+                    ? "Em atenção"
+                    : "ACWR elevado";
+              setAthleteAnnouncement(`Filtro aplicado: ${label}.`);
+            }}
+            tabs={[
+              { id: "all", label: "Todas as atletas", count: view.athletes.length },
+              { id: "attention", label: "Em atenção", count: attentionCount },
+              { id: "overload", label: "ACWR elevado", count: overloadCount },
+            ]}
+          />
 
           {filteredRoster.length === 0 ? (
-            <div className="panel mp-empty-state">
+            <div className="panel health-empty-state">
               <Users size={34} />
               <h3>Nenhuma atleta neste filtro.</h3>
               <p>Altere o filtro acima para visualizar todo o elenco clínico.</p>
@@ -1104,7 +1096,7 @@ export function MedicalPhysioView({
               </Button>
             </div>
           ) : (
-            <div className="mp-athletes-grid">
+            <div className="health-athletes-grid">
               {filteredRoster.map((a) => {
                 const athleteAcwr = acwrByAthlete.get(a.id);
                 const athleteInjuries = (view.injuries ?? []).filter((i) => i.athleteId === a.id);
@@ -1118,17 +1110,17 @@ export function MedicalPhysioView({
 
                 return (
                   <article
-                    className={`panel mp-athlete-card ${
-                      athleteAcwr?.zone === "overload" ? "mp-accent-panel is-alert" : ""
+                    className={`panel health-athlete-card ${
+                      athleteAcwr?.zone === "overload" ? "health-accent-panel is-alert" : ""
                     }`}
                     key={a.id}
                   >
-                    <div className="mp-athlete-card-top">
+                    <div className="health-athlete-card-top">
                       <div className="athlete-cell">
-                        <span className="mp-avatar">{a.initials}</span>
+                        <HealthAvatar initials={a.initials} />
                         <div>
                           <h2>{a.name}</h2>
-                          <span className="mp-athlete-sub">
+                          <span className="health-athlete-sub">
                             #{a.number} · {a.position}
                           </span>
                         </div>
@@ -1142,59 +1134,35 @@ export function MedicalPhysioView({
                     </div>
 
                     <div className="mp-functional-box">
-                      <span className="mp-eyebrow">Orientação funcional</span>
+                      <span className="health-eyebrow">Orientação funcional</span>
                       <p>{a.functional}</p>
                     </div>
 
-                    <div className="mp-metrics-grid mp-metrics-grid-3">
-                      <div className={`mp-metric-tile is-${loadTone}`}>
-                        <div className="mp-metric-tile-head">
-                          <small>Carga</small>
-                          <strong className="mp-metric-pill">{a.load}%</strong>
-                        </div>
-                        <div className="mp-metric-bar" aria-hidden="true">
-                          <span
-                            style={{ width: `${Math.min(100, Math.round((a.load / 150) * 100))}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className={`mp-metric-tile is-${sleepTone}`}>
-                        <div className="mp-metric-tile-head">
-                          <small>Sono médio</small>
-                          <strong className="mp-metric-pill">
-                            {athleteSleep > 0 ? sleepLabel(athleteSleep) : "—"}
-                          </strong>
-                        </div>
-                        <div className="mp-metric-bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${Math.min(100, Math.round(((athleteSleep || 0) / 9) * 100))}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className={`mp-metric-tile is-${injuryTone}`}>
-                        <div className="mp-metric-tile-head">
-                          <small>Lesões</small>
-                          <strong className="mp-metric-pill">
-                            {athleteInjuries.length}{" "}
-                            {athleteInjuries.length === 1 ? "registro" : "registros"}
-                          </strong>
-                        </div>
-                        <div className="mp-metric-bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${athleteInjuries.length > 0 ? Math.min(100, athleteInjuries.length * 40) : 18}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
+                    <div className="health-metrics-grid is-3-cols">
+                      <HealthMetricTile
+                        label="Carga"
+                        value={`${a.load}%`}
+                        tone={loadTone}
+                        percent={(a.load / 150) * 100}
+                      />
+                      <HealthMetricTile
+                        label="Sono médio"
+                        value={athleteSleep > 0 ? sleepLabel(athleteSleep) : "—"}
+                        tone={sleepTone}
+                        percent={((athleteSleep || 0) / 9) * 100}
+                      />
+                      <HealthMetricTile
+                        label="Lesões"
+                        value={`${athleteInjuries.length} ${
+                          athleteInjuries.length === 1 ? "registro" : "registros"
+                        }`}
+                        tone={injuryTone}
+                        percent={athleteInjuries.length > 0 ? athleteInjuries.length * 40 : 18}
+                      />
                     </div>
 
-                    <div className="mp-athlete-card-footer">
-                      <span className="mp-last-checkin-note">
+                    <div className="health-card-footer">
+                      <span className="health-footer-meta">
                         {latestCheck
                           ? `Último check-in: ${latestCheck.day}`
                           : `Atualizado ${a.updated}`}
@@ -1222,32 +1190,31 @@ export function MedicalPhysioView({
                 Histórico clínico-esportivo e acompanhamento.
               </SheetDescription>
               {activeAthlete && (
-                <div className="mp-drawer-stack">
-                  <div className="mp-drawer-profile">
-                    <span className="mp-avatar large">{activeAthlete.initials}</span>
-                    <div className="mp-drawer-profile-copy">
-                      <span className="mp-eyebrow mp-eyebrow-data">Prontuário individual</span>
-                      <h2>{activeAthlete.name}</h2>
-                      <p>
-                        #{activeAthlete.number} · {activeAthlete.position} ·{" "}
-                        {activeAthlete.availability}
-                      </p>
-                      <div className="mp-athlete-badges mt-2">
+                <div className="health-drawer-stack">
+                  <HealthAthleteSummary
+                    initials={activeAthlete.initials}
+                    name={activeAthlete.name}
+                    titleAs="p"
+                    eyebrow="Prontuário individual"
+                    subtitle={`#${activeAthlete.number} · ${activeAthlete.position} · ${activeAthlete.availability}`}
+                    className="health-drawer-profile"
+                    meta={
+                      <div className="mp-athlete-badges">
                         <StatusBadge status={activeAthlete.status} />
                         {activeAthleteAcwr && <AcwrBadge acwr={activeAthleteAcwr} />}
                       </div>
-                    </div>
-                  </div>
+                    }
+                  />
 
                   {activeAthleteAcwr && (
-                    <section className="mp-drawer-card">
-                      <div className="mp-section-heading">
-                        <div>
-                          <span className="mp-eyebrow mp-eyebrow-data">Monitoramento de carga</span>
-                          <h3>Razão de carga aguda / crônica (ACWR)</h3>
-                        </div>
-                        <Gauge size={18} aria-hidden="true" />
-                      </div>
+                    <section className="health-drawer-card">
+                      <HealthSectionHeading
+                        eyebrow="Monitoramento de carga"
+                        eyebrowAccent
+                        title="Razão de carga aguda / crônica (ACWR)"
+                        headingLevel="h3"
+                        icon={Gauge}
+                      />
                       <AcwrBarComparison acwr={activeAthleteAcwr} weeklyLoad={activeAthlete.load} />
                     </section>
                   )}
@@ -1263,14 +1230,14 @@ export function MedicalPhysioView({
                     }}
                   />
 
-                  <section className="mp-drawer-card">
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow mp-eyebrow-data">Tendência recente</span>
-                        <h3>Evolução recente</h3>
-                      </div>
-                      <TrendingUp size={18} aria-hidden="true" />
-                    </div>
+                  <section className="health-drawer-card">
+                    <HealthSectionHeading
+                      eyebrow="Tendência recente"
+                      eyebrowAccent
+                      title="Evolução recente"
+                      headingLevel="h3"
+                      icon={TrendingUp}
+                    />
                     {(view.checkIns ?? []).some((c) => c.athleteId === activeAthlete.id) ? (
                       <EvolutionChart
                         checks={(view.checkIns ?? []).filter(
@@ -1278,21 +1245,19 @@ export function MedicalPhysioView({
                         )}
                       />
                     ) : (
-                      <p className="text-sm text-muted-foreground">
-                        Sem check-ins registrados nesta demo.
-                      </p>
+                      <p className="health-empty-inline">Sem check-ins registrados nesta demo.</p>
                     )}
                   </section>
 
-                  <section className="mp-drawer-card mp-accent-panel">
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow mp-eyebrow-data">Relato da atleta</span>
-                        <h3>Relatos dos check-ins</h3>
-                      </div>
-                      <Activity size={18} aria-hidden="true" />
-                    </div>
-                    <div className="mp-checkins-list">
+                  <section className="health-drawer-card health-accent-panel">
+                    <HealthSectionHeading
+                      eyebrow="Relato da atleta"
+                      eyebrowAccent
+                      title="Relatos dos check-ins"
+                      headingLevel="h3"
+                      icon={Activity}
+                    />
+                    <div className="health-checkins-list">
                       {(view.checkIns ?? [])
                         .filter((check) => check.athleteId === activeAthlete.id)
                         .slice(-3)
@@ -1309,42 +1274,31 @@ export function MedicalPhysioView({
                           return (
                             <article className="mp-checkin-item" key={check.id}>
                               <div className="mp-checkin-head">
-                                <span className="mp-checkin-date-badge">{check.day}</span>
-                                <span className={`mp-metric-pill is-${sleepTone}`}>
+                                <span className="health-date-badge">{check.day}</span>
+                                <span className={`health-metric-pill is-${sleepTone}`}>
                                   Sono {sleepLabel(check.sleep)}
                                 </span>
                               </div>
 
-                              <div className="mp-metrics-grid mp-metrics-grid-3">
-                                <div className={`mp-metric-tile is-${energyTone}`}>
-                                  <div className="mp-metric-tile-head">
-                                    <small>Disposição</small>
-                                    <strong className="mp-metric-pill">{check.energy}/5</strong>
-                                  </div>
-                                  <div className="mp-metric-bar" aria-hidden="true">
-                                    <span style={{ width: `${(check.energy / 5) * 100}%` }} />
-                                  </div>
-                                </div>
-
-                                <div className={`mp-metric-tile is-${fatigueTone}`}>
-                                  <div className="mp-metric-tile-head">
-                                    <small>Cansaço</small>
-                                    <strong className="mp-metric-pill">{check.fatigue}/5</strong>
-                                  </div>
-                                  <div className="mp-metric-bar" aria-hidden="true">
-                                    <span style={{ width: `${(check.fatigue / 5) * 100}%` }} />
-                                  </div>
-                                </div>
-
-                                <div className={`mp-metric-tile is-${recoveryTone}`}>
-                                  <div className="mp-metric-tile-head">
-                                    <small>Recuperação</small>
-                                    <strong className="mp-metric-pill">{check.recovery}/5</strong>
-                                  </div>
-                                  <div className="mp-metric-bar" aria-hidden="true">
-                                    <span style={{ width: `${(check.recovery / 5) * 100}%` }} />
-                                  </div>
-                                </div>
+                              <div className="health-metrics-grid is-3-cols">
+                                <HealthMetricTile
+                                  label="Disposição"
+                                  value={`${check.energy}/5`}
+                                  tone={energyTone}
+                                  percent={(check.energy / 5) * 100}
+                                />
+                                <HealthMetricTile
+                                  label="Cansaço"
+                                  value={`${check.fatigue}/5`}
+                                  tone={fatigueTone}
+                                  percent={(check.fatigue / 5) * 100}
+                                />
+                                <HealthMetricTile
+                                  label="Recuperação"
+                                  value={`${check.recovery}/5`}
+                                  tone={recoveryTone}
+                                  percent={(check.recovery / 5) * 100}
+                                />
                               </div>
 
                               {regions.length > 0 && (
@@ -1382,13 +1336,12 @@ export function MedicalPhysioView({
                     </div>
                   </section>
 
-                  <section className="mp-drawer-card">
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow">Histórico</span>
-                        <h3>Lesões e tratamentos</h3>
-                      </div>
-                    </div>
+                  <section className="health-drawer-card">
+                    <HealthSectionHeading
+                      eyebrow="Histórico"
+                      title="Lesões e tratamentos"
+                      headingLevel="h3"
+                    />
                     {(view.injuries ?? []).filter((i) => i.athleteId === activeAthlete.id)
                       .length ? (
                       <div className="mp-care-list">
@@ -1397,8 +1350,8 @@ export function MedicalPhysioView({
                           .map((i) => (
                             <article className="mp-care-item" key={i.id}>
                               <div className="mp-care-item-head">
-                                <span className="mp-checkin-date-badge">{i.date}</span>
-                                <span className="mp-metric-pill is-moderate capitalize">
+                                <span className="health-date-badge">{i.date}</span>
+                                <span className="health-metric-pill is-moderate capitalize">
                                   {i.region}
                                 </span>
                               </div>
@@ -1408,22 +1361,19 @@ export function MedicalPhysioView({
                           ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-muted-foreground">
-                        Nenhuma lesão registrada nesta demo.
-                      </p>
+                      <p className="health-empty-inline">Nenhuma lesão registrada nesta demo.</p>
                     )}
                   </section>
 
                   {(view.clinicalRecords ?? []).some(
                     (item) => item.athleteId === activeAthlete.id,
                   ) && (
-                    <section className="mp-drawer-card">
-                      <div className="mp-section-heading">
-                        <div>
-                          <span className="mp-eyebrow">Prontuário</span>
-                          <h3>Avaliações e registros de saúde</h3>
-                        </div>
-                      </div>
+                    <section className="health-drawer-card">
+                      <HealthSectionHeading
+                        eyebrow="Prontuário"
+                        title="Avaliações e registros de saúde"
+                        headingLevel="h3"
+                      />
                       <div className="mp-care-list">
                         {(view.clinicalRecords ?? [])
                           .filter((item) => item.athleteId === activeAthlete.id)
@@ -1432,8 +1382,8 @@ export function MedicalPhysioView({
                           .map((item) => (
                             <article className="mp-care-item" key={item.id}>
                               <div className="mp-care-item-head">
-                                <span className="mp-checkin-date-badge">{item.date}</span>
-                                <span className="mp-metric-pill is-moderate">
+                                <span className="health-date-badge">{item.date}</span>
+                                <span className="health-metric-pill is-moderate">
                                   {item.kind}
                                   {item.region ? ` · ${item.region}` : ""}
                                 </span>
@@ -1447,18 +1397,16 @@ export function MedicalPhysioView({
                     </section>
                   )}
 
-                  <section className="mp-drawer-card">
+                  <section className="health-drawer-card">
                     {activeAthleteCycleGranted ? (
                       <div className="mp-cycle-granted">
-                        <div className="mp-section-heading">
-                          <div>
-                            <span className="mp-eyebrow mp-eyebrow-data">
-                              Compartilhamento autorizado
-                            </span>
-                            <h3>Registro do ciclo</h3>
-                          </div>
-                          <LockKeyhole size={17} aria-hidden="true" />
-                        </div>
+                        <HealthSectionHeading
+                          eyebrow="Compartilhamento autorizado"
+                          eyebrowAccent
+                          title="Registro do ciclo"
+                          headingLevel="h3"
+                          icon={LockKeyhole}
+                        />
                         <p>
                           {(view.checkIns ?? [])
                             .filter((c) => c.athleteId === activeAthlete.id)
@@ -1473,20 +1421,19 @@ export function MedicalPhysioView({
                     )}
                   </section>
 
-                  <section className="mp-drawer-card">
-                    <div className="mp-section-heading">
-                      <div>
-                        <span className="mp-eyebrow">Acompanhamento</span>
-                        <h3>Providências e orientações</h3>
-                      </div>
-                    </div>
+                  <section className="health-drawer-card">
+                    <HealthSectionHeading
+                      eyebrow="Acompanhamento"
+                      title="Providências e orientações"
+                      headingLevel="h3"
+                    />
                     <div className="mp-care-list">
                       {(view.providencias ?? [])
                         .filter((p) => p.athleteId === activeAthlete.id)
                         .map((p) => (
                           <article className="mp-care-item" key={p.id}>
                             <div className="mp-care-item-head">
-                              <span className="mp-checkin-date-badge">{p.date}</span>
+                              <span className="health-date-badge">{p.date}</span>
                               <small>{p.authorName}</small>
                             </div>
                             <p>{p.guidance || p.note}</p>
@@ -1510,12 +1457,12 @@ export function MedicalPhysioView({
             description="ACWR, sono e lesões sem dados de ciclo ou psicologia."
           />
 
-          <div className="mp-privacy-banner panel mp-accent-panel">
+          <div className="mp-privacy-banner panel health-accent-panel">
             <span className="mp-entry-icon">
               <ShieldCheck size={19} aria-hidden="true" />
             </span>
             <div>
-              <span className="mp-eyebrow mp-eyebrow-data">Privacidade por design · LGPD</span>
+              <span className="health-eyebrow is-accent">Privacidade por design · LGPD</span>
               <p>
                 Os relatórios gerados incluem carga relativa, ACWR, sono, desconforto
                 musculoesquelético e histórico de lesões. Dados de ciclo menstrual e notas da
@@ -1538,13 +1485,13 @@ export function MedicalPhysioView({
               return (
                 <article
                   className={`panel mp-report-card ${
-                    itemAcwr.zone === "overload" ? "mp-accent-panel is-alert" : ""
+                    itemAcwr.zone === "overload" ? "health-accent-panel is-alert" : ""
                   }`}
                   key={item.id}
                 >
                   <div className="mp-report-card-head">
                     <div className="athlete-cell">
-                      <span className="mp-avatar">{item.initials}</span>
+                      <HealthAvatar initials={item.initials} />
                       <div>
                         <h2>{item.name}</h2>
                         <span>
@@ -1563,39 +1510,21 @@ export function MedicalPhysioView({
                     <AcwrBarComparison acwr={itemAcwr} weeklyLoad={item.load} />
                   </div>
 
-                  <div className="mp-metrics-grid">
-                    <div className={`mp-metric-tile is-${sleepTone}`}>
-                      <div className="mp-metric-tile-head">
-                        <small>Sono médio</small>
-                        <strong className="mp-metric-pill">
-                          {itemSleep > 0 ? sleepLabel(itemSleep) : "Sem dados"}
-                        </strong>
-                      </div>
-                      <div className="mp-metric-bar" aria-hidden="true">
-                        <span
-                          style={{
-                            width: `${Math.min(100, Math.round(((itemSleep || 0) / 9) * 100))}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className={`mp-metric-tile is-${injuryTone}`}>
-                      <div className="mp-metric-tile-head">
-                        <small>Lesões prévias</small>
-                        <strong className="mp-metric-pill">
-                          {itemInjuries.length}{" "}
-                          {itemInjuries.length === 1 ? "registro" : "registros"}
-                        </strong>
-                      </div>
-                      <div className="mp-metric-bar" aria-hidden="true">
-                        <span
-                          style={{
-                            width: `${itemInjuries.length > 0 ? Math.min(100, itemInjuries.length * 40) : 18}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
+                  <div className="health-metrics-grid">
+                    <HealthMetricTile
+                      label="Sono médio"
+                      value={itemSleep > 0 ? sleepLabel(itemSleep) : "Sem dados"}
+                      tone={sleepTone}
+                      percent={((itemSleep || 0) / 9) * 100}
+                    />
+                    <HealthMetricTile
+                      label="Lesões prévias"
+                      value={`${itemInjuries.length} ${
+                        itemInjuries.length === 1 ? "registro" : "registros"
+                      }`}
+                      tone={injuryTone}
+                      percent={itemInjuries.length > 0 ? itemInjuries.length * 40 : 18}
+                    />
                   </div>
 
                   <div className="mp-report-actions">
@@ -1664,10 +1593,10 @@ function ClinicalRecordForm({
   const [saved, setSaved] = useState(false);
 
   return (
-    <section className="mp-drawer-card clinical-record-section">
+    <section className="health-drawer-card clinical-record-section">
       <div className="clinical-record-heading">
         <div>
-          <span className="mp-eyebrow mp-eyebrow-data">Prontuário clínico</span>
+          <span className="health-eyebrow is-accent">Prontuário clínico</span>
           <h3>Dados da atleta</h3>
         </div>
         <Button
