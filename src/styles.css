@@ -2701,9 +2701,9 @@ textarea.input {
   margin-top: 2px;
 }
 .fade-in {
-  animation: enter 0.35s ease-out;
+  animation: tpm-fade-in 0.35s ease-out;
 }
-@keyframes enter {
+@keyframes tpm-fade-in {
   from {
     opacity: 0;
     transform: translateY(7px);

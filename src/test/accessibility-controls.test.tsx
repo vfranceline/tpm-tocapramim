@@ -9,10 +9,10 @@ import {
   AccessibilityProvider,
 } from "@/features/tpm/accessibility";
 
-function renderAccessibilityMenu() {
+function renderAccessibilityMenu(compact = false) {
   return render(
     <AccessibilityProvider>
-      <AccessibilityMenu />
+      <AccessibilityMenu compact={compact} />
     </AccessibilityProvider>,
   );
 }
@@ -136,6 +136,14 @@ describe("AccessibilityControls", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(trigger).toHaveFocus();
+  });
+
+  it("opens the compact mobile menu with one activation", async () => {
+    renderAccessibilityMenu(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Acessibilidade" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });
 
