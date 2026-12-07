@@ -43,15 +43,24 @@ export function CoachWorkspace() {
   );
   const current = view.athletes.find((a) => a.id === selected?.id);
 
-  function openAthleteDetail(athlete: Athlete) {
-    setSelected(athlete);
+  function openAthleteDetail(
+    athlete: Pick<
+      Athlete,
+      "id" | "name" | "initials" | "number" | "position" | "status" | "availability" | "load"
+    >,
+  ) {
+    const fullAthlete = view.athletes.find((item) => item.id === athlete.id);
+    if (!fullAthlete) {
+      throw new Error(`Atleta ${athlete.id} não encontrada na visão da comissão.`);
+    }
+    setSelected(fullAthlete);
     logAccess(
       {
         viewer: "Marcos Lima · Comissão técnica",
         dataViewed: `Status funcional, disponibilidade e recomendações de ${athlete.name}`,
         event: "viewed",
       },
-      athlete.id,
+      fullAthlete.id,
     );
   }
 
@@ -87,12 +96,7 @@ export function CoachWorkspace() {
   }
 
   return (
-    <Workspace
-      profile="coach"
-      tab={tab}
-      setTab={setTab}
-      alertCount={alertAthletes.length}
-    >
+    <Workspace profile="coach" tab={tab} setTab={setTab} alertCount={alertAthletes.length}>
       <PageHeading
         title={tab === "overview" ? "Um time bem cuidado" : "Atenção ao elenco"}
         description={

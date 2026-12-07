@@ -72,7 +72,7 @@ export function SquadParametersChart({
     parameter === "load"
       ? athletes.map((athlete) => ({
           ...athlete,
-          label: `${athlete.name} #${athlete.number}`,
+          label: `${athlete.initials} #${athlete.number}`,
           value: athlete.load,
         }))
       : counts.map(({ label, count }) => ({

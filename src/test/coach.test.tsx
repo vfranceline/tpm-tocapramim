@@ -42,15 +42,15 @@ describe("CoachWorkspace", () => {
       </DemoProvider>,
     );
 
-    expect(
-      screen.getByRole("progressbar", { name: /Carga relativa de 105%/i }),
-    ).toHaveStyle({ "--load-width": "75%" });
-    expect(
-      screen.getByRole("progressbar", { name: /Carga relativa de 135%/i }),
-    ).toHaveStyle({ "--load-width": "96%" });
-    expect(
-      screen.getByRole("progressbar", { name: /Carga relativa de 210%/i }),
-    ).toHaveStyle({ "--load-width": "100%" });
+    expect(screen.getByRole("progressbar", { name: /Carga relativa de 105%/i })).toHaveStyle({
+      "--load-width": "75%",
+    });
+    expect(screen.getByRole("progressbar", { name: /Carga relativa de 135%/i })).toHaveStyle({
+      "--load-width": "96%",
+    });
+    expect(screen.getByRole("progressbar", { name: /Carga relativa de 210%/i })).toHaveStyle({
+      "--load-width": "100%",
+    });
     expect(screen.getByText("3 atletas")).toBeInTheDocument();
   });
 
@@ -92,8 +92,7 @@ describe("CoachWorkspace", () => {
     };
     expect(
       stored.accessLog?.some(
-        (entry) =>
-          entry.athleteId === "dandara" && entry.viewer.includes("Marcos Lima"),
+        (entry) => entry.athleteId === "dandara" && entry.viewer.includes("Marcos Lima"),
       ),
     ).toBe(true);
   });
@@ -114,9 +113,19 @@ describe("CoachWorkspace", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Status funcional" }));
     expect(screen.getByText(/Status funcional · Exibindo 4 de 4 atletas/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ver resumo em tabela" }));
+    const statusTable = screen.getByRole("table", {
+      name: "Status funcional no elenco exibido",
+    });
+    const attentionRow = within(statusTable).getByRole("row", { name: /Atenção/ });
+    expect(within(attentionRow).getByText("25%")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Disponibilidade esportiva" }));
     expect(
       screen.getByText(/Disponibilidade esportiva · Exibindo 4 de 4 atletas/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Disponibilidade esportiva no elenco exibido" }),
     ).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), {
       target: { value: "Atenção" },
@@ -141,9 +150,28 @@ describe("CoachWorkspace", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Ver resumo em tabela" }));
+    const table = screen.getByRole("table", {
+      name: "Resumo da carga da semana por atleta",
+    });
+    expect(within(table).getByText(`${seed.athletes[0]!.load}%`)).toBeInTheDocument();
+
+    fireEvent.click(
+      within(table).getByRole("button", {
+        name: new RegExp(seed.athletes[0]!.name),
+      }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Um olhar para a atleta")).toBeInTheDocument();
+    const stored = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+      accessLog?: { athleteId: string; event: string }[];
+    };
     expect(
-      screen.getByRole("table", { name: "Resumo da carga da semana por atleta" }),
-    ).toBeInTheDocument();
+      stored.accessLog?.some(
+        (entry) => entry.athleteId === seed.athletes[0]!.id && entry.event === "viewed",
+      ),
+    ).toBe(true);
+
+    fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), {
       target: { value: "Atenção" },
     });
