@@ -4645,6 +4645,7 @@ textarea.input {
 }
 .wallet-pdf-button {
   width: 100%;
+  min-height: 44px;
   border-width: 1.5px;
   border-color: #2e7da6;
   color: #2e7da6;
@@ -4653,6 +4654,51 @@ textarea.input {
 :root[data-theme="dark"] .wallet-pdf-button {
   border-color: #38bdf8;
   color: #38bdf8;
+}
+.wallet-privacy-option {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.wallet-privacy-option > button {
+  width: 44px;
+  height: 44px;
+  justify-self: center;
+}
+.wallet-privacy-option:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.wallet-privacy-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.wallet-privacy-copy strong {
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+.wallet-privacy-copy small {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+.wallet-pdf-button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.wallet-feedback {
+  min-height: 28px;
 }
 .wallet-toast {
   display: flex;
@@ -4665,6 +4711,36 @@ textarea.input {
 }
 .wallet-toast svg {
   width: 14px;
+}
+.wallet-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.wallet-error svg {
+  width: 16px;
+  flex: 0 0 16px;
+  color: var(--primary);
+}
+.wallet-local-note {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+  line-height: 1.4;
+  text-align: center;
+}
+:root[data-contrast="high"] .wallet-privacy-option,
+:root[data-contrast="high"] .wallet-error {
+  border-width: 1.5px;
+  border-color: var(--foreground);
 }
 .athlete-nutrition {
   min-width: 0;
