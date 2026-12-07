@@ -312,4 +312,39 @@ describe("AthleteApp check-in stepper", () => {
     expect(screen.getByText("1/3")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Como você acordou?" })).toBeInTheDocument();
   });
+
+  it("uses the 0-10 intensity scale pattern for menstrual symptoms", async () => {
+    renderAthlete();
+    openCheckInFlow();
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    expect(screen.queryByLabelText(/intensidade dos sintomas/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Cólicas"));
+
+    const intensitySlider = screen.getByLabelText(/intensidade dos sintomas/i);
+    expect(intensitySlider).toHaveAttribute("id", "cycle-intensity");
+    expect(intensitySlider).toHaveAttribute("min", "0");
+    expect(intensitySlider).toHaveAttribute("max", "10");
+    expect(intensitySlider).toHaveAttribute("step", "1");
+    expect(intensitySlider).toHaveValue("4");
+    expect(screen.getByText("4/10")).toBeInTheDocument();
+
+    fireEvent.change(intensitySlider, { target: { value: "7" } });
+    expect(intensitySlider).toHaveValue("7");
+    expect(screen.getByText("7/10")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^enviar check-in$/i }));
+    expect(
+      await screen.findByRole("heading", { name: "Check-in registrado." }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as DemoState;
+      const latest = saved.checkIns.at(-1);
+      expect(latest?.cycleIntensity).toBe(7);
+      expect(latest?.cycle).toContain("Intensidade: 7/10");
+    });
+  });
 });
