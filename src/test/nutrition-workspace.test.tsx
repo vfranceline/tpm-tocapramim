@@ -54,8 +54,65 @@ describe("nutrition workspace", () => {
     });
 
     expect(await screen.findByText("Consulta de retorno")).toBeInTheDocument();
+    expect(screen.getByText("Atendimento salvo com sucesso.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Foco do atendimento")).toHaveValue("");
+    expect(screen.getByLabelText("Orientações e combinados")).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: /Camila S\./ }));
     expect(screen.queryByText("Consulta de retorno")).not.toBeInTheDocument();
+  });
+
+  it("saves an atendimento even when crypto.randomUUID is unavailable", async () => {
+    const randomUUID = globalThis.crypto?.randomUUID;
+    const restore = () => {
+      if (randomUUID) {
+        Object.defineProperty(globalThis.crypto, "randomUUID", {
+          value: randomUUID,
+          configurable: true,
+          writable: true,
+        });
+      }
+    };
+    if (globalThis.crypto) {
+      Object.defineProperty(globalThis.crypto, "randomUUID", {
+        value: undefined,
+        configurable: true,
+        writable: true,
+      });
+    }
+
+    try {
+      const router = getRouter();
+      await router.navigate({ to: "/saude" });
+      render(<RouterProvider router={router} />);
+      await waitFor(() => expect(localStorage.getItem("tpm-demo-v2")).not.toBeNull());
+
+      fireEvent.change(screen.getByLabelText("Perfil clínico ativo"), {
+        target: { value: "nutrition" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Beatriz M\./ }));
+
+      fireEvent.change(screen.getByLabelText("Foco do atendimento"), {
+        target: { value: "Atendimento sem randomUUID" },
+      });
+      fireEvent.change(screen.getByLabelText("Orientações e combinados"), {
+        target: { value: "Manter hidratação e lanche pré-treino." },
+      });
+      fireEvent.submit(
+        screen.getByRole("button", { name: "Salvar atendimento" }).closest("form")!,
+      );
+
+      expect(await screen.findByText("Atendimento sem randomUUID")).toBeInTheDocument();
+      expect(screen.getByText("Atendimento salvo com sucesso.")).toBeInTheDocument();
+
+      const state = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+        nutritionPlans: Array<{ id: string; title: string }>;
+      };
+      expect(state.nutritionPlans).toContainEqual(
+        expect.objectContaining({ title: "Atendimento sem randomUUID" }),
+      );
+    } finally {
+      restore();
+    }
   });
 
   it("shows athlete questions to nutrition and persists the nutritionist's reply", async () => {

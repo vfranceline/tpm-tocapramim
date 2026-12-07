@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { PageHeading, StatusBadge, NutritionDraftGrid, LockedCycle } from "./shared";
 import { useDemo } from "./store";
+import { createId } from "@/lib/id";
 import {
   hasNutritionCycleConsent,
   NUTRITIONIST_NAME,
@@ -165,7 +166,7 @@ export function NutritionView({
         "";
       const normalized: NutritionDraft = {
         ...(data as Partial<NutritionDraft>),
-        id: (typeof data["id"] === "string" && (data["id"] as string)) || crypto.randomUUID(),
+        id: (typeof data["id"] === "string" && (data["id"] as string)) || createId(),
         athleteId: athlete.id,
         risco: (data["risco"] as NutritionDraft["risco"]) ?? "Baixo",
         rascunho_ia: sugestao,
@@ -194,7 +195,7 @@ export function NutritionView({
       // mantém aprovação local mesmo sem backend
     }
     approveNutrition({
-      id: crypto.randomUUID(),
+      id: createId(),
       athleteId: athlete.id,
       texto_final: textoFinal,
       nutricionista: `${NUTRITIONIST_NAME} · ${NUTRITIONIST_ROLE}`,

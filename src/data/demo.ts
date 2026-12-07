@@ -80,6 +80,9 @@ export type NutritionPlan = {
   title: string;
   plan: string;
   athleteQuestion?: string;
+  hydrationVolumeMl?: number;
+  hydrationNote?: string;
+  aiSuggestion?: string;
 };
 export type HydrationLog = {
   id: string;
@@ -341,6 +344,9 @@ export type AthleteProfileView = {
   consents: Consent[];
   nutritionWeekPlans?: NutritionWeekPlan[];
   nutritionPlans?: NutritionPlan[];
+  hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
 };
 
 const baseWeekPlans: NutritionPhasePlan[] = [
@@ -647,8 +653,6 @@ export function createSeed(): DemoState {
       { athleteId: "larissa", profile: "coach", functional: true },
       { athleteId: "dandara", profile: "coach", functional: true },
     ],
-    psychologyRecords: [],
-    nutritionPlans: [],
     nutritionWeekPlans: [
       {
         athleteId: "camila",
@@ -695,9 +699,6 @@ export function createSeed(): DemoState {
         cycleGuidance: baseCycleGuidance,
       },
     ],
-    hydrationLogs: [],
-    nutritionAdherence: [],
-    nutritionQuestions: [],
     clubShares: [],
     accessLog: [],
   };
@@ -725,10 +726,14 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
   const consents = (legacy["consents"] as Record<string, unknown>[]).map((consent) => {
     const rawCycle = consent["cycle"];
     if (typeof rawCycle === "boolean") {
-      if (fromVersion === 2) return null;
+      // accept legacy boolean format (including our pre-merge v2 shape)
       return {
         athleteId: consent["athleteId"],
-        cycle: { medicalPhysio: rawCycle, psychology: false, nutrition: false },
+        cycle: {
+          medicalPhysio: rawCycle,
+          psychology: false,
+          nutrition: consent["nutrition"] === true,
+        },
       };
     }
     if (isObject(rawCycle)) {
@@ -831,17 +836,17 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     "clubShares",
     "accessLog",
   ];
-  const optionalArrays = [...legacyOptionalArrays, "nutritionAdherence", "nutritionQuestions"];
+  const optionalArrays = [...legacyOptionalArrays, "nutritionAdherence", "nutritionQuestions", "nutritionWeekPlans", "approvedNutrition"];
   for (const key of optionalArrays) {
     if (legacy[key] !== undefined && !isArrayOfObjects(legacy[key])) return null;
   }
-  if (fromVersion === 2 && !legacyOptionalArrays.every((key) => isArrayOfObjects(legacy[key])))
-    return null;
+  // do not reject v2 payloads missing optional arrays; fill defaults below
   const psychologyRecords = (legacy["psychologyRecords"] ?? []) as Record<string, unknown>[];
   const nutritionPlans = (legacy["nutritionPlans"] ?? []) as Record<string, unknown>[];
   const hydrationLogs = (legacy["hydrationLogs"] ?? []) as Record<string, unknown>[];
   const nutritionAdherence = (legacy["nutritionAdherence"] ?? []) as Record<string, unknown>[];
   const nutritionQuestions = (legacy["nutritionQuestions"] ?? []) as Record<string, unknown>[];
+  const nutritionWeekPlans = (legacy["nutritionWeekPlans"] ?? []) as Record<string, unknown>[];
   const clubShares = (legacy["clubShares"] ?? []) as Record<string, unknown>[];
   const accessLog = (legacy["accessLog"] ?? []) as Record<string, unknown>[];
   const clinicalRecords = (legacy["clinicalRecords"] ?? []) as Record<string, unknown>[];
@@ -858,13 +863,6 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
         typeof item["id"] !== "string" ||
         typeof item["athleteId"] !== "string" ||
         typeof item["confidentialNotes"] !== "string",
-    ) ||
-    nutritionPlans.some(
-      (item) =>
-        typeof item["id"] !== "string" ||
-        typeof item["athleteId"] !== "string" ||
-        typeof item["title"] !== "string" ||
-        typeof item["plan"] !== "string",
     ) ||
     hydrationLogs.some(
       (item) =>
@@ -931,15 +929,79 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
       ? (psychologyRecords as PsychologyRecord[])
       : seed.psychologyRecords;
 
+  const safeNutritionPlans: NutritionPlan[] = nutritionPlans.flatMap((item) => {
+    if (typeof item["id"] !== "string" || typeof item["athleteId"] !== "string") return [];
+    const record: NutritionPlan = {
+      id: item["id"],
+      athleteId: item["athleteId"],
+      date: typeof item["date"] === "string" ? item["date"] : "",
+      authorName:
+        typeof item["authorName"] === "string" && item["authorName"]
+          ? item["authorName"]
+          : NUTRITIONIST_NAME,
+      title:
+        typeof item["title"] === "string" && item["title"]
+          ? item["title"]
+          : "Atendimento nutricional",
+      plan: typeof item["plan"] === "string" ? item["plan"] : "",
+    };
+    if (typeof item["athleteQuestion"] === "string" && item["athleteQuestion"]) {
+      record.athleteQuestion = item["athleteQuestion"];
+    }
+    if (
+      typeof item["hydrationVolumeMl"] === "number" &&
+      Number.isFinite(item["hydrationVolumeMl"]) &&
+      item["hydrationVolumeMl"] > 0
+    ) {
+      record.hydrationVolumeMl = item["hydrationVolumeMl"];
+    }
+    if (typeof item["hydrationNote"] === "string" && item["hydrationNote"]) {
+      record.hydrationNote = item["hydrationNote"];
+    }
+    if (typeof item["aiSuggestion"] === "string" && item["aiSuggestion"]) {
+      record.aiSuggestion = item["aiSuggestion"];
+    }
+    return [record];
+  });
+
+  const safeHydrationLogs: HydrationLog[] = hydrationLogs.flatMap((item) => {
+    if (
+      typeof item["id"] !== "string" ||
+      typeof item["athleteId"] !== "string" ||
+      typeof item["amountMl"] !== "number" ||
+      !Number.isFinite(item["amountMl"])
+    ) {
+      return [];
+    }
+    const record: HydrationLog = {
+      id: item["id"],
+      athleteId: item["athleteId"],
+      date: typeof item["date"] === "string" ? item["date"] : "",
+      amountMl: item["amountMl"],
+    };
+    if (typeof item["baselineMl"] === "number" && Number.isFinite(item["baselineMl"])) {
+      record.baselineMl = item["baselineMl"];
+    }
+    if (typeof item["note"] === "string" && item["note"]) {
+      record.note = item["note"];
+    }
+    return [record];
+  });
+
   return {
     schemaVersion: 2,
     athletes: legacy["athletes"] as Athlete[],
+    ...(legacy["nutritionalRisk"] !== undefined
+      ? { nutritionalRisk: legacy["nutritionalRisk"] as NutritionalRisk }
+      : {}),
+    approvedNutrition: (legacy["approvedNutrition"] as ApprovedNutrition[] | undefined) ?? [],
+    nutritionWeekPlans: (nutritionWeekPlans as unknown as NutritionWeekPlan[]) ?? [],
     checkIns: hydratedCheckIns,
     injuries: legacy["injuries"] as Injury[],
     clinicalRecords: clinicalRecords as ClinicalRecord[],
     psychologyRecords: hydratedPsychologyRecords,
-    nutritionPlans: nutritionPlans as NutritionPlan[],
-    hydrationLogs: hydrationLogs as HydrationLog[],
+    nutritionPlans: safeNutritionPlans,
+    hydrationLogs: safeHydrationLogs,
     nutritionAdherence: nutritionAdherence as NutritionAdherence[],
     nutritionQuestions: nutritionQuestions as NutritionQuestion[],
     alerts: legacy["alerts"] as Alert[],
@@ -1053,10 +1115,10 @@ export function evaluatePsychologySignals(
   };
 }
 export function saveNutritionPlan(state: DemoState, plan: NutritionPlan): DemoState {
-  return { ...state, nutritionPlans: [...state.nutritionPlans, plan] };
+  return { ...state, nutritionPlans: [...(state.nutritionPlans ?? []), plan] };
 }
 export function logAthleteHydration(state: DemoState, log: HydrationLog): DemoState {
-  return { ...state, hydrationLogs: [...state.hydrationLogs, log] };
+  return { ...state, hydrationLogs: [...(state.hydrationLogs ?? []), log] };
 }
 export function addHydrationLog(state: DemoState, log: HydrationLog): DemoState {
   return logAthleteHydration(state, log);
@@ -1556,6 +1618,9 @@ export function publishNutritionPlan(
         guidance: logisticNoteForStaff,
         published: true,
         date: now,
+        authorRole: "nutrition",
+        authorName: NUTRITIONIST_NAME,
+        authorSpecialty: NUTRITIONIST_ROLE,
       }
     : null;
 

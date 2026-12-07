@@ -1139,7 +1139,7 @@ export function NutritionTab() {
     latestCycleCheckIn?.cycle,
   );
 
-  const plans = [...view.nutritionPlans].reverse();
+  const plans = [...(view.nutritionPlans ?? [])].reverse();
 
   return (
     <div className="fade-in athlete-nutrition">
