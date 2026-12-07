@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,6 +23,7 @@ import {
   ExternalLink,
   Droplets,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -36,6 +38,7 @@ import {
   EvolutionChart,
   LockedCycle,
   CareNote,
+  NutritionDraftGrid,
 } from "./shared";
 import { selectForProfile, sleepLabel, type Athlete, type Status, type NutritionDraft } from "@/data/demo";
 import { buildLoadReportHtml } from "@/lib/load-report";
@@ -65,6 +68,20 @@ export function HealthWorkspace() {
   const [nutritionEditedText, setNutritionEditedText] = useState<Record<string, string>>({});
   const [nutritionModalAthlete, setNutritionModalAthlete] = useState<Athlete | null>(null);
   const [nutritionModalLoading, setNutritionModalLoading] = useState(false);
+
+  useEffect(() => {
+    if (!nutritionModalAthlete) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNutritionModalAthlete(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [nutritionModalAthlete]);
   const alerts = view.alerts;
   const alert = alerts.find((a) => a.id === selectedId);
   const athlete = view.athletes.find((a) => a.id === alert?.athleteId);
@@ -255,14 +272,15 @@ export function HealthWorkspace() {
           </select>
         </label>
       </div>
-      <Dialog
-        open={!!nutritionModalAthlete}
-        onOpenChange={(open) => {
-          if (!open) setNutritionModalAthlete(null);
-        }}
-      >
-        <DialogContent className="nutrition-review-modal">
-          {nutritionModalAthlete && (() => {
+      {nutritionModalAthlete && typeof document !== "undefined" && createPortal(
+        <div
+          className="nutri-modal-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setNutritionModalAthlete(null);
+          }}
+        >
+          {(() => {
             const modalAthlete = nutritionModalAthlete;
             const draft = nutritionDraftByAthlete[modalAthlete.id];
             const approved = (state.approvedNutrition ?? []).find(
@@ -282,139 +300,178 @@ export function HealthWorkspace() {
               : "6,3h";
             const loadSummary = `${modalAthlete.load >= 100 ? "+" : ""}${modalAthlete.load - 100}%`;
             const focusSummary = modalLatestCheck?.cyclePhase || "Recuperação";
+            const riskLabel = draft?.risco ?? (modalAthlete.status === "Avaliação necessária" ? "Alto" : "Atenção");
+            const riskClass =
+              riskLabel === "Alto" ? "nutri-risk nutri-risk-pink" : riskLabel === "Baixo" ? "nutri-risk nutri-risk-green" : "nutri-risk nutri-risk-blue";
 
             return (
-              <>
-                <DialogTitle>Revisão Nutricional · IA</DialogTitle>
-                <DialogDescription>
-                  Revisão humana obrigatória antes do envio à atleta.
-                </DialogDescription>
-                <div className="nutrition-review-profile">
-                  <span className="avatar">{modalAthlete.initials}</span>
-                  <div>
-                    <strong>{modalAthlete.name}</strong>
-                    <span
-                      className={`nutrition-review-risk ${draft?.risco === "Alto" ? "tone-pink" : draft?.risco === "Baixo" ? "tone-green" : "tone-blue"}`}
+              <div className="nutri-modal" role="dialog" aria-modal="true" aria-label="Revisão Nutricional · IA">
+                <header className="nutri-modal-header">
+                  <div className="nutri-modal-title-row">
+                    <div className="nutri-modal-title-block">
+                      <h2 className="nutri-modal-title">Revisão Nutricional · IA</h2>
+                      <p className="nutri-modal-subtitle">Revisão humana obrigatória antes do envio à atleta</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="nutri-modal-close"
+                      onClick={() => setNutritionModalAthlete(null)}
+                      aria-label="Fechar"
                     >
-                      {draft?.risco ?? (modalAthlete.status === "Avaliação necessária" ? "Alto" : "Atenção")}
-                    </span>
-                    <small>Sugestão gerada por IA · Aguardando revisão da nutricionista</small>
+                      <X />
+                    </button>
                   </div>
-                </div>
-                <div className="nutrition-review-seal">
-                  Rascunho gerado por IA · Aguardando revisão
-                </div>
-
-                {approved ? (
-                  <div className="nutrition-review-approved">
-                    <CircleCheck />
-                    <div>
-                      <strong>Aprovada com supervisão</strong>
-                      <p>{approved.texto_final}</p>
-                      <small>Dra. Mariana Costa · Nutricionista</small>
+                  <div className="nutri-modal-profile-row">
+                    <div className="nutri-modal-athlete">
+                      <span className="nutri-modal-avatar">{modalAthlete.initials}</span>
+                      <strong className="nutri-modal-athlete-name">{modalAthlete.name}</strong>
+                      <span className={riskClass}>{riskLabel}</span>
                     </div>
-                  </div>
-                ) : nutritionModalLoading ? (
-                  <div className="nutrition-review-loading">
-                    <span className="nutrition-loading-spinner" />
-                    Gerando sugestão personalizada...
-                  </div>
-                ) : draft ? (
-                  <>
-                    <div className="nutrition-signal-grid">
-                      <div className="nutrition-signal-card">
+                    <div className="nutri-summary">
+                      <div className="nutri-summary-card">
                         <Moon />
-                        <div><small>Sono médio</small><strong>{sleepSummary}</strong></div>
+                        <div className="nutri-summary-copy">
+                          <small>Sono médio</small>
+                          <strong>{sleepSummary}</strong>
+                        </div>
                       </div>
-                      <div className="nutrition-signal-card">
+                      <div className="nutri-summary-card">
                         <TrendingUp />
-                        <div><small>Carga semanal</small><strong>{loadSummary}</strong></div>
+                        <div className="nutri-summary-copy">
+                          <small>Carga semanal</small>
+                          <strong>{loadSummary}</strong>
+                        </div>
                       </div>
-                      <div className="nutrition-signal-card">
+                      <div className="nutri-summary-card">
                         <Droplets />
-                        <div><small>Fase / Foco</small><strong>{focusSummary}</strong></div>
+                        <div className="nutri-summary-copy">
+                          <small>Fase / Foco</small>
+                          <strong>{focusSummary}</strong>
+                        </div>
                       </div>
                     </div>
-                    <article className="nutrition-review-card">
+                  </div>
+                </header>
+
+                <div className="nutri-modal-body">
+                  {approved ? (
+                    <>
+                      <div className="nutri-approved-banner">
+                        <strong className="nutri-approved-banner-title"><CircleCheck /> Aprovada com supervisão</strong>
+                        <span className="nutri-approved-banner-meta">Dra. Mariana Costa · Nutricionista</span>
+                      </div>
                       {isEditing ? (
                         <textarea
-                          className="input nutrition-editor"
-                          rows={9}
-                          value={text}
-                          onChange={(event) =>
-                            setNutritionEditedText((current) => ({
-                              ...current,
-                              [draft.id]: event.target.value,
-                            }))
-                          }
-                          aria-label={`Editar sugestão de ${modalAthlete.name}`}
+                          className="nutri-editor"
+                          value={text || approved.texto_final}
+                          onChange={(event) => {
+                            if (draft) {
+                              setNutritionEditedText((current) => ({
+                                ...current,
+                                [draft.id]: event.target.value,
+                              }));
+                            }
+                          }}
+                          aria-label={`Editar orientação aprovada de ${modalAthlete.name}`}
                         />
                       ) : (
-                        <div className="nutrition-document">
-                          <Sparkles className="nutrition-document-spark" />
-                          {formatNutritionDraft(draft.rascunho_ia).map((line, index) => (
-                            <div
-                              className={line.isBullet ? "nutrition-document-line bullet" : "nutrition-document-line"}
-                              key={`${index}-${line.parts.join("")}`}
-                            >
-                              {line.parts.map((part, partIndex) =>
-                                /^\*\*(.*)\*\*$/.test(part) || /^(pré-treino:|pós-treino:|hidratação:)$/i.test(part) ? (
-                                  <strong key={`${partIndex}-${part}`}>
-                                    {part.replace(/^\*\*|\*\*$/g, "")}
-                                  </strong>
-                                ) : (
-                                  <span key={`${partIndex}-${part}`}>{part}</span>
-                                ),
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                        <NutritionDraftGrid text={approved.texto_final} />
                       )}
-                      <div className="nutrition-actions">
-                        {!isSent && (
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              setNutritionEditingId(isEditing ? null : draft.id);
-                              setNutritionEditedText((current) =>
-                                current[draft.id] === undefined
-                                  ? { ...current, [draft.id]: draft.rascunho_ia }
-                                  : current,
-                              );
-                            }}
-                          >
-                            {isEditing ? "Cancelar edição" : "Editar"}
-                          </Button>
-                        )}
-                        {!isSent && (
-                          <Button
-                            className="nutrition-approve"
-                            onClick={() => void approveDraft(draft)}
-                          >
-                            <Check /> Aprovar e enviar para a atleta
-                          </Button>
-                        )}
-                      </div>
-                    </article>
-                    <p className="nutrition-review-disclaimer">
-                      A IA apoia a triagem. A conduta final é definida pela nutricionista.
-                    </p>
-                  </>
-                ) : (
-                  <div className="nutrition-fallback">
-                    <Info />
-                    <p>Nenhuma sugestão disponível. Verifique a conexão com a API local.</p>
-                  </div>
-                )}
+                    </>
+                  ) : nutritionModalLoading ? (
+                    <div className="nutri-loading">
+                      <span className="nutri-loading-spinner" />
+                      Gerando sugestão personalizada...
+                    </div>
+                  ) : draft ? (
+                    isEditing ? (
+                      <textarea
+                        className="nutri-editor"
+                        value={text}
+                        onChange={(event) =>
+                          setNutritionEditedText((current) => ({
+                            ...current,
+                            [draft.id]: event.target.value,
+                          }))
+                        }
+                        aria-label={`Editar sugestão de ${modalAthlete.name}`}
+                      />
+                    ) : (
+                      <NutritionDraftGrid text={draft.rascunho_ia} />
+                    )
+                  ) : (
+                    <div className="nutri-empty">
+                      <Info />
+                      <p>Nenhuma sugestão disponível. Verifique a conexão com a API local.</p>
+                    </div>
+                  )}
 
-                {nutritionError && (
-                  <p className="nutrition-modal-error">{nutritionError}</p>
+                  {nutritionError && <p className="nutri-error">{nutritionError}</p>}
+                </div>
+
+                {draft && !approved && (
+                  <footer className="nutri-modal-footer">
+                    <p className="nutri-footer-note">A IA apoia a triagem. A conduta final é definida pela nutricionista.</p>
+                    <div className="nutri-footer-actions">
+                      {!isSent && (
+                        <Button
+                          variant="outline"
+                          className="nutri-btn-outline"
+                          onClick={() => {
+                            setNutritionEditingId(isEditing ? null : draft.id);
+                            setNutritionEditedText((current) =>
+                              current[draft.id] === undefined
+                                ? { ...current, [draft.id]: draft.rascunho_ia }
+                                : current,
+                            );
+                          }}
+                        >
+                          {isEditing ? "Cancelar edição" : "Editar"}
+                        </Button>
+                      )}
+                      {!isSent && (
+                        <Button
+                          className="nutri-btn-approve"
+                          onClick={() => void approveDraft(draft)}
+                        >
+                          <Check /> Aprovar e enviar para a atleta
+                        </Button>
+                      )}
+                    </div>
+                  </footer>
                 )}
-              </>
+                {approved && (
+                  <footer className="nutri-modal-footer">
+                    <p className="nutri-footer-note">A IA apoia a triagem. A conduta final é definida pela nutricionista.</p>
+                    <div className="nutri-footer-actions">
+                      {draft && (
+                        <Button
+                          variant="outline"
+                          className="nutri-btn-outline"
+                          onClick={() => {
+                            setNutritionEditingId(isEditing ? null : draft.id);
+                            setNutritionEditedText((current) =>
+                              current[draft.id] === undefined
+                                ? { ...current, [draft.id]: approved.texto_final }
+                                : current,
+                            );
+                          }}
+                        >
+                          {isEditing ? "Cancelar edição" : "Editar"}
+                        </Button>
+                      )}
+                      <Button variant="outline" className="nutri-btn-outline" onClick={() => setNutritionModalAthlete(null)}>
+                        Fechar
+                      </Button>
+                    </div>
+                  </footer>
+                )}
+              </div>
             );
           })()}
-        </DialogContent>
-      </Dialog>
+        </div>,
+        document.body,
+      )}
       {tab === "alerts" && (
         <>
           <PageHeading
@@ -1469,53 +1526,6 @@ function ClinicalRecordForm({
         </form>
       )}
     </section>
-  );
-}
-
-function cleanNutritionDraft(text: string) {
-  return text
-    .replace(/^\s*\[Modo Offline\]\s*/i, "")
-    .replace(/^\s*Modo Offline\s*[:\-]?\s*/i, "")
-    .trim();
-}
-
-function NutritionDraftDocument({ text }: { text: string }) {
-  const cleaned = cleanNutritionDraft(text);
-  const lines = cleaned.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-
-  return (
-    <div className="nutrition-draft-document">
-      {lines.map((line, index) => {
-        const bullet = /^[•*-]\s*/.test(line);
-        const content = line.replace(/^[•*-]\s*/, "");
-        const parts = content.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
-
-        return bullet ? (
-          <div className="nutrition-draft-bullet" key={`${index}-${content}`}>
-            <span aria-hidden="true" />
-            <p>
-              {parts.map((part, partIndex) =>
-                part.startsWith("**") && part.endsWith("**") ? (
-                  <strong key={`${partIndex}-${part}`}>{part.slice(2, -2)}</strong>
-                ) : (
-                  <span key={`${partIndex}-${part}`}>{part}</span>
-                ),
-              )}
-            </p>
-          </div>
-        ) : (
-          <p className="nutrition-draft-paragraph" key={`${index}-${content}`}>
-            {parts.map((part, partIndex) =>
-              part.startsWith("**") && part.endsWith("**") ? (
-                <strong key={partIndex}>{part.slice(2, -2)}</strong>
-              ) : (
-                <span key={partIndex}>{part}</span>
-              ),
-            )}
-          </p>
-        );
-      })}
-    </div>
   );
 }
 

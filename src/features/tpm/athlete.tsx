@@ -44,7 +44,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
-import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
+import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge, NutritionDraftGrid } from "./shared";
 import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
 type Tab = "home" | "checkin" | "history" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
@@ -491,9 +491,11 @@ export function AthleteApp() {
                         </div>
                         <CircleCheck size={17} className="ml-auto text-readiness" />
                       </div>
-                      <span className="nutrition-approved-seal">Aprovada com supervisão</span>
-                      <p className="recommendation-text">{item.texto_final}</p>
-                      <time className="recommendation-date">{item.date}</time>
+                      <div className="nutrition-approved-banner athlete-approved-banner">
+                        <strong><CircleCheck /> Aprovada com supervisão</strong>
+                        <span>{item.nutricionista} · Nutricionista</span>
+                      </div>
+                      <NutritionDraftGrid text={item.texto_final} compact />
                     </article>
                   ))}
                 {guidance.slice(0, 2).map((p) => (
