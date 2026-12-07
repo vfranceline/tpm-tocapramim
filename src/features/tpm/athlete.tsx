@@ -245,7 +245,7 @@ export function AthleteApp() {
   const [showRecoveryObs, setShowRecoveryObs] = useState(false);
   const [cyclePhase, setCyclePhase] = useState("");
   const [cycleSymptoms, setCycleSymptoms] = useState<string[]>([]);
-  const [cycleIntensity, setCycleIntensity] = useState(1);
+  const [cycleIntensity, setCycleIntensity] = useState(4);
   const [cycleOther, setCycleOther] = useState("");
   const [hormonalFatigueImpact, setHormonalFatigueImpact] = useState<
     HormonalFatigueImpact | undefined
@@ -296,7 +296,7 @@ export function AthleteApp() {
     setShowRecoveryObs(false);
     setCyclePhase("");
     setCycleSymptoms([]);
-    setCycleIntensity(1);
+    setCycleIntensity(4);
     setCycleOther("");
     setHormonalFatigueImpact(undefined);
   }
@@ -353,7 +353,7 @@ export function AthleteApp() {
       ? [
           cyclePhase ? `Fase: ${cyclePhase}` : "",
           cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
-          cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
+          cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/10` : "",
           hormonalFatigueImpact !== undefined
             ? `Impacto na fadiga: ${HORMONAL_FATIGUE_IMPACT_LABELS[hormonalFatigueImpact]}`
             : "",
@@ -947,19 +947,22 @@ export function AthleteApp() {
                             ))}
                           </fieldset>
                           {cycleSymptoms.length > 0 && (
-                            <label className="field">
-                              <span className="field-label">
-                                Intensidade dos sintomas · {cycleIntensity}/5
-                              </span>
+                            <div className="region-intensity">
+                              <label htmlFor="cycle-intensity" className="range-label">
+                                <span>Intensidade dos sintomas</span>
+                                <strong>{cycleIntensity}/10</strong>
+                              </label>
                               <input
+                                id="cycle-intensity"
                                 className="range"
                                 type="range"
-                                min="1"
-                                max="5"
+                                min="0"
+                                max="10"
+                                step="1"
                                 value={cycleIntensity}
                                 onChange={(event) => setCycleIntensity(Number(event.target.value))}
                               />
-                            </label>
+                            </div>
                           )}
                           {cycleSymptoms.includes("Outro") && (
                             <label className="field">
