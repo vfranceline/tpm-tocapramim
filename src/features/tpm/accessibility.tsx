@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useTheme } from "./theme-toggle";
 
 export const A11Y_STORAGE_KEY = "tpm-a11y-v1";
 
@@ -203,6 +204,7 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
     setReduceMotion,
     resetPreferences,
   } = useAccessibility();
+  const { theme, setTheme } = useTheme();
 
   const [open, setOpen] = useState(false);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
@@ -245,11 +247,11 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
       </SheetTrigger>
       <SheetContent
         side="right"
-        portalContainer={compact ? portalContainer : undefined}
-        overlayClassName={compact ? "absolute inset-0" : undefined}
+        portalContainer={compact ? portalContainer : null}
+        {...(compact ? { overlayClassName: "absolute inset-x-0 bottom-0 top-[39px]" } : {})}
         className={
           compact
-            ? "absolute inset-0 flex h-full max-h-full w-full max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            ? "absolute inset-x-0 bottom-0 top-[39px] flex h-auto max-h-none w-full max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
             : "inset-x-0 bottom-0 top-0 flex h-auto max-h-dvh w-screen max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-l-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:inset-y-0 sm:left-auto sm:h-dvh sm:w-[min(100vw,28rem)] sm:max-w-md sm:gap-6 sm:border-l sm:p-6"
         }
       >
@@ -287,6 +289,22 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
               })}
             </div>
           </fieldset>
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="a11y-dark-mode" className="text-sm font-semibold text-foreground">
+                Modo escuro
+              </Label>
+              <span className="text-xs text-muted-foreground">
+                Reduz o brilho da tela para maior conforto visual.
+              </span>
+            </div>
+            <Switch
+              id="a11y-dark-mode"
+              checked={theme === "dark"}
+              onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+            />
+          </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
             <Label htmlFor="a11y-high-contrast" className="text-sm font-semibold text-foreground">
