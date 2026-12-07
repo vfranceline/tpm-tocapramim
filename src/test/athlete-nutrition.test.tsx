@@ -249,6 +249,14 @@ describe("AthleteApp nutrition tab", () => {
     const foodSummary = screen
       .getByText("Seu registro de hoje")
       .closest(".athlete-nutrition-food-summary")!;
+    expect(within(foodSummary).getByRole("button", { name: "Pré-treino" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(foodSummary).getByRole("button", { name: "Pós-treino" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(within(foodSummary).getByText("Banana")).toBeInTheDocument();
     expect(within(foodSummary).getByText("Maçã")).toBeInTheDocument();
 

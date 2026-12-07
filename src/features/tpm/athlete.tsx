@@ -1149,19 +1149,21 @@ export function NutritionTab() {
         `${food.name} ${food.group}`.toLocaleLowerCase("pt-BR").includes(normalizedFoodSearch)),
   );
   const visibleFoodGroups = [...new Set(visibleFoods.map((food) => food.group))];
-  const todayFoodSummary = todayFoodLogs.flatMap((log) => [
-    ...log.items.map((item) => {
-      const catalogFood = FOOD_CATALOG.find((food) => food.id === item.foodId);
-      const foodName = catalogFood?.name ?? item.foodId;
-      const unit = catalogFood?.unit ?? item.unit ?? "porção";
-      const mealLabel = FOOD_MEAL_SLOTS.find((slot) => slot.id === log.mealSlot)?.label;
-      return {
-        id: `${log.id}-${item.foodId}`,
-        name: `${mealLabel ? `${mealLabel}: ` : ""}${item.quantity ? `${foodName} · ${item.quantity} ${unit}` : foodName}`,
-      };
-    }),
-    ...(log.customItem ? [{ id: `${log.id}-custom`, name: log.customItem }] : []),
-  ]);
+  const todayFoodSummary = todayFoodLogs
+    .filter((log) => log.window === foodWindow)
+    .flatMap((log) => [
+      ...log.items.map((item) => {
+        const catalogFood = FOOD_CATALOG.find((food) => food.id === item.foodId);
+        const foodName = catalogFood?.name ?? item.foodId;
+        const unit = catalogFood?.unit ?? item.unit ?? "porção";
+        const mealLabel = FOOD_MEAL_SLOTS.find((slot) => slot.id === log.mealSlot)?.label;
+        return {
+          id: `${log.id}-${item.foodId}`,
+          name: `${mealLabel ? `${mealLabel}: ` : ""}${item.quantity ? `${foodName} · ${item.quantity} ${unit}` : foodName}`,
+        };
+      }),
+      ...(log.customItem ? [{ id: `${log.id}-custom`, name: log.customItem }] : []),
+    ]);
   const latestHydrationLog = view.hydrationLogs.at(-1);
   const todayHydrationLogs = view.hydrationLogs.filter((log) => log.date.slice(0, 10) === todayKey);
   const latestCheckInHydration = [...view.checkIns]
@@ -1308,19 +1310,34 @@ export function NutritionTab() {
             <p>Registre o que fez parte do seu dia, sem certo ou errado.</p>
           </div>
         </div>
-        <div className="athlete-nutrition-food-windows" aria-label="Período da alimentação">
-          {(Object.keys(FOOD_WINDOW_LABELS) as FoodWindow[]).map((window) => (
-            <Button
-              key={window}
-              type="button"
-              variant={foodWindow === window ? "default" : "outline"}
-              className="min-h-[44px] athlete-nutrition-food-window"
-              aria-pressed={foodWindow === window}
-              onClick={() => setFoodWindow(window)}
-            >
-              {FOOD_WINDOW_LABELS[window]}
-            </Button>
-          ))}
+        <div className="athlete-nutrition-food-summary">
+          <div className="athlete-nutrition-food-summary-heading">
+            <CircleCheck size={17} aria-hidden="true" />
+            <strong>Seu registro de hoje</strong>
+          </div>
+          <div className="athlete-nutrition-food-windows" aria-label="Período da alimentação">
+            {(Object.keys(FOOD_WINDOW_LABELS) as FoodWindow[]).map((window) => (
+              <Button
+                key={window}
+                type="button"
+                variant={foodWindow === window ? "default" : "outline"}
+                className="min-h-[44px] athlete-nutrition-food-window"
+                aria-pressed={foodWindow === window}
+                onClick={() => setFoodWindow(window)}
+              >
+                {FOOD_WINDOW_LABELS[window]}
+              </Button>
+            ))}
+          </div>
+          {todayFoodSummary.length ? (
+            <ul className="athlete-nutrition-food-summary-list">
+              {todayFoodSummary.map((food) => (
+                <li key={food.id}>{food.name}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nenhum alimento registrado nesta janela ainda.</p>
+          )}
         </div>
         {foodWindow === "daily" && (
           <div className="athlete-nutrition-food-meals" role="group" aria-label="Refeição do dia">
@@ -1434,21 +1451,6 @@ export function NutritionTab() {
             })}
           </div>
         )}
-        <div className="athlete-nutrition-food-summary">
-          <div className="athlete-nutrition-food-summary-heading">
-            <CircleCheck size={17} aria-hidden="true" />
-            <strong>Seu registro de hoje</strong>
-          </div>
-          {todayFoodSummary.length ? (
-            <ul className="athlete-nutrition-food-summary-list">
-              {todayFoodSummary.map((food) => (
-                <li key={food.id}>{food.name}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nenhum alimento registrado ainda.</p>
-          )}
-        </div>
         <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {foodAnnouncement}
         </p>
