@@ -256,4 +256,18 @@ describe("athlete wallet PDF export", () => {
     expect(downloadButton).toHaveAttribute("aria-busy", "false");
     expect(downloadButton).toBeEnabled();
   });
+
+  it("provides unique wallet card metadata for all 15 seeded athletes", () => {
+    const seed = createSeed();
+    expect(seed.athletes).toHaveLength(15);
+
+    const cards = seed.athletes.map((athlete) => getWalletCardData(athlete));
+    for (const card of cards) {
+      expect(card.tpmCode).not.toBe("TPM00000");
+      expect(card.birthDate).not.toBe("Não informada");
+      expect(card.bloodType).not.toBe("Não informado");
+      expect(card.emergencyContact).not.toBe("Não informado");
+    }
+    expect(new Set(cards.map((card) => card.tpmCode)).size).toBe(15);
+  });
 });
