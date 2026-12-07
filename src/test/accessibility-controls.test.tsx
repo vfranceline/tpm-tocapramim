@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -36,7 +38,7 @@ describe("AccessibilityControls", () => {
 
     expect(document.documentElement).toHaveAttribute("data-contrast", "normal");
     expect(document.documentElement).toHaveAttribute("data-reading-font", "default");
-    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "system");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "false");
     expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1");
   });
 
@@ -59,7 +61,7 @@ describe("AccessibilityControls", () => {
 
     expect(document.documentElement).toHaveAttribute("data-contrast", "high");
     expect(document.documentElement).toHaveAttribute("data-reading-font", "clean");
-    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "reduce");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "true");
     expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1.25");
   });
 
@@ -89,7 +91,7 @@ describe("AccessibilityControls", () => {
     expect(document.documentElement).toHaveAttribute("data-reading-font", "clean");
 
     fireEvent.click(screen.getByRole("switch", { name: /reduzir movimento/i }));
-    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "reduce");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "true");
 
     const stored = JSON.parse(localStorage.getItem(A11Y_STORAGE_KEY) ?? "{}");
     expect(stored).toEqual({
@@ -107,7 +109,7 @@ describe("AccessibilityControls", () => {
     });
     expect(document.documentElement).toHaveAttribute("data-contrast", "normal");
     expect(document.documentElement).toHaveAttribute("data-reading-font", "default");
-    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "system");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "false");
     expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1");
 
     const storedAfterReset = JSON.parse(localStorage.getItem(A11Y_STORAGE_KEY) ?? "{}");
@@ -134,5 +136,25 @@ describe("AccessibilityControls", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(trigger).toHaveFocus();
+  });
+});
+
+describe("Accessibility CSS scale and modes", () => {
+  const stylesCss = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+
+  it("removes fixed px font-size declarations and scales html/body via --a11y-font-scale", () => {
+    expect(stylesCss).not.toMatch(/font-size:\s*\d+(?:\.\d+)?px/);
+    expect(stylesCss).toMatch(
+      /html\s*\{[^}]*font-size:\s*calc\(16px \* var\(--a11y-font-scale, 1\)\)/,
+    );
+    expect(stylesCss).toMatch(/body\s*\{[^}]*font-size:\s*1rem/);
+  });
+
+  it("defines high contrast, clean reading font, and reduced motion CSS rules", () => {
+    expect(stylesCss).toContain('[data-contrast="high"]');
+    expect(stylesCss).toContain("outline: 3px solid var(--primary);");
+    expect(stylesCss).toContain('[data-reading-font="clean"]');
+    expect(stylesCss).toContain('font-family: "DM Sans", system-ui, sans-serif;');
+    expect(stylesCss).toContain('[data-reduce-motion="true"]');
   });
 });

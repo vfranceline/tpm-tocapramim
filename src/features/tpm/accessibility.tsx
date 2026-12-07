@@ -101,7 +101,7 @@ export function applyAccessibilityToDocument(preferences: AccessibilityPreferenc
   root.dataset["fontScale"] = preferences.fontScale;
   root.dataset["contrast"] = preferences.highContrast ? "high" : "normal";
   root.dataset["readingFont"] = preferences.cleanReadingFont ? "clean" : "default";
-  root.dataset["reduceMotion"] = preferences.reduceMotion ? "reduce" : "system";
+  root.dataset["reduceMotion"] = preferences.reduceMotion ? "true" : "false";
   root.style.setProperty("--a11y-font-scale", String(Number(preferences.fontScale) / 100));
 }
 
