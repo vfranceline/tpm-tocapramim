@@ -163,10 +163,13 @@ export function Header({ profile, profileLabel }: { profile?: Profile; profileLa
         {profile ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="text-sm">
+              <Button
+                variant="outline"
+                className="header-profile-trigger gap-1.5 px-2.5 text-xs min-[480px]:gap-2 min-[480px]:px-4 min-[480px]:text-sm"
+              >
                 <ArrowDownUp />
                 Trocar perfil
-                <ChevronDown />
+                <ChevronDown className="hidden min-[480px]:inline-block" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">

@@ -232,7 +232,10 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="flex w-full flex-col gap-6 overflow-y-auto sm:max-w-md">
+      <SheetContent
+        side="right"
+        className="flex w-full max-w-[100vw] flex-col gap-5 overflow-y-auto p-5 sm:max-w-md sm:gap-6 sm:p-6"
+      >
         <SheetHeader className="text-left">
           <SheetTitle className="flex items-center gap-2 text-xl">
             <Accessibility className="h-5 w-5 text-primary" aria-hidden="true" />
