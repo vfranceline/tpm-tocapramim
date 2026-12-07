@@ -675,6 +675,7 @@
   padding: 38px 40px 24px;
   max-width: 1500px;
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
 }
 .page-heading {
@@ -1116,7 +1117,9 @@ button.status:focus-visible {
   font-size: 1.25rem;
 }
 .table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .roster {
   width: 100%;
@@ -1600,6 +1603,7 @@ textarea.input {
   margin-bottom: 18px;
 }
 .phone {
+  position: relative;
   width: 420px;
   max-width: 100%;
   height: min(820px, calc(100svh - 194px));
@@ -3143,9 +3147,9 @@ textarea.input {
   margin-top: 2px;
 }
 .fade-in {
-  animation: enter 0.35s ease-out;
+  animation: tpm-fade-in 0.35s ease-out;
 }
-@keyframes enter {
+@keyframes tpm-fade-in {
   from {
     opacity: 0;
     transform: translateY(7px);
@@ -3208,11 +3212,16 @@ textarea.input {
   }
   .app-header {
     height: 76px;
-    padding: 0 18px;
-    gap: 12px;
+    padding: 0 14px;
+    gap: 8px;
   }
   .header-left {
-    gap: 15px;
+    gap: 10px;
+    min-width: 0;
+  }
+  .header-right {
+    gap: 6px;
+    flex-shrink: 0;
   }
   .header-left .header-divider,
   .header-context {
@@ -3299,6 +3308,8 @@ textarea.input {
     flex-direction: row;
     gap: 7px;
     min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .sidebar-label,
   .sidebar-bottom {
@@ -3307,6 +3318,7 @@ textarea.input {
   .sidebar nav {
     display: flex;
     width: 100%;
+    max-width: 100%;
     gap: 10px;
     min-width: 0;
     overflow-x: auto;
@@ -3319,6 +3331,8 @@ textarea.input {
   }
   .page-content {
     padding: 26px 18px;
+    min-width: 0;
+    max-width: 100%;
   }
   .page-heading {
     align-items: flex-start;
@@ -5254,6 +5268,11 @@ textarea.input {
 
 html {
   font-size: calc(16px * var(--a11y-font-scale, 1));
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
 }
 
 :root[data-font-scale="100"] {
