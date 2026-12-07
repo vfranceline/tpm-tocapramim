@@ -155,12 +155,21 @@ export function NutritionView({
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as NutritionDraft;
+      const data = (await res.json()) as Record<string, unknown>;
+      const sugestao =
+        (typeof data["sugestao_ia"] === "string" && data["sugestao_ia"]) ||
+        (typeof data["rascunho_nutricional"] === "string" && data["rascunho_nutricional"]) ||
+        (typeof data["rascunho"] === "string" && data["rascunho"]) ||
+        (typeof data["rascunho_ia"] === "string" && data["rascunho_ia"]) ||
+        (typeof data["sugestao"] === "string" && data["sugestao"]) ||
+        "";
       const normalized: NutritionDraft = {
-        ...data,
-        id: data.id || crypto.randomUUID(),
+        ...(data as Partial<NutritionDraft>),
+        id: (typeof data["id"] === "string" && (data["id"] as string)) || crypto.randomUUID(),
         athleteId: athlete.id,
-        status: data.status ?? "pendente",
+        risco: (data["risco"] as NutritionDraft["risco"]) ?? "Baixo",
+        rascunho_ia: sugestao,
+        status: (data["status"] as NutritionDraft["status"]) ?? "pendente",
       };
       setDraftByAthlete((current) => ({ ...current, [athlete.id]: normalized }));
       setEditedText((current) => ({ ...current, [normalized.id]: normalized.rascunho_ia }));

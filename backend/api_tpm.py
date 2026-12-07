@@ -124,6 +124,11 @@ Priorizar recuperação muscular e reposição de glicogênio diante do risco {r
         print(f"Aviso: Gemini indisponível temporariamente ({e}). Usando fallback estruturado.")
         return fallback_bonito
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.post("/analisar-checkin")
 def analisar_checkin(dados: CheckInInput):
     # 1. Previsão com o Random Forest

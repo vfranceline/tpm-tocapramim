@@ -1127,16 +1127,35 @@ function NutritionWorkspace({
           ].filter(Boolean).join(" | "),
         },
       };
-      const response = await fetch("http://localhost:8000/analisar-checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      let response: Response;
+      try {
+        response = await fetch("http://localhost:8000/analisar-checkin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } finally {
+        window.clearTimeout(timeout);
+      }
       if (!response.ok) throw new Error("Falha ao gerar sugestão");
-      const data = (await response.json()) as { sugestao?: string };
-      setAiDraft(data.sugestao ?? "Sem sugestão retornada.");
-    } catch {
-      setAiError("Não foi possível gerar a sugestão com IA. Verifique se o serviço local (http://localhost:8000) está ativo.");
+      const data = (await response.json()) as Record<string, unknown>;
+      const sugestao =
+        (typeof data["sugestao_ia"] === "string" && data["sugestao_ia"]) ||
+        (typeof data["rascunho_nutricional"] === "string" && data["rascunho_nutricional"]) ||
+        (typeof data["rascunho"] === "string" && data["rascunho"]) ||
+        (typeof data["rascunho_ia"] === "string" && data["rascunho_ia"]) ||
+        (typeof data["sugestao"] === "string" && data["sugestao"]) ||
+        "";
+      setAiDraft(sugestao || "Sem sugestão retornada.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setAiError("A IA demorou para responder (tempo limite de 20s). Verifique se o serviço local (http://localhost:8000) está ativo e tente novamente.");
+      } else {
+        setAiError("Não foi possível gerar a sugestão com IA. Verifique se o serviço local (http://localhost:8000) está ativo.");
+      }
     } finally {
       setAiLoading(false);
     }
