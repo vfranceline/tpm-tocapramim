@@ -269,6 +269,35 @@
   margin-top: 2px;
   letter-spacing: 0.01em;
 }
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+  transition: top 0.15s ease;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 16px;
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+#main-content:focus {
+  outline: none;
+}
 .app-header {
   height: 92px;
   border-bottom: 0.5px solid var(--border);
@@ -1409,7 +1438,8 @@ textarea.input {
   flex-shrink: 0;
 }
 .bottom-nav .bottom-item {
-  min-width: 0;
+  min-width: 44px;
+  min-height: 44px;
   flex-direction: column;
   gap: 4px;
   padding: 6px 2px;
@@ -1743,8 +1773,9 @@ textarea.input {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 2px 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 4px;
   border: none;
   background: transparent;
   color: var(--muted-foreground);
@@ -1905,7 +1936,9 @@ textarea.input {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 34px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 0;
   font-size: 0.75rem;
 }
 .cycle-symptom-option input {
@@ -1943,7 +1976,8 @@ textarea.input {
   margin-top: 10px;
 }
 .regions .region-chip {
-  min-height: 39px;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 0.75rem;
   border-radius: 9px;
   padding: 8px 11px;
@@ -1958,6 +1992,13 @@ textarea.input {
   justify-content: space-between;
   font-size: 0.8125rem;
   margin: 18px 0 12px;
+}
+.range {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 .private-field {
   padding: 16px;
@@ -2545,7 +2586,8 @@ textarea.input {
   gap: 7px;
 }
 .club-share-actions button {
-  min-height: 42px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .club-preview {
   border-top: 0.5px solid var(--border);
