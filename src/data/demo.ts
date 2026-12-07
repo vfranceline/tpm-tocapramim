@@ -118,6 +118,15 @@ export type FoodPyramidGroup =
   | "Carnes e ovos"
   | "Leguminosas"
   | "Bebidas";
+export const FOOD_PYRAMID_GROUP_ORDER: readonly FoodPyramidGroup[] = [
+  "Cereais, pães e tubérculos",
+  "Verduras e legumes",
+  "Frutas",
+  "Leguminosas",
+  "Carnes e ovos",
+  "Leite e derivados",
+  "Bebidas",
+];
 export type FoodCatalogItem = {
   id: string;
   name: string;

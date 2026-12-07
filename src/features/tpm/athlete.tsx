@@ -52,6 +52,7 @@ import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./
 import {
   FOOD_CATALOG,
   FOOD_MEAL_SLOTS,
+  FOOD_PYRAMID_GROUP_ORDER,
   sleepLabel,
   selectForProfile,
   type Athlete,
@@ -1148,7 +1149,9 @@ export function NutritionTab() {
       (!normalizedFoodSearch ||
         `${food.name} ${food.group}`.toLocaleLowerCase("pt-BR").includes(normalizedFoodSearch)),
   );
-  const visibleFoodGroups = [...new Set(visibleFoods.map((food) => food.group))];
+  const visibleFoodGroups = FOOD_PYRAMID_GROUP_ORDER.filter((group) =>
+    visibleFoods.some((food) => food.group === group),
+  );
   const todayFoodSummary = todayFoodLogs
     .filter((log) => log.window === foodWindow)
     .flatMap((log) => [

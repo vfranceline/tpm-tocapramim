@@ -234,6 +234,10 @@ describe("AthleteApp nutrition tab", () => {
     const banana = screen.getByRole("button", { name: "Banana" });
     expect(banana).toHaveAttribute("aria-pressed", "false");
     expect(banana.className).toContain("min-h-[44px]");
+    const preTrainingFruitGroup = screen.getByRole("heading", { name: "Frutas" }).parentElement!;
+    expect(
+      within(preTrainingFruitGroup).getByRole("button", { name: "Banana" }),
+    ).toBeInTheDocument();
     fireEvent.click(banana);
     expect(screen.getByRole("button", { name: "Banana" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("Quantidade de Banana (unidade)")).toBeInTheDocument();
@@ -263,6 +267,16 @@ describe("AthleteApp nutrition tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pós-treino" }));
     fireEvent.change(screen.getByLabelText("Buscar alimento"), { target: { value: "" } });
     expect(screen.getByRole("heading", { name: "Leite e derivados" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("heading", { name: "Frutas" }).parentElement!).getByRole("button", {
+        name: "Banana",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("heading", { name: "Cereais, pães e tubérculos" }).parentElement!,
+      ).getByRole("button", { name: "Arroz" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Banana" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Arroz" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Frango" })).toBeInTheDocument();
@@ -279,6 +293,16 @@ describe("AthleteApp nutrition tab", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refeições do dia" }));
     expect(screen.getByRole("heading", { name: "Leguminosas" })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("heading", { name: "Frutas" }).parentElement!).getByRole("button", {
+        name: "Banana",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("heading", { name: "Cereais, pães e tubérculos" }).parentElement!,
+      ).getByRole("button", { name: "Arroz" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Feijão" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Bebida isotônica" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Suco de uva" })).toBeInTheDocument();
