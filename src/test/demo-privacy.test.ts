@@ -226,10 +226,62 @@ describe("athlete privacy controls", () => {
     expect(seed.alerts.some((a) => a.athleteId === "dandara" && a.isNew && !a.resolved)).toBe(true);
     expect(evaluateAlert(seed, "camila")?.region).toBe("coxa direita");
 
-    for (const id of ["camila", "beatriz", "larissa", "dandara"]) {
+    expect(seed.athletes).toHaveLength(15);
+    expect(seed.athletes.slice(0, 4).map((a) => a.id)).toEqual([
+      "camila",
+      "beatriz",
+      "larissa",
+      "dandara",
+    ]);
+    expect(new Set(seed.athletes.map((a) => a.id)).size).toBe(15);
+    expect(new Set(seed.athletes.map((a) => a.number)).size).toBe(15);
+    expect(new Set(seed.athletes.map((a) => a.initials)).size).toBe(15);
+    expect(seed.checkIns).toHaveLength(210);
+    expect(seed.consents).toHaveLength(15);
+    expect(seed.grants).toHaveLength(15);
+    expect(seed.nutritionWeekPlans).toHaveLength(15);
+
+    for (const { id } of seed.athletes) {
       expect(seed.checkIns.filter((c) => c.athleteId === id)).toHaveLength(14);
-      expect(seed.consents.some((c) => c.athleteId === id)).toBe(true);
+      expect(seed.consents.find((c) => c.athleteId === id)?.cycle).toEqual({
+        medicalPhysio: false,
+        psychology: false,
+        nutrition: false,
+      });
+      expect(seed.grants.some((g) => g.athleteId === id && g.profile === "coach")).toBe(true);
+      expect(seed.nutritionWeekPlans?.some((p) => p.athleteId === id)).toBe(true);
     }
+  });
+
+  it("keeps coach, medical-physio, psychology and nutrition views of the 15-athlete seed strictly isolated (LGPD)", () => {
+    const seed = createSeed();
+    const coach = selectForProfile(seed, "coach");
+    expect(coach.athletes).toHaveLength(15);
+    expect(coach).not.toHaveProperty("checkIns");
+    expect(coach).not.toHaveProperty("injuries");
+    expect(coach).not.toHaveProperty("clinicalRecords");
+    expect(coach).not.toHaveProperty("psychologyRecords");
+    expect(coach).not.toHaveProperty("nutritionPlans");
+    expect(coach).not.toHaveProperty("hydrationLogs");
+    expect(JSON.stringify(coach).toLowerCase()).not.toContain("cyclephase");
+
+    const medicalPhysio = selectForProfile(seed, "medical-physio");
+    expect(medicalPhysio.athletes).toHaveLength(15);
+    expect(medicalPhysio).not.toHaveProperty("psychologyRecords");
+    expect(medicalPhysio.checkIns.every((c) => c.cycle === "" && !c.cyclePhase)).toBe(true);
+
+    const psychology = selectForProfile(seed, "psychology");
+    expect(psychology.athletes).toHaveLength(15);
+    expect(psychology).not.toHaveProperty("injuries");
+    expect(psychology).not.toHaveProperty("clinicalRecords");
+    expect(psychology.checkIns.every((c) => c.cycle === "" && !c.cyclePhase)).toBe(true);
+
+    const nutrition = selectForProfile(seed, "nutrition");
+    expect(nutrition.athletes).toHaveLength(15);
+    expect(nutrition.nutritionWeekPlans).toHaveLength(15);
+    expect(nutrition).not.toHaveProperty("psychologyRecords");
+    expect(nutrition).not.toHaveProperty("injuries");
+    expect(nutrition.checkIns.every((c) => c.cycle === "" && !c.cyclePhase)).toBe(true);
   });
 
   it("supports saveClinicalRecord, selectForProfile and addAccessLog for beatriz, larissa and dandara", () => {
