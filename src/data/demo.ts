@@ -155,7 +155,7 @@ export type AccessLog = {
   viewer: string;
   dataViewed: string;
   accessedAt: string;
-  event: "viewed" | "granted" | "revoked" | "consent";
+  event: "viewed" | "granted" | "revoked" | "consent" | "exported";
 };
 export type NutritionalRisk = {
   athleteId: string;
@@ -904,6 +904,34 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     )
   )
     return null;
+  const accessEvents: readonly AccessLog["event"][] = [
+    "viewed",
+    "granted",
+    "revoked",
+    "consent",
+    "exported",
+  ];
+  const safeAccessLog: AccessLog[] = accessLog.flatMap((item) => {
+    if (
+      typeof item["id"] !== "string" ||
+      typeof item["athleteId"] !== "string" ||
+      typeof item["viewer"] !== "string" ||
+      typeof item["dataViewed"] !== "string"
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        id: item["id"],
+        athleteId: item["athleteId"],
+        viewer: item["viewer"],
+        dataViewed: item["dataViewed"],
+        accessedAt: typeof item["accessedAt"] === "string" ? item["accessedAt"] : "",
+        event: accessEvents.find((event) => event === item["event"]) ?? "viewed",
+      },
+    ];
+  });
   if (fromVersion === 2 && legacy["schemaVersion"] !== 2) return null;
 
   const seed = createSeed();
@@ -1014,7 +1042,7 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     consents: consents as Consent[],
     grants: grants as ShareGrant[],
     clubShares: clubShares as ClubShare[],
-    accessLog: accessLog as AccessLog[],
+    accessLog: safeAccessLog,
   };
 }
 export function updateCycleConsent(

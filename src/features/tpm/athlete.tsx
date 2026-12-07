@@ -44,11 +44,19 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
-import { sleepLabel, selectForProfile, type Athlete, type ClubShareSections } from "@/data/demo";
+import {
+  sleepLabel,
+  selectForProfile,
+  type AccessLog,
+  type Athlete,
+  type ClubShareSections,
+} from "@/data/demo";
+import { WALLET_PDF_FOOTER_TEXT, generateWalletPdf, getWalletCardData } from "@/lib/wallet-pdf";
 type Tab = "home" | "checkin" | "nutrition" | "history" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
 
@@ -1959,14 +1967,40 @@ function ClubPreview({
 }
 
 function WalletTab({ onBack }: { onBack: () => void }) {
-  const { state, activeAthleteId } = useDemo();
+  const { state, activeAthleteId, logAccess } = useDemo();
   const athlete = selectForProfile(state, "athlete", activeAthleteId).athletes[0];
+  const cardData = getWalletCardData(athlete);
   const [flipped, setFlipped] = useState(false);
+  const [includeHealthSummary, setIncludeHealthSummary] = useState(true);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
 
-  function generatePdf() {
-    setNotice("Gerando PDF assinado…");
-    window.setTimeout(() => setNotice("PDF assinado preparado para download."), 900);
+  async function handleDownloadPdf() {
+    if (isGenerating) return;
+    setIsGenerating(true);
+    setNotice("");
+    setError("");
+
+    try {
+      await generateWalletPdf(cardData, { includeHealthSummary });
+      logAccess(
+        {
+          viewer: `${cardData.name} · Atleta`,
+          dataViewed: includeHealthSummary
+            ? "Carteira em PDF exportada localmente (frente e resumo de saúde)"
+            : "Carteira em PDF exportada localmente (somente identificação · verso omitido)",
+          event: "exported",
+        },
+        activeAthleteId,
+      );
+      setNotice("Carteira em PDF baixada no dispositivo.");
+    } catch (cause) {
+      console.error("Falha ao gerar a carteira em PDF.", cause);
+      setError("Não foi possível gerar o PDF da carteira neste dispositivo. Tente novamente.");
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   return (
@@ -2020,16 +2054,18 @@ function WalletTab({ onBack }: { onBack: () => void }) {
                 </span>{" "}
                 TPM
               </span>
-              <span className="cie-year">2026</span>
+              <span className="cie-year">{cardData.year}</span>
             </span>
             <span className="cie-document-title">Carteira de Saúde Esportiva</span>
             <span className="cie-body">
-              <span className="cie-photo">{athlete?.initials ?? "AT"}</span>
+              <span className="cie-photo">{cardData.initials}</span>
               <span className="cie-data">
-                <strong>{athlete?.name ?? "Atleta"}</strong>
-                <span>{athlete?.position ?? "Elenco"} · Sub-20</span>
-                <span>Clube Exemplo FC</span>
-                <span>Nasc. 17/03/2006</span>
+                <strong>{cardData.name}</strong>
+                <span>
+                  {cardData.position} · {cardData.category}
+                </span>
+                <span>{cardData.club}</span>
+                <span>Nasc. {cardData.birthDate}</span>
               </span>
             </span>
             <span className="cie-validation">
@@ -2037,7 +2073,7 @@ function WalletTab({ onBack }: { onBack: () => void }) {
                 <span className="cie-qr-pattern" />
               </span>
               <span>
-                Cód. TPM: <strong>0RLD7MOY</strong>
+                Cód. TPM: <strong>{cardData.tpmCode}</strong>
               </span>
             </span>
           </span>
@@ -2070,19 +2106,19 @@ function WalletTab({ onBack }: { onBack: () => void }) {
             <span className="cie-health-list">
               <span>
                 <small>Tipo sanguíneo</small>
-                <strong>O+</strong>
+                <strong>{cardData.bloodType}</strong>
               </span>
               <span>
                 <small>Alergias / Observações</small>
-                <strong>Nenhuma informada</strong>
+                <strong>{cardData.allergies}</strong>
               </span>
               <span>
                 <small>Contato de emergência</small>
-                <strong>Responsável · (71) 99999-0000</strong>
+                <strong>{cardData.emergencyContact}</strong>
               </span>
               <span>
                 <small>Profissional responsável</small>
-                <strong>Dra. Helena Duarte · Fisioterapia</strong>
+                <strong>{cardData.responsibleProfessional}</strong>
               </span>
             </span>
             <span className="cie-back-seal">
@@ -2093,14 +2129,55 @@ function WalletTab({ onBack }: { onBack: () => void }) {
       </button>
 
       <p className="wallet-flip-hint">Toque na carteira para virar</p>
-      <Button variant="outline" className="wallet-pdf-button" size="lg" onClick={generatePdf}>
-        <Download /> Gerar PDF assinado
+
+      <label htmlFor="wallet-include-health-summary" className="wallet-privacy-option">
+        <Checkbox
+          id="wallet-include-health-summary"
+          checked={includeHealthSummary}
+          onCheckedChange={(checked) => {
+            setIncludeHealthSummary(checked === true);
+            setNotice("");
+            setError("");
+          }}
+          aria-labelledby="wallet-privacy-label"
+          aria-describedby="wallet-privacy-helper"
+        />
+        <span className="wallet-privacy-copy">
+          <strong id="wallet-privacy-label">
+            Incluir resumo de saúde e contato de emergência (verso)
+          </strong>
+          <small id="wallet-privacy-helper">
+            Minimização LGPD: desmarque para exportar apenas a frente de identificação.
+          </small>
+        </span>
+      </label>
+
+      <Button
+        type="button"
+        variant="outline"
+        className="wallet-pdf-button"
+        size="lg"
+        disabled={isGenerating}
+        aria-busy={isGenerating}
+        onClick={() => void handleDownloadPdf()}
+      >
+        <Download aria-hidden="true" />{" "}
+        {isGenerating ? "Gerando PDF localmente…" : "Baixar carteira em PDF"}
       </Button>
-      {notice && (
-        <p className="wallet-toast" role="status">
-          <Check /> {notice}
+
+      <div className="wallet-feedback" role="status" aria-live="polite" aria-atomic="true">
+        {notice && (
+          <p className="wallet-toast">
+            <Check aria-hidden="true" /> {notice}
+          </p>
+        )}
+      </div>
+      {error && (
+        <p className="wallet-error" role="alert">
+          <CircleAlert aria-hidden="true" /> {error}
         </p>
       )}
+      <p className="wallet-local-note">{WALLET_PDF_FOOTER_TEXT}</p>
     </div>
   );
 }
@@ -2118,12 +2195,13 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
     .filter((item) => item.athleteId === activeAthleteId)
     .slice()
     .sort((a, b) => Date.parse(b.accessedAt) - Date.parse(a.accessedAt));
-  const statusLabel = {
+  const statusLabel: Record<AccessLog["event"], string> = {
     viewed: "Acesso registrado",
     granted: "Acesso concedido",
     revoked: "Acesso revogado",
     consent: "Preferência atualizada",
-  } as const;
+    exported: "Exportação local",
+  };
 
   function exportData() {
     const exportable = {
@@ -2307,13 +2385,20 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
             {accessEntries.map((entry) => (
               <article className="panel privacy-access-entry" key={entry.id}>
                 <span className="privacy-access-icon">
-                  {entry.event === "viewed" ? <Eye /> : <ShieldCheck />}
+                  {entry.event === "viewed" ? (
+                    <Eye />
+                  ) : entry.event === "exported" ? (
+                    <Download />
+                  ) : (
+                    <ShieldCheck />
+                  )}
                 </span>
                 <div>
                   <strong>{entry.viewer}</strong>
                   <p>{entry.dataViewed}</p>
                   <time>
-                    {statusLabel[entry.event]} · {formatDateTime(entry.accessedAt)}
+                    {statusLabel[entry.event] ?? "Acesso registrado"} ·{" "}
+                    {formatDateTime(entry.accessedAt)}
                   </time>
                 </div>
               </article>
