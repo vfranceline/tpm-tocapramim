@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -42,6 +42,7 @@ import {
 } from "./shared";
 import {
   evaluatePsychologySignals,
+  hasNutritionCycleConsent,
   selectForProfile,
   sleepLabel,
   type Athlete,
@@ -1056,6 +1057,132 @@ function ClinicalWorkspace({
   );
 }
 
+type NutritionAiDraftBlock =
+  | { type: "heading"; content: string[] }
+  | { type: "ul"; content: string[] }
+  | { type: "p"; content: string[] };
+
+function parseNutritionAiDraft(text: string): NutritionAiDraftBlock[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const blocks: NutritionAiDraftBlock[] = [];
+  let paragraph: string[] = [];
+  let list: string[] = [];
+
+  const flushParagraph = () => {
+    const content = paragraph.join(" ").trim();
+    if (content) blocks.push({ type: "p", content: [content] });
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (list.length) blocks.push({ type: "ul", content: [...list] });
+    list = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList();
+      flushParagraph();
+      continue;
+    }
+
+    const headingMatch = line.match(/^(?:#{1,6}\s+)?\*\*(.+?)\*\*:?\s*$/);
+    const bulletMatch = line.match(/^[-*]\s+(.*)$/);
+    const numberedMatch = line.match(/^\d+[.)]\s+(.*)$/);
+
+    if (headingMatch) {
+      flushList();
+      flushParagraph();
+      blocks.push({ type: "heading", content: [(headingMatch[1] ?? "").trim()] });
+      continue;
+    }
+
+    if (bulletMatch || numberedMatch) {
+      flushParagraph();
+      list.push((bulletMatch?.[1] ?? numberedMatch?.[1] ?? "").trim());
+      continue;
+    }
+
+    const inlineHeading = line.match(/^\*\*(.+?)\*\*:?\s+(.+)$/);
+    if (inlineHeading) {
+      flushList();
+      flushParagraph();
+      blocks.push({ type: "heading", content: [(inlineHeading[1] ?? "").trim()] });
+      const inlineBody = (inlineHeading[2] ?? "").trim();
+      if (inlineBody) {
+        blocks.push({ type: "p", content: [inlineBody] });
+      }
+      continue;
+    }
+
+    flushList();
+    paragraph.push(line);
+  }
+
+  flushList();
+  flushParagraph();
+  return blocks;
+}
+
+function renderInlineNutritionMarkdown(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+  if (parts.length === 0) return text;
+  return parts.map((part, index) => {
+    const bold = part.match(/^\*\*(.+)\*\*$/);
+    if (bold) return <strong key={index}>{bold[1]}</strong>;
+    return <span key={index}>{part}</span>;
+  });
+}
+
+function NutritionAiDraftPreview({ text }: { text: string }) {
+  const blocks = parseNutritionAiDraft(text);
+  return (
+    <div className="nutrition-ai-draft-preview" aria-label="Sugestão gerada pela IA">
+      {blocks.map((block, index) => {
+        if (block.type === "heading") {
+          return (
+            <p key={index} className="ai-section-title">
+              {renderInlineNutritionMarkdown(block.content[0] ?? "")}
+            </p>
+          );
+        }
+        if (block.type === "ul") {
+          return (
+            <ul key={index}>
+              {block.content.map((item, itemIndex) => (
+                <li key={itemIndex}>{renderInlineNutritionMarkdown(item)}</li>
+              ))}
+            </ul>
+          );
+        }
+        return <p key={index}>{renderInlineNutritionMarkdown(block.content[0] ?? "")}</p>;
+      })}
+    </div>
+  );
+}
+
+function formatStoredDate(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "Data não informada";
+  return value;
+}
+
+function formatStoredDateTime(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "Data não informada";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "Data não informada" : parsed.toLocaleString("pt-BR");
+}
+
+function formatStoredVolume(value: unknown): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return value.toLocaleString("pt-BR");
+}
+
+function nutritionPlanKey(plan: NutritionPlan, index: number): string {
+  return typeof plan?.id === "string" && plan.id
+    ? plan.id
+    : `nutrition-plan-${index}-${typeof plan?.date === "string" ? plan.date : "sem-data"}`;
+}
+
 function NutritionWorkspace({
   persona,
   tab,
@@ -1073,6 +1200,36 @@ function NutritionWorkspace({
   const [hydrationNote, setHydrationNote] = useState("");
   const [selectedNutritionAthleteId, setSelectedNutritionAthleteId] = useState<string | null>(null);
   const [showAllNutritionCheckIns, setShowAllNutritionCheckIns] = useState(false);
+  const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [isEditingDraft, setIsEditingDraft] = useState(false);
+  const [aiApplied, setAiApplied] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "success" | "error">("idle");
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [aiHighlighted, setAiHighlighted] = useState(false);
+  const aiBlockRef = useRef<HTMLDivElement | null>(null);
+  const aiHighlightTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (aiHighlightTimer.current !== null) window.clearTimeout(aiHighlightTimer.current);
+    },
+    [],
+  );
+
+  function focusAiSuggestionCard() {
+    const target = aiBlockRef.current;
+    if (!target) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    setAiHighlighted(true);
+    if (aiHighlightTimer.current !== null) window.clearTimeout(aiHighlightTimer.current);
+    aiHighlightTimer.current = window.setTimeout(() => {
+      setAiHighlighted(false);
+      aiHighlightTimer.current = null;
+    }, 1600);
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   const viewerStamp = `${persona.name} · ${persona.role}`;
@@ -1096,6 +1253,158 @@ function NutritionWorkspace({
     : nutritionCheckIns.slice(0, 4);
   const latestCheckIn = nutritionCheckIns[0];
 
+  async function generateNutritionAiSuggestion() {
+    if (!selectedNutritionAthlete || !athleteId) return;
+    setAiLoading(true);
+    setAiError(null);
+    setIsEditingDraft(false);
+    setAiApplied(false);
+    try {
+      const canUseCycle = hasNutritionCycleConsent(state, athleteId);
+      const latest = latestCheckIn as (typeof latestCheckIn & { pain?: number; sleep?: number; fatigue?: number; cyclePhase?: string }) | undefined;
+      const latestFull = [...state.checkIns].reverse().find((c) => c.athleteId === athleteId);
+      const payload = {
+        atleta_id: athleteId,
+        nome: selectedNutritionAthlete.name,
+        checkin: {
+          energia: latest?.energy ?? 3,
+          dor: latestFull?.pain ?? latest?.pain ?? 0,
+          sono_h: latestFull?.sleep ?? latest?.sleep ?? 7,
+          fase_ciclo: canUseCycle ? (latestFull?.cyclePhase ?? latestFull?.cycle ?? latest?.cyclePhase ?? latest?.cycle ?? "não informada") : "não informada (sem consentimento)",
+          hidratacao_ml: latest?.hydrationMl ?? (hydration ? Number(hydration) : 0),
+          observacoes: [
+            athleteQuestion.trim() ? `Relato da atleta: ${athleteQuestion.trim()}` : null,
+            planTitle.trim() ? `Foco do atendimento: ${planTitle.trim()}` : null,
+            latestFull?.fatigue !== undefined ? `Recuperação percebida: ${latestFull.fatigue}/5` : null,
+            latest?.recovery !== undefined ? `Recuperação percebida: ${latest.recovery}/5` : null,
+          ].filter(Boolean).join(" | "),
+        },
+      };
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      let response: Response;
+      try {
+        response = await fetch("http://localhost:8000/analisar-checkin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } finally {
+        window.clearTimeout(timeout);
+      }
+      if (!response.ok) throw new Error("Falha ao gerar sugestão");
+      const data = (await response.json()) as Record<string, unknown>;
+      const sugestao =
+        (typeof data["sugestao_ia"] === "string" && data["sugestao_ia"]) ||
+        (typeof data["rascunho_nutricional"] === "string" && data["rascunho_nutricional"]) ||
+        (typeof data["rascunho"] === "string" && data["rascunho"]) ||
+        (typeof data["rascunho_ia"] === "string" && data["rascunho_ia"]) ||
+        (typeof data["sugestao"] === "string" && data["sugestao"]) ||
+        "";
+      setAiDraft(sugestao || "Sem sugestão retornada.");
+      setIsEditingDraft(false);
+      setAiApplied(false);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setAiError("A IA demorou para responder (tempo limite de 20s). Verifique se o serviço local (http://localhost:8000) está ativo e tente novamente.");
+      } else {
+        setAiError("Não foi possível gerar a sugestão com IA. Verifique se o serviço local (http://localhost:8000) está ativo.");
+      }
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  function handleSaveNutritionAttendance(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!athleteId) {
+      setSaveStatus("error");
+      setSaveMessage("Selecione uma atleta antes de salvar o atendimento.");
+      return;
+    }
+
+    const trimmedTitle = planTitle.trim();
+    const trimmedPlan = planText.trim();
+    const trimmedQuestion = athleteQuestion.trim();
+    const trimmedHydrationNote = hydrationNote.trim();
+    const hydrationValue = hydration.trim() ? Number(hydration) : null;
+
+    if (!planDate) {
+      setSaveStatus("error");
+      setSaveMessage("Informe a data do atendimento.");
+      return;
+    }
+    const attendanceDate = new Date(`${planDate}T12:00:00`);
+    if (Number.isNaN(attendanceDate.getTime())) {
+      setSaveStatus("error");
+      setSaveMessage("Informe uma data de atendimento válida.");
+      return;
+    }
+    if (!trimmedTitle) {
+      setSaveStatus("error");
+      setSaveMessage("Preencha o foco do atendimento.");
+      return;
+    }
+    if (!trimmedPlan) {
+      setSaveStatus("error");
+      setSaveMessage("Preencha as orientações e combinados antes de salvar.");
+      return;
+    }
+    if (hydrationValue !== null && (!Number.isFinite(hydrationValue) || hydrationValue <= 0)) {
+      setSaveStatus("error");
+      setSaveMessage("Informe um volume de hidratação válido (maior que zero).");
+      return;
+    }
+
+    setSaveStatus("saving");
+    setSaveMessage(null);
+    try {
+      if (hydrationValue !== null) {
+        addHydrationLog(
+          {
+            date: attendanceDate.toISOString(),
+            amountMl: Math.round(hydrationValue),
+            ...(trimmedHydrationNote ? { note: trimmedHydrationNote } : {}),
+          },
+          athleteId,
+        );
+      }
+      addNutritionPlan(
+        {
+          date: planDate,
+          authorName: persona.name || "Nut. Sofia Ribeiro",
+          title: trimmedTitle,
+          plan: trimmedPlan,
+          ...(trimmedQuestion ? { athleteQuestion: trimmedQuestion } : {}),
+          ...(hydrationValue !== null
+            ? {
+                hydrationVolumeMl: Math.round(hydrationValue),
+                ...(trimmedHydrationNote ? { hydrationNote: trimmedHydrationNote } : {}),
+              }
+            : {}),
+          ...(aiApplied && aiDraft?.trim() ? { aiSuggestion: aiDraft.trim() } : {}),
+        },
+        athleteId,
+      );
+      setPlanTitle("");
+      setPlanText("");
+      setAthleteQuestion("");
+      setPlanDate(today);
+      setHydration("");
+      setHydrationNote("");
+      setAiDraft(null);
+      setIsEditingDraft(false);
+      setAiApplied(false);
+      setSaveStatus("success");
+      setSaveMessage("Atendimento salvo com sucesso.");
+    } catch (error) {
+      console.error("Falha ao salvar atendimento nutricional:", error);
+      setSaveStatus("error");
+      setSaveMessage("Não foi possível salvar o atendimento. Tente novamente.");
+    }
+  }
+
   const rosterSection = (
     <section className="nutrition-roster" aria-labelledby="nutrition-roster-title">
       <div className="nutrition-roster-heading">
@@ -1116,6 +1425,12 @@ function NutritionWorkspace({
               onClick={() => {
                 setSelectedNutritionAthleteId(athlete.id);
                 setShowAllNutritionCheckIns(false);
+                setAiDraft(null);
+                setAiError(null);
+                setIsEditingDraft(false);
+                setAiApplied(false);
+                setSaveStatus("idle");
+                setSaveMessage(null);
                 logAccess(
                   {
                     viewer: viewerStamp,
@@ -1254,11 +1569,11 @@ function NutritionWorkspace({
                       <li key={log.id}>
                         <span>
                           <Droplets size={15} />
-                          {log.amountMl} ml
+                          {formatStoredVolume(log.amountMl) ?? "0"} ml
                         </span>
                         <div>
                           <time dateTime={log.date}>
-                            {new Date(log.date).toLocaleString("pt-BR")}
+                            {formatStoredDateTime(log.date)}
                           </time>
                           {log.note && <small>{log.note}</small>}
                           {log.baselineMl ? (
@@ -1330,44 +1645,29 @@ function NutritionWorkspace({
           <div className="nutrition-workspace">
             <div className="nutrition-session-column">
               <section className="panel nutrition-session-form">
-                <div className="nutrition-section-heading">
+                <div className="nutrition-section-heading nutrition-session-heading">
                   <div>
                     <span className="nutrition-eyebrow">Consulta individual</span>
                     <h2>Registrar atendimento</h2>
                   </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="nutrition-ai-shortcut"
+                    onClick={focusAiSuggestionCard}
+                  >
+                    ✨ Sugestão de prontuário com IA
+                  </Button>
                 </div>
                 <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    addNutritionPlan(
-                      {
-                        date: planDate,
-                        authorName: persona.name,
-                        title: planTitle.trim(),
-                        plan: planText.trim(),
-                        ...(athleteQuestion.trim()
-                          ? { athleteQuestion: athleteQuestion.trim() }
-                          : {}),
-                      },
-                      athleteId,
-                    );
-                    if (hydration.trim()) {
-                      addHydrationLog(
-                        {
-                          date: new Date(`${planDate}T12:00:00`).toISOString(),
-                          amountMl: Number(hydration),
-                          ...(hydrationNote.trim() ? { note: hydrationNote.trim() } : {}),
-                        },
-                        athleteId,
-                      );
+                  noValidate
+                  onChange={() => {
+                    if (saveStatus !== "idle") {
+                      setSaveStatus("idle");
+                      setSaveMessage(null);
                     }
-                    setPlanTitle("");
-                    setPlanText("");
-                    setAthleteQuestion("");
-                    setPlanDate(today);
-                    setHydration("");
-                    setHydrationNote("");
                   }}
+                  onSubmit={handleSaveNutritionAttendance}
                 >
                   <label className="field">
                     <span>Data do atendimento</span>
@@ -1439,7 +1739,100 @@ function NutritionWorkspace({
                       </label>
                     </div>
                   </fieldset>
-                  <Button type="submit">Salvar atendimento</Button>
+                  <div
+                    ref={aiBlockRef}
+                    className={`nutrition-ai-block${aiHighlighted ? " is-highlighted" : ""}`}
+                  >
+                    <div className="nutrition-ai-block-head">
+                      <div>
+                        <span className="nutrition-ai-eyebrow">IA nutricional</span>
+                        <h3>Sugestões com IA</h3>
+                        <p>Gere um rascunho personalizado para revisar antes de salvar.</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="app-outline-button nutrition-ai-generate"
+                        onClick={() => void generateNutritionAiSuggestion()}
+                        disabled={aiLoading || !selectedNutritionAthlete}
+                      >
+                        {aiLoading ? "Gerando..." : "✨ Gerar sugestão com IA"}
+                      </Button>
+                    </div>
+
+                    {aiError ? <p className="nutri-error" role="alert">{aiError}</p> : null}
+
+                    {aiDraft ? (
+                      <div className="nutrition-ai-draft">
+                        <div className="nutrition-ai-draft-head">
+                          <strong className="nutrition-ai-draft-title">Sugestão gerada (rascunho)</strong>
+                          {isEditingDraft ? (
+                            <span className="nutrition-ai-status is-editing">Editando</span>
+                          ) : aiApplied ? (
+                            <span className="nutrition-ai-status is-applied">Aplicado</span>
+                          ) : (
+                            <span className="nutrition-ai-status is-pending">Aguardando revisão</span>
+                          )}
+                        </div>
+
+                        {isEditingDraft ? (
+                          <textarea
+                            className="input nutrition-ai-draft-text"
+                            value={aiDraft}
+                            onChange={(e) => {
+                              setAiDraft(e.target.value);
+                              setAiApplied(false);
+                            }}
+                            rows={10}
+                            aria-label="Editar sugestão da IA"
+                          />
+                        ) : (
+                          <NutritionAiDraftPreview text={aiDraft} />
+                        )}
+
+                        <div className="nutrition-ai-draft-actions">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="app-outline-button"
+                            onClick={() => {
+                              setPlanText(aiDraft);
+                              if (!planTitle.trim()) setPlanTitle("Plano nutricional sugerido (IA)");
+                              setAiApplied(true);
+                            }}
+                          >
+                            Aplicar ao atendimento
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={isEditingDraft ? "default" : "outline"}
+                            className={isEditingDraft ? undefined : "app-outline-button"}
+                            onClick={() => setIsEditingDraft((current) => !current)}
+                          >
+                            {isEditingDraft ? "Concluir edição" : "Editar"}
+                          </Button>
+                        </div>
+                        <p className="nutrition-ai-disclaimer">
+                          Sugestão gerada por IA — revisão obrigatória pela nutricionista antes de publicar.
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="muted small">Nenhuma sugestão gerada ainda. Use o botão acima para criar um rascunho com base no check-in mais recente.</p>
+                    )}
+                  </div>
+
+                  {saveMessage ? (
+                    <p
+                      className={`nutrition-ai-feedback ${saveStatus === "error" ? "is-error" : "is-success"}`}
+                      role={saveStatus === "error" ? "alert" : "status"}
+                      aria-live="polite"
+                    >
+                      {saveMessage}
+                    </p>
+                  ) : null}
+                  <Button type="submit" disabled={saveStatus === "saving"}>
+                    {saveStatus === "saving" ? "Salvando..." : "Salvar atendimento"}
+                  </Button>
                 </form>
               </section>
               <section className="panel nutrition-history" aria-labelledby="nutrition-plans-title">
@@ -1451,20 +1844,50 @@ function NutritionWorkspace({
                   <span className="nutrition-history-count">{nutritionPlans.length}</span>
                 </div>
                 {nutritionPlans.length ? (
-                  [...nutritionPlans].reverse().map((plan: NutritionPlan) => (
-                    <article className="nutrition-plan" key={plan.id}>
-                      <time>{plan.date}</time>
-                      <strong>{plan.title}</strong>
-                      <p>{plan.plan}</p>
-                      {plan.athleteQuestion && (
-                        <p className="nutrition-plan-question">
-                          <span>Dúvida/relato</span>
-                          {plan.athleteQuestion}
-                        </p>
-                      )}
-                      <small>{plan.authorName}</small>
-                    </article>
-                  ))
+                  [...nutritionPlans].reverse().map((plan: NutritionPlan, index) => {
+                    const hydrationVolume = formatStoredVolume(plan?.hydrationVolumeMl);
+                    const athleteQuestion =
+                      typeof plan?.athleteQuestion === "string" ? plan.athleteQuestion.trim() : "";
+                    const hydrationNote =
+                      typeof plan?.hydrationNote === "string" ? plan.hydrationNote.trim() : "";
+                    const aiSuggestion =
+                      typeof plan?.aiSuggestion === "string" ? plan.aiSuggestion.trim() : "";
+                    const authorName =
+                      typeof plan?.authorName === "string" && plan.authorName.trim()
+                        ? plan.authorName
+                        : "Nut. Sofia Ribeiro";
+                    return (
+                      <article className="nutrition-plan" key={nutritionPlanKey(plan, index)}>
+                        <time>{formatStoredDate(plan?.date)}</time>
+                        <strong>
+                          {typeof plan?.title === "string" && plan.title.trim()
+                            ? plan.title
+                            : "Atendimento nutricional"}
+                        </strong>
+                        <p>{typeof plan?.plan === "string" ? plan.plan : ""}</p>
+                        {athleteQuestion && (
+                          <p className="nutrition-plan-question">
+                            <span>Dúvida/relato</span>
+                            {athleteQuestion}
+                          </p>
+                        )}
+                        {hydrationVolume && (
+                          <p className="nutrition-plan-hydration">
+                            <span>Hidratação</span>
+                            {hydrationVolume} ml
+                            {hydrationNote ? ` · ${hydrationNote}` : ""}
+                          </p>
+                        )}
+                        {aiSuggestion && (
+                          <p className="nutrition-plan-ai">
+                            <span>Sugestão da IA aplicada</span>
+                            {aiSuggestion}
+                          </p>
+                        )}
+                        <small>{authorName}</small>
+                      </article>
+                    );
+                  })
                 ) : (
                   <p className="nutrition-history-empty">
                     Nenhum atendimento registrado para esta atleta.
@@ -1551,11 +1974,11 @@ function NutritionWorkspace({
                         <li key={log.id}>
                           <span>
                             <Droplets size={15} />
-                            {log.amountMl} ml
+                            {formatStoredVolume(log.amountMl) ?? "0"} ml
                           </span>
                           <div>
                             <time dateTime={log.date}>
-                              {new Date(log.date).toLocaleString("pt-BR")}
+                              {formatStoredDateTime(log.date)}
                             </time>
                             {log.note && <small>{log.note}</small>}
                             {log.baselineMl ? (
@@ -1638,7 +2061,7 @@ function NutritionAthleteActivity({
           [...questions].reverse().map((question) => (
             <article key={question.id}>
               <time dateTime={question.date}>
-                {new Date(question.date).toLocaleString("pt-BR")}
+                {formatStoredDateTime(question.date)}
               </time>
               <p>{question.message}</p>
               {question.reply ? (

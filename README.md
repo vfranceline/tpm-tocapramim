@@ -22,3 +22,14 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Como executar o projeto (Frontend + Backend de IA)
+
+O módulo de **Nutrição Esportiva com IA** utiliza uma API em FastAPI (`backend/`) integrada ao modelo preditivo e ao Google Gemini.
+
+### Execução rápida (Frontend + Backend)
+Na raiz do repositório, execute:
+
+```bash
+chmod +x run.sh
+./run.sh

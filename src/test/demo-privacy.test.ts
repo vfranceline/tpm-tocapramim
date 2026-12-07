@@ -5,9 +5,12 @@ import {
   createSeed,
   evaluateAlert,
   evaluatePsychologySignals,
+  hasClinicalCycleConsent,
+  hasNutritionCycleConsent,
   migrateDemoState,
   addHydrationLog,
   logAthleteHydration,
+  publishNutritionPlan,
   saveNutritionPlan,
   sendNutritionQuestion,
   replyToNutritionQuestion,
@@ -124,6 +127,67 @@ describe("athlete privacy controls", () => {
     );
     expect("clinicalRecords" in selectForProfile(next, "coach")).toBe(false);
     expect(next.providencias).toHaveLength(seed.providencias.length);
+  });
+
+  it("isolates menstrual cycle consent between clinical and nutrition views", () => {
+    const seed = createSeed();
+    // beatriz: clinical true, nutrition false
+    seed.consents = seed.consents.map((c) =>
+      c.athleteId === "beatriz"
+        ? { ...c, cycle: { ...c.cycle, medicalPhysio: true, nutrition: false } }
+        : c.athleteId === "camila"
+          ? { ...c, cycle: { ...c.cycle, medicalPhysio: false, nutrition: true } }
+          : c,
+    );
+    expect(hasClinicalCycleConsent(seed, "beatriz")).toBe(true);
+    expect(hasNutritionCycleConsent(seed, "beatriz")).toBe(false);
+
+    // camila: nutrition true, clinical false
+    expect(hasClinicalCycleConsent(seed, "camila")).toBe(false);
+    expect(hasNutritionCycleConsent(seed, "camila")).toBe(true);
+
+    // Clinical profile still sanitizes cycle when clinical consent is false (camila)
+    seed.checkIns[0]!.cycle = "Cólica";
+    seed.checkIns[0]!.cyclePhase = "Menstrual";
+    const clinical = selectForProfile(seed, "medical-physio");
+    const camilaCheck = clinical.checkIns?.find((c) => c.id === seed.checkIns[0]!.id);
+    expect(camilaCheck?.cycle).toBe("");
+    expect(camilaCheck?.cyclePhase).toBeUndefined();
+
+    // But nutrition consent for camila remains true (independent gate)
+    expect(hasNutritionCycleConsent(seed, "camila")).toBe(true);
+    // And beatriz keeps clinical access even though nutrition is blocked
+    expect(hasClinicalCycleConsent(seed, "beatriz")).toBe(true);
+    expect(hasNutritionCycleConsent(seed, "beatriz")).toBe(false);
+  });
+
+  it("publishes nutrition plan to athlete in real time without leaking clinical/cycle data in logistic note", () => {
+    const seed = createSeed();
+    const next = publishNutritionPlan(seed, "camila", {
+      hydrationTargetMl: 2950,
+      activePhase: "pre_jogo",
+      publishedText: "Foco: energia disponível e recuperação. Pré-treino: banana + pão. Pós-treino: refeição completa.",
+      approvedByAI: true,
+      logisticNoteForStaff: "Reforçar pausa de hidratação e oferta de carboidrato + proteína após o treino intenso.",
+    });
+
+    const athlete = selectForProfile(next, "athlete", "camila");
+    const plan = (athlete.nutritionWeekPlans ?? []).find((p) => p.athleteId === "camila");
+    expect(plan?.hydrationTargetMl).toBe(2950);
+    expect(plan?.activePhase).toBe("pre_jogo");
+    expect(plan?.publishedBy).toBe("Nut. Sofia Ribeiro");
+    expect(plan?.approvedByAI).toBe(true);
+    expect(plan?.publishedText).toContain("energia disponível");
+
+    const coach = selectForProfile(next, "coach", "camila");
+    const logistic = coach.functional.find((item) => item.action === "Orientação logística de nutrição");
+    expect(logistic?.guidance).toContain("hidratação");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("cólica");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("menstrual");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("ciclo");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("dor");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("lesão");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("red-s");
   });
 
   it("initializes coherent alerts, check-ins and consents for all athletes in createSeed()", () => {

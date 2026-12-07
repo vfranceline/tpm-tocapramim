@@ -9,6 +9,7 @@ import {
   revokeClubShare,
   addAccessLog,
   saveClinicalRecord,
+  publishNutritionPlan as publishNutritionPlanState,
   savePsychologyRecord,
   savePsychologyGuidance,
   saveNutritionPlan,
@@ -24,12 +25,16 @@ import {
   type AccessLog,
   type ClinicalRecord,
   type Athlete,
+  type NutritionalRisk,
+  type ApprovedNutrition,
+  type NutritionPlan,
+  type NutritionWeekPlan,
   type CycleSpecialty,
   type PsychologyRecord,
-  type NutritionPlan,
   type HydrationLog,
   type NutritionAdherence,
 } from "@/data/demo";
+import { createId } from "@/lib/id";
 const STORAGE_KEY = "tpm-demo-v2";
 const LEGACY_STORAGE_KEY = "tpm-demo-v1";
 type Store = {
@@ -55,6 +60,16 @@ type Store = {
     update: Pick<Athlete, "status" | "availability" | "load" | "functional">,
     publishGuidance: boolean,
     author?: Pick<Providencia, "authorRole" | "authorName" | "authorSpecialty">,
+  ) => void;
+  setNutritionalRisk: (risk: NutritionalRisk) => void;
+  approveNutrition: (approval: ApprovedNutrition) => void;
+  publishNutritionPlan: (
+    athleteId: string,
+    patch: Partial<Omit<NutritionWeekPlan, "athleteId">> & {
+      publishedText?: string;
+      approvedByAI?: boolean;
+      logisticNoteForStaff?: string | undefined;
+    },
   ) => void;
   addPsychologyRecord: (
     record: Omit<PsychologyRecord, "id" | "athleteId">,
@@ -102,12 +117,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
   }, [state, loaded]);
   const checkIn: Store["checkIn"] = (data, athleteId = activeAthleteId) =>
-    setState((s) => submitCheckIn(s, { ...data, id: crypto.randomUUID(), athleteId, day: "Hoje" }));
+    setState((s) => submitCheckIn(s, { ...data, id: createId(), athleteId, day: "Hoje" }));
   const record: Store["record"] = (data, athleteId = activeAthleteId) =>
     setState((s) =>
       saveProvidencia(s, {
         ...data,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         date: "Hoje · agora",
         authorRole: data.authorRole ?? "medical-physio",
@@ -123,7 +138,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((s) =>
       addClubShare(s, {
         ...data,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         createdAt: new Date().toISOString(),
       }),
@@ -134,7 +149,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((s) =>
       addAccessLog(s, {
         ...data,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         accessedAt: new Date().toISOString(),
       }),
@@ -149,12 +164,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((current) => {
       const clinicalRecord: ClinicalRecord = {
         ...record,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       };
       const providencia: Providencia | null = publishGuidance
         ? {
-            id: crypto.randomUUID(),
+            id: createId(),
             athleteId,
             action: "Orientação funcional da equipe de saúde",
             note: `Registro de ${record.kind}: ${record.title}`,
@@ -168,11 +183,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         : null;
       return saveClinicalRecord(current, clinicalRecord, update, providencia ?? undefined);
     });
+  const setNutritionalRisk: Store["setNutritionalRisk"] = (risk) =>
+    setState((s) => ({ ...s, nutritionalRisk: risk }));
+  const approveNutrition: Store["approveNutrition"] = (approval) =>
+    setState((s) => ({
+      ...s,
+      approvedNutrition: [
+        ...(s.approvedNutrition ?? []).filter((item) => item.id !== approval.id),
+        approval,
+      ],
+    }));
+  const publishNutritionPlan: Store["publishNutritionPlan"] = (athleteId, patch) =>
+    setState((s) => publishNutritionPlanState(s, athleteId, patch));
   const addPsychologyRecord: Store["addPsychologyRecord"] = (record, athleteId) =>
     setState((current) =>
       savePsychologyRecord(current, {
         ...record,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       }),
     );
@@ -183,7 +210,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   ) =>
     setState((current) =>
       savePsychologyGuidance(current, {
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         action: "Orientação socioemocional da Psicologia Esportiva",
         note: "Orientação socioemocional sanitizada.",
@@ -199,7 +226,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((current) =>
       saveNutritionPlan(current, {
         ...plan,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       }),
     );
@@ -207,7 +234,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((current) =>
       saveHydrationLog(current, {
         ...log,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       }),
     );
@@ -218,7 +245,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   ) =>
     setState((current) =>
       saveHydrationLog(current, {
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         date: new Date().toISOString(),
         amountMl,
@@ -228,7 +255,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const toggleMealAdherence: Store["toggleMealAdherence"] = (window, athleteId = activeAthleteId) =>
     setState((current) =>
       saveMealAdherence(current, {
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         date: new Date().toISOString().slice(0, 10),
         window,
@@ -240,7 +267,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   ) =>
     setState((current) =>
       saveNutritionQuestion(current, {
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         date: new Date().toISOString(),
         message,
@@ -274,6 +301,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         revokeShare,
         logAccess,
         addClinicalRecord,
+        setNutritionalRisk,
+        approveNutrition,
+        publishNutritionPlan,
         addPsychologyRecord,
         publishPsychologyGuidance,
         addNutritionPlan,
