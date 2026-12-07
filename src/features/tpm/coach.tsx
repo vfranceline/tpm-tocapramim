@@ -24,6 +24,7 @@ import {
   CareNote,
 } from "./shared";
 import { selectForProfile, type Athlete, type Status } from "@/data/demo";
+import { SquadParametersChart } from "./squad-chart";
 const statuses: Status[] = ["Estável", "Atenção", "Em acompanhamento", "Avaliação necessária"];
 
 function getLoadWidthPercent(load: number): number {
@@ -42,15 +43,24 @@ export function CoachWorkspace() {
   );
   const current = view.athletes.find((a) => a.id === selected?.id);
 
-  function openAthleteDetail(athlete: Athlete) {
-    setSelected(athlete);
+  function openAthleteDetail(
+    athlete: Pick<
+      Athlete,
+      "id" | "name" | "initials" | "number" | "position" | "status" | "availability" | "load"
+    >,
+  ) {
+    const fullAthlete = view.athletes.find((item) => item.id === athlete.id);
+    if (!fullAthlete) {
+      throw new Error(`Atleta ${athlete.id} não encontrada na visão da comissão.`);
+    }
+    setSelected(fullAthlete);
     logAccess(
       {
         viewer: "Marcos Lima · Comissão técnica",
         dataViewed: `Status funcional, disponibilidade e recomendações de ${athlete.name}`,
         event: "viewed",
       },
-      athlete.id,
+      fullAthlete.id,
     );
   }
 
@@ -86,12 +96,7 @@ export function CoachWorkspace() {
   }
 
   return (
-    <Workspace
-      profile="coach"
-      tab={tab}
-      setTab={setTab}
-      alertCount={alertAthletes.length}
-    >
+    <Workspace profile="coach" tab={tab} setTab={setTab} alertCount={alertAthletes.length}>
       <PageHeading
         title={tab === "overview" ? "Um time bem cuidado" : "Atenção ao elenco"}
         description={
@@ -143,6 +148,22 @@ export function CoachWorkspace() {
               <Download /> Exportar resumo funcional
             </Button>
           </section>
+          <SquadParametersChart
+            athletes={roster.map(
+              ({ id, name, initials, number, position, status, availability, load }) => ({
+                id,
+                name,
+                initials,
+                number,
+                position,
+                status,
+                availability,
+                load,
+              }),
+            )}
+            totalAthletes={view.athletes.length}
+            onSelectAthlete={openAthleteDetail}
+          />
           <section className="panel table-panel">
             <div className="table-header">
               <div className="flex items-center gap-3">
