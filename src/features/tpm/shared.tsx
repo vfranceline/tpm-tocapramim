@@ -44,7 +44,7 @@ import { useState, type ReactNode } from "react";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { ThemeToggle } from "./theme-toggle";
-import type { Profile, Status, CheckIn } from "@/data/demo";
+import type { Profile, Status, CheckIn, HormonalFatigueSignal } from "@/data/demo";
 export const profiles = [
   {
     key: "athlete" as const,
@@ -52,7 +52,7 @@ export const profiles = [
     label: "Atleta",
     icon: Footprints,
     tone: "tone-pink",
-    description: "Sua saúde, sua história e o seu próximo passo em campo.",
+    description: "Sua saúde, sua história e seus cuidados em campo.",
   },
   {
     key: "coach" as const,
@@ -60,7 +60,7 @@ export const profiles = [
     label: "Comissão Técnica",
     icon: Users,
     tone: "tone-green",
-    description: "Um olhar atento para o elenco. Decisões com mais cuidado.",
+    description: "Panorama funcional do elenco para planejar treinos.",
   },
   {
     key: "medical-physio" as const,
@@ -68,7 +68,7 @@ export const profiles = [
     label: "Profissional de Saúde",
     icon: Stethoscope,
     tone: "tone-blue",
-    description: "Conecte os sinais, acompanhe trajetórias e oriente o cuidado.",
+    description: "Triagem de sinais, prontuário e orientação de cuidado.",
   },
 ];
 export function pageHead(title: string, description: string) {
@@ -83,9 +83,15 @@ export function pageHead(title: string, description: string) {
     ],
   };
 }
-export function Brand() {
-  return (
-    <Link to="/" className="brand" aria-label="TPM — Toca Pra Mim — início">
+export function Brand({
+  onClick,
+  ariaLabel = "TPM — Toca Pra Mim — início",
+}: {
+  onClick?: () => void;
+  ariaLabel?: string;
+}) {
+  const content = (
+    <>
       <span className="brand-icon">
         <svg
           className="brand-mark"
@@ -130,6 +136,18 @@ export function Brand() {
           <span className="brand-letter-blue">Mim</span>
         </span>
       </span>
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className="brand" onClick={onClick} aria-label={ariaLabel}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link to="/" className="brand" aria-label={ariaLabel}>
+      {content}
     </Link>
   );
 }
@@ -141,61 +159,70 @@ export function DemoLabel() {
     </span>
   );
 }
+export function SkipLink() {
+  return (
+    <a href="#main-content" className="skip-link">
+      Pular para o conteúdo principal
+    </a>
+  );
+}
 export function Header({ profile, profileLabel }: { profile?: Profile; profileLabel?: string }) {
   const selected = profiles.find((p) => p.key === profile);
   return (
-    <header className="app-header">
-      <div className="header-left">
-        <Brand />
-        {profile && (
-          <>
-            <span className="header-divider" />
-            <span className="header-context text-sm text-muted-foreground">
-              {profileLabel ?? selected?.label}
-            </span>
-          </>
-        )}
-      </div>
-      <div className="header-right">
-        <AccessibilityMenu />
-        <ThemeToggle />
-        <DemoLabel />
-        {profile ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="text-sm">
-                <ArrowDownUp />
-                Trocar perfil
-                <ChevronDown />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">
-              {profiles.map((p) => (
-                <DropdownMenuItem key={p.key} asChild className="p-3 text-base">
-                  <Link to={p.path}>
-                    <p.icon
-                      className={p.key === profile ? "text-primary" : "text-muted-foreground"}
-                    />
-                    {p.label}
-                    {p.key === profile && <Check className="ml-auto" />}
+    <>
+      <SkipLink />
+      <header className="app-header">
+        <div className="header-left">
+          <Brand />
+          {profile && (
+            <>
+              <span className="header-divider" />
+              <span className="header-context text-sm text-muted-foreground">
+                {profileLabel ?? selected?.label}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="header-right">
+          <AccessibilityMenu />
+          <ThemeToggle />
+          <DemoLabel />
+          {profile && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="header-profile-trigger gap-1.5 px-2.5 text-xs min-[480px]:gap-2 min-[480px]:px-4 min-[480px]:text-sm"
+                >
+                  <ArrowDownUp />
+                  Trocar perfil
+                  <ChevronDown className="hidden min-[480px]:inline-block" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">
+                {profiles.map((p) => (
+                  <DropdownMenuItem key={p.key} asChild className="p-3 text-base">
+                    <Link to={p.path}>
+                      <p.icon
+                        className={p.key === profile ? "text-primary" : "text-muted-foreground"}
+                      />
+                      {p.label}
+                      {p.key === profile && <Check className="ml-auto" />}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuItem asChild className="p-3 text-base">
+                  <Link to="/">
+                    Voltar à entrada
+                    <ArrowRight className="ml-auto" />
                   </Link>
                 </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem asChild className="p-3 text-base">
-                <Link to="/">
-                  Voltar à entrada
-                  <ArrowRight className="ml-auto" />
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <span className="hidden text-sm text-muted-foreground md:block">
-            Saúde em campo. Cuidado em equipe.
-          </span>
-        )}
-      </div>
-    </header>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+      </header>
+    </>
   );
 }
 export function CareNote({ className = "" }: { className?: string }) {
@@ -220,8 +247,7 @@ export function ResetDemo() {
         <DialogContent className="confirm-modal">
           <DialogTitle>Reiniciar a demonstração?</DialogTitle>
           <DialogDescription>
-            Os check-ins e as providências desta demo serão apagados. Os dados fictícios iniciais
-            serão restaurados.
+            Check-ins e providências da demo serão apagados e os dados iniciais restaurados.
           </DialogDescription>
           <div className="flex justify-end gap-3 pt-3">
             <Button variant="outline" onClick={() => setOpen(false)}>
@@ -266,8 +292,32 @@ export const statusConfig: Record<Status, { icon: LucideIcon; className: string;
     tone: "tone-pink",
   },
 };
-export function StatusBadge({ status }: { status: Status }) {
+export function StatusBadge({
+  status,
+  onClick,
+  ariaLabel,
+  ariaHasPopup,
+}: {
+  status: Status;
+  onClick?: () => void;
+  ariaLabel?: string;
+  ariaHasPopup?: React.AriaAttributes["aria-haspopup"];
+}) {
   const config = statusConfig[status];
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={`status ${config.className}`}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        aria-haspopup={ariaHasPopup ?? "dialog"}
+      >
+        <config.icon />
+        {status}
+      </button>
+    );
+  }
   return (
     <span className={`status ${config.className}`}>
       <config.icon />
@@ -325,9 +375,13 @@ export function Workspace({
       ];
   const tabs = customTabs ?? defaultTabs;
   const resolvedProfileLabel = profileLabel ?? (health ? resolvedUser.role : undefined);
+  const [tabAnnouncement, setTabAnnouncement] = useState("");
   return (
     <>
-      <Header profile={profile} {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})} />
+      <Header
+        profile={profile}
+        {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})}
+      />
       <div className="workspace">
         <aside className="sidebar">
           <p className="sidebar-label">
@@ -341,7 +395,10 @@ export function Workspace({
                   key={t.id}
                   variant="ghost"
                   className={`nav-item ${tab === t.id ? "active" : ""}`}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => {
+                    setTab(t.id);
+                    setTabAnnouncement(`Aba ${t.label} selecionada.`);
+                  }}
                   aria-current={tab === t.id ? "page" : undefined}
                 >
                   <t.icon />
@@ -352,10 +409,6 @@ export function Workspace({
             })}
           </nav>
           <div className="sidebar-bottom">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck size={16} />
-              Ambiente de demonstração
-            </div>
             <div className="sidebar-user">
               <div className="avatar">{resolvedUser.initials}</div>
               <div>
@@ -365,7 +418,10 @@ export function Workspace({
             </div>
           </div>
         </aside>
-        <main className="page-content fade-in">
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {tabAnnouncement}
+        </p>
+        <main id="main-content" tabIndex={-1} className="page-content fade-in">
           {children}
           <Footer />
         </main>
@@ -379,7 +435,7 @@ export function PageHeading({
   eyebrow = "Clube Exemplo FC · Sub-20",
 }: {
   title: string;
-  description: string;
+  description?: string;
   eyebrow?: string;
 }) {
   return (
@@ -387,7 +443,7 @@ export function PageHeading({
       <div>
         <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       <span className="date-tag">
         <CalendarDays size={17} />
@@ -424,33 +480,57 @@ export function EvolutionChart({
   checks,
   functional = false,
   load = 124,
+  mode,
 }: {
-  checks?: CheckIn[];
+  checks?: Array<
+    Pick<CheckIn, "day" | "sleep"> &
+      Partial<Pick<CheckIn, "fatigue" | "energy" | "mentalFatigue" | "preGameStress">>
+  >;
   functional?: boolean;
   load?: number;
+  mode?: "clinical" | "functional" | "psychology";
 }) {
-  const data = functional
-    ? [
-        { day: "09 nov", load: 85, recovery: 85 },
-        { day: "16 nov", load: 96, recovery: 78 },
-        { day: "23 nov", load: 100, recovery: 72 },
-        { day: "30 nov", load: 108, recovery: 65 },
-        { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
-      ]
-    : (checks ?? [])
-        .slice(-14)
-        .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue }));
+  const resolvedMode = mode ?? (functional ? "functional" : "clinical");
+  const data =
+    resolvedMode === "functional"
+      ? [
+          { day: "09 nov", load: 85, recovery: 85 },
+          { day: "16 nov", load: 96, recovery: 78 },
+          { day: "23 nov", load: 100, recovery: 72 },
+          { day: "30 nov", load: 108, recovery: 65 },
+          { day: "06 dez", load, recovery: load > 100 ? 58 : 80 },
+        ]
+      : resolvedMode === "psychology"
+        ? (checks ?? []).slice(-14).map((c) => ({
+            day: c.day,
+            sleep: +c.sleep.toFixed(1),
+            preGameStress: c.preGameStress ?? 0,
+            energy: c.energy ?? 0,
+          }))
+        : (checks ?? [])
+            .slice(-14)
+            .map((c) => ({ day: c.day, sleep: +c.sleep.toFixed(1), fatigue: c.fatigue ?? 0 }));
   return (
     <>
       <div className="chart-legend">
         <span>
           <i className="legend-line" />
-          {functional ? "Carga relativa (%)" : "Sono (horas)"}
+          {resolvedMode === "functional" ? "Carga relativa (%)" : "Sono (horas)"}
         </span>
         <span>
           <i className="legend-line dashed" />
-          {functional ? "Recuperação (%)" : "Fadiga (1–5)"}
+          {resolvedMode === "functional"
+            ? "Recuperação (%)"
+            : resolvedMode === "psychology"
+              ? "Estresse pré-jogo (1–5)"
+              : "Fadiga (1–5)"}
         </span>
+        {resolvedMode === "psychology" && (
+          <span>
+            <i className="legend-line dotted" />
+            Disposição (1–5)
+          </span>
+        )}
       </div>
       <div className="chart">
         <ClientOnly fallback={<div className="h-full bg-background" />}>
@@ -484,12 +564,16 @@ export function EvolutionChart({
                       ? "Recuperação (%)"
                       : name === "sleep"
                         ? "Sono (h)"
-                        : "Fadiga",
+                        : name === "preGameStress"
+                          ? "Estresse pré-jogo"
+                          : name === "energy"
+                            ? "Disposição"
+                            : "Fadiga",
                 ]}
               />
               <Line
                 type="monotone"
-                dataKey={functional ? "load" : "sleep"}
+                dataKey={resolvedMode === "functional" ? "load" : "sleep"}
                 stroke="var(--data)"
                 strokeWidth={2.5}
                 dot={false}
@@ -497,17 +581,58 @@ export function EvolutionChart({
               />
               <Line
                 type="monotone"
-                dataKey={functional ? "recovery" : "fatigue"}
+                dataKey={
+                  resolvedMode === "functional"
+                    ? "recovery"
+                    : resolvedMode === "psychology"
+                      ? "preGameStress"
+                      : "fatigue"
+                }
                 stroke="var(--data)"
                 strokeWidth={2}
                 strokeDasharray="4 4"
                 dot={false}
               />
+              {resolvedMode === "psychology" && (
+                <Line
+                  type="monotone"
+                  dataKey="energy"
+                  stroke="var(--readiness)"
+                  strokeWidth={2}
+                  strokeDasharray="2 3"
+                  dot={false}
+                />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </ClientOnly>
       </div>
     </>
+  );
+}
+export type TimelineEntry = {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  lines: string[];
+  time: string;
+};
+export function Timeline({ items }: { items: TimelineEntry[] }) {
+  return (
+    <div className="timeline">
+      {items.map((item) => (
+        <div className="timeline-item" key={item.id}>
+          <span className="timeline-icon">{item.icon}</span>
+          <div>
+            <strong>{item.title}</strong>
+            {item.lines.map((line, index) => (
+              <p key={`${item.id}-${index}`}>{line}</p>
+            ))}
+            <time>{item.time}</time>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 export function LockedCycle() {
@@ -518,6 +643,126 @@ export function LockedCycle() {
         <h3>Registro do ciclo</h3>
         <p>Sem autorização da atleta</p>
       </div>
+    </div>
+  );
+}
+export function HormonalFatigueSignalPanel({ signal }: { signal: HormonalFatigueSignal }) {
+  return (
+    <article
+      className="hormonal-signal-panel"
+      aria-label="Sinal explicável de fadiga associada ao ciclo"
+    >
+      <div className="hormonal-signal-head">
+        <span className="hormonal-signal-eyebrow">
+          <HeartPulse size={15} aria-hidden="true" />
+          Sinal explicável · Consentimento LGPD ativo
+        </span>
+        {signal.latestImpactLabel && (
+          <span className="hormonal-signal-pill">Impacto {signal.latestImpactLabel}</span>
+        )}
+      </div>
+      <h4>Fadiga associada ao ciclo hormonal</h4>
+      <p className="hormonal-signal-summary">{signal.summary}</p>
+      <ul className="hormonal-signal-criteria">
+        {signal.criteria.map((criterion) => (
+          <li key={criterion}>{criterion}</li>
+        ))}
+      </ul>
+      <p className="hormonal-signal-disclaimer">{signal.disclaimer}</p>
+    </article>
+  );
+}
+export function parseNutritionDraftSections(value: string) {
+  const cleaned = value
+    .replace(/^\s*\[Modo Offline\]\s*/i, "")
+    .replace(/\*+/g, "")
+    .replace(/\r/g, "")
+    .trim();
+
+  const sectionTitles = [
+    "Foco Nutricional do Dia",
+    "Pré-treino",
+    "Pós-treino",
+    "Ceia e Suporte ao Sono",
+    "Hidratação e Micronutrientes-chave",
+    "Nota para a Nutricionista",
+  ];
+  const sections: Array<{ title: string; lines: Array<{ text: string; startsBullet: boolean }> }> =
+    [];
+
+  cleaned.split(/\n+/).forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) return;
+    const normalized = line.replace(/[:：].*$/, "").trim();
+    const matchedTitle = sectionTitles.find((title) =>
+      normalized.toLowerCase().startsWith(title.toLowerCase()),
+    );
+    const explicitHeading =
+      /^(?:foco nutricional|pré-treino|pós-treino|ceia|hidratação|nota para)/i.test(normalized);
+
+    if (matchedTitle || explicitHeading) {
+      let title = matchedTitle ?? normalized;
+      if (/hidratação/i.test(title) && !/micronutrientes/i.test(title))
+        title = "Hidratação e Micronutrientes-chave";
+      if (/ceia/i.test(title) && !/sono/i.test(title)) title = "Ceia e Suporte ao Sono";
+      if (/pré-treino/i.test(title)) title = "Pré-treino";
+      if (/pós-treino/i.test(title)) title = "Pós-treino";
+      if (/nota para/i.test(title)) title = "Nota para a Nutricionista";
+      sections.push({ title, lines: [] });
+      const inlineText = line
+        .replace(new RegExp(`^${normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"), "")
+        .replace(/^\s*[:：]\s*/, "")
+        .trim();
+      if (inlineText) {
+        const current = sections.at(-1);
+        if (current) current.lines.push({ text: inlineText, startsBullet: false });
+      }
+      return;
+    }
+
+    const text = line.replace(/^[-•]\s*/, "").trim();
+    if (!text) return;
+    if (sections.length === 0) sections.push({ title: "Foco Nutricional do Dia", lines: [] });
+    const current = sections.at(-1);
+    if (current) current.lines.push({ text, startsBullet: /^[-•]\s/.test(line) });
+  });
+
+  return sections.length
+    ? sections
+    : [{ title: "Foco Nutricional do Dia", lines: [{ text: cleaned, startsBullet: false }] }];
+}
+
+function nutritionSectionKind(title: string) {
+  if (/Foco/i.test(title)) return "focus";
+  if (/Pré-treino/i.test(title)) return "pre";
+  if (/Pós-treino/i.test(title)) return "post";
+  if (/Ceia/i.test(title)) return "sleep";
+  if (/Hidratação/i.test(title)) return "hydration";
+  if (/Nota/i.test(title)) return "note";
+  return "other";
+}
+
+export function NutritionDraftGrid({ text, compact = false }: { text: string; compact?: boolean }) {
+  return (
+    <div className={`nutri-grid${compact ? " nutri-grid-compact" : ""}`}>
+      {parseNutritionDraftSections(text).map((section) => (
+        <section
+          className={`nutri-card nutri-card-${nutritionSectionKind(section.title)}`}
+          key={section.title}
+        >
+          <h3>{section.title}</h3>
+          <div className="nutrition-section-lines">
+            {section.lines.map((line, index) => (
+              <p
+                className={line.startsBullet ? "nutrition-section-bullet" : ""}
+                key={`${section.title}-${index}`}
+              >
+                {line.text}
+              </p>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

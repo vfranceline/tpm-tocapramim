@@ -9,10 +9,10 @@ import {
   AccessibilityProvider,
 } from "@/features/tpm/accessibility";
 
-function renderAccessibilityMenu() {
+function renderAccessibilityMenu(compact = false) {
   return render(
     <AccessibilityProvider>
-      <AccessibilityMenu />
+      <AccessibilityMenu compact={compact} />
     </AccessibilityProvider>,
   );
 }
@@ -129,6 +129,7 @@ describe("AccessibilityControls", () => {
     fireEvent.click(trigger);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Preferências salvas neste dispositivo.")).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "Escape" });
 
@@ -136,6 +137,39 @@ describe("AccessibilityControls", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(trigger).toHaveFocus();
+  });
+
+  it("opens the compact mobile menu with one activation", async () => {
+    renderAccessibilityMenu(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Acessibilidade" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("keeps the compact menu and overlay inside the phone viewport", async () => {
+    render(
+      <AccessibilityProvider>
+        <section className="phone">
+          <AccessibilityMenu compact />
+        </section>
+      </AccessibilityProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Acessibilidade" }));
+
+    const dialog = await screen.findByRole("dialog");
+    const phone = document.querySelector(".phone");
+
+    expect(dialog.closest(".phone")).toBe(phone);
+    expect(dialog).toHaveClass("absolute", "inset-x-0", "bottom-0", "top-[39px]");
+    expect(dialog).not.toHaveClass("inset-0");
+    expect(phone?.querySelector('div[data-state="open"]:not([role="dialog"])')).toHaveClass(
+      "absolute",
+      "inset-x-0",
+      "bottom-0",
+      "top-[39px]",
+    );
   });
 });
 

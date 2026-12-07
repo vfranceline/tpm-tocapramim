@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createSeed, type DemoState } from "@/data/demo";
@@ -49,7 +49,7 @@ describe("AthleteApp nutrition tab", () => {
 
     expect(screen.getByRole("heading", { name: "Sua energia em campo" })).toBeInTheDocument();
     expect(
-      screen.getByText("Nutrir o corpo é cuidar da sua força e recuperação, sem pressões."),
+      screen.getByText("Nutrir o corpo é cuidar da sua força, sem pressões."),
     ).toBeInTheDocument();
     expect(screen.getByText("1.8L / 2.5L")).toBeInTheDocument();
     expect(screen.getByText("Semana de carga alta · prioridade em reposição")).toBeInTheDocument();
@@ -60,9 +60,7 @@ describe("AthleteApp nutrition tab", () => {
       screen.getByRole("heading", { name: "Escuta do corpo ao longo do ciclo" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Suas orientações individuais aparecerão aqui")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Ainda não há um plano individual publicado por Nut\. Sofia Ribeiro/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Quando Nut\. Sofia Ribeiro publicar seu plano/)).toBeInTheDocument();
 
     const nutritionView = document.querySelector(".athlete-nutrition");
     expect(nutritionView).not.toBeNull();
@@ -137,7 +135,7 @@ describe("AthleteApp nutrition tab", () => {
     expect(screen.getByText("2.1L / 2.5L")).toBeInTheDocument();
     expect(screen.getByText("Ritmo equilibrado · foco em energia constante")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Fase menstrual" })).toBeInTheDocument();
-    expect(screen.getByText(/ricos em ferro/i)).toBeInTheDocument();
+    expect(screen.getByText(/ferro/i)).toBeInTheDocument();
     expect(screen.getByText("Reposição pós-treino em dobro")).toBeInTheDocument();
     expect(
       screen.getByText("Incluir vitamina de frutas com aveia após treinos de dois turnos."),
@@ -177,5 +175,48 @@ describe("AthleteApp nutrition tab", () => {
     expect(
       screen.getByText("Incluir lanche com fruta e pão 60 min antes do treino."),
     ).toBeInTheDocument();
+  });
+
+  it("persists one-touch hydration, recovery adherence, and athlete questions", async () => {
+    renderAthlete();
+    fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "+250ml" }));
+    expect(screen.getByText("2.1L / 2.5L")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fiz minha reposição pós-treino" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Fiz minha reposição pós-treino" }));
+    expect(screen.getByRole("button", { name: "Reposição pós-treino registrada" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    fireEvent.change(screen.getByLabelText("Sua dúvida ou percepção"), {
+      target: { value: "Senti desconforto leve após o treino." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar para a nutricionista" }));
+    expect(screen.getByText("Senti desconforto leve após o treino.")).toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+        hydrationLogs: Array<{ athleteId: string; amountMl: number; baselineMl?: number }>;
+        nutritionAdherence: Array<{ athleteId: string; completed: boolean }>;
+        nutritionQuestions: Array<{ athleteId: string; message: string }>;
+      };
+      expect(saved.hydrationLogs).toContainEqual(
+        expect.objectContaining({ athleteId: "camila", amountMl: 250, baselineMl: 1800 }),
+      );
+      expect(saved.nutritionAdherence).toContainEqual(
+        expect.objectContaining({ athleteId: "camila", completed: true }),
+      );
+      expect(saved.nutritionQuestions).toContainEqual(
+        expect.objectContaining({
+          athleteId: "camila",
+          message: "Senti desconforto leve após o treino.",
+        }),
+      );
+    });
   });
 });

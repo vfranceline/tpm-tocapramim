@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useTheme } from "./theme-toggle";
 
 export const A11Y_STORAGE_KEY = "tpm-a11y-v1";
 
@@ -203,8 +204,19 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
     setReduceMotion,
     resetPreferences,
   } = useAccessibility();
+  const { theme, setTheme } = useTheme();
 
   const [open, setOpen] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+
+  const setTriggerRef = useCallback(
+    (element: HTMLButtonElement | null) => {
+      if (compact && element) {
+        setPortalContainer(element.closest<HTMLElement>(".phone"));
+      }
+    },
+    [compact],
+  );
 
   const hasCustomizations =
     preferences.fontScale !== DEFAULT_ACCESSIBILITY_PREFERENCES.fontScale ||
@@ -219,6 +231,7 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           type="button"
           variant="quiet"
           size="icon"
+          ref={setTriggerRef}
           aria-label="Acessibilidade"
           title="Acessibilidade"
           className={cn("relative min-h-11 min-w-11", compact && "h-11 w-11")}
@@ -232,15 +245,22 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="flex w-full flex-col gap-6 overflow-y-auto sm:max-w-md">
+      <SheetContent
+        side="right"
+        portalContainer={compact ? portalContainer : null}
+        {...(compact ? { overlayClassName: "absolute inset-x-0 bottom-0 top-[39px]" } : {})}
+        className={
+          compact
+            ? "absolute inset-x-0 bottom-0 top-[39px] flex h-auto max-h-none w-full max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-0 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            : "inset-x-0 bottom-0 top-0 flex h-auto max-h-dvh w-screen max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-l-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:inset-y-0 sm:left-auto sm:h-dvh sm:w-[min(100vw,28rem)] sm:max-w-md sm:gap-6 sm:border-l sm:p-6"
+        }
+      >
         <SheetHeader className="text-left">
           <SheetTitle className="flex items-center gap-2 text-xl">
             <Accessibility className="h-5 w-5 text-primary" aria-hidden="true" />
             Acessibilidade
           </SheetTitle>
-          <SheetDescription>
-            Ajuste leitura, contraste e movimento. As preferências ficam salvas neste dispositivo.
-          </SheetDescription>
+          <SheetDescription>Preferências salvas neste dispositivo.</SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-col gap-6">
@@ -272,13 +292,24 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="a11y-high-contrast" className="text-sm font-semibold text-foreground">
-                Alto contraste (AAA)
+              <Label htmlFor="a11y-dark-mode" className="text-sm font-semibold text-foreground">
+                Modo escuro
               </Label>
               <span className="text-xs text-muted-foreground">
-                Reforça bordas, textos e foco para máxima legibilidade.
+                Reduz o brilho da tela para maior conforto visual.
               </span>
             </div>
+            <Switch
+              id="a11y-dark-mode"
+              checked={theme === "dark"}
+              onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
+            <Label htmlFor="a11y-high-contrast" className="text-sm font-semibold text-foreground">
+              Alto contraste (AAA)
+            </Label>
             <Switch
               id="a11y-high-contrast"
               checked={preferences.highContrast}
@@ -287,14 +318,9 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a11y-reading-font" className="text-sm font-semibold text-foreground">
-                Fonte de leitura limpa
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Substitui Fraunces por DM Sans nos títulos.
-              </span>
-            </div>
+            <Label htmlFor="a11y-reading-font" className="text-sm font-semibold text-foreground">
+              Fonte de leitura limpa
+            </Label>
             <Switch
               id="a11y-reading-font"
               checked={preferences.cleanReadingFont}
@@ -303,14 +329,9 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="a11y-reduce-motion" className="text-sm font-semibold text-foreground">
-                Reduzir movimento
-              </Label>
-              <span className="text-xs text-muted-foreground">
-                Desativa transições e animações, complementando o sistema.
-              </span>
-            </div>
+            <Label htmlFor="a11y-reduce-motion" className="text-sm font-semibold text-foreground">
+              Reduzir movimento
+            </Label>
             <Switch
               id="a11y-reduce-motion"
               checked={preferences.reduceMotion}

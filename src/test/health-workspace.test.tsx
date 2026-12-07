@@ -31,37 +31,42 @@ describe("health workspace multidisciplinary selector", () => {
     const sidebar = document.querySelector(".sidebar") as HTMLElement;
     expect(within(sidebar).getByText("Dra. Helena Duarte")).toBeInTheDocument();
     expect(within(sidebar).getByText("Fisioterapeuta")).toBeInTheDocument();
-    expect(within(sidebar).getByRole("button", { name: /Alertas/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Triagem e Alertas/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Elenco Clínico/ })).toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole("button", { name: /Relatórios de Carga/ }),
+    ).toBeInTheDocument();
 
     const selector = screen.getByLabelText("Perfil clínico ativo");
 
     fireEvent.change(selector, { target: { value: "medical" } });
     expect(within(sidebar).getByText("Dr. Rafael Mendes")).toBeInTheDocument();
     expect(within(sidebar).getByText("Médico Esportivo")).toBeInTheDocument();
-    expect(within(sidebar).getByRole("button", { name: /Alertas clínicos/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Triagem e Alertas/ })).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Elenco Clínico/ })).toBeInTheDocument();
     expect(
-      within(sidebar).getByRole("button", { name: /Prontuário e atletas/ }),
+      within(sidebar).getByRole("button", { name: /Relatórios de Carga/ }),
     ).toBeInTheDocument();
 
     fireEvent.change(selector, { target: { value: "psychology" } });
     expect(within(sidebar).getByText("Psi. Mariana Costa")).toBeInTheDocument();
     expect(within(sidebar).getByText("Psicóloga Esportiva")).toBeInTheDocument();
-    expect(within(sidebar).getByRole("button", { name: /Acolhimento/ })).toBeInTheDocument();
-    expect(within(sidebar).getByRole("button", { name: /Histórico sigiloso/ })).toBeInTheDocument();
-    expect(within(sidebar).queryByRole("button", { name: /Alertas/ })).not.toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole("button", { name: /Sinais e Acolhimento/ }),
+    ).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: /Atletas/ })).toBeInTheDocument();
+    expect(within(sidebar).queryByRole("button", { name: /^Alertas/ })).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getAllByRole("button", { name: /Abrir acolhimento/ })[0]!);
     fireEvent.change(screen.getByLabelText(/Indicadores emocionais/), {
       target: { value: "Confiança pré-jogo" },
     });
-    fireEvent.change(screen.getByLabelText(/Nota confidencial de acolhimento/), {
+    fireEvent.change(screen.getByLabelText(/Nota sigilosa de atendimento/), {
       target: { value: "Escuta sigilosa exclusiva da psicologia" },
     });
-    fireEvent.submit(
-      screen.getByRole("button", { name: "Salvar registro confidencial" }).closest("form")!,
-    );
-    expect(
-      await screen.findByText("Escuta sigilosa exclusiva da psicologia"),
-    ).toBeInTheDocument();
+    fireEvent.submit(screen.getByRole("button", { name: "Salvar atendimento" }).closest("form")!);
+    expect(await screen.findByText("Escuta sigilosa exclusiva da psicologia")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
 
     fireEvent.change(selector, { target: { value: "nutrition" } });
     expect(within(sidebar).getByText("Nut. Sofia Ribeiro")).toBeInTheDocument();
@@ -70,15 +75,11 @@ describe("health workspace multidisciplinary selector", () => {
     expect(
       within(sidebar).getByRole("button", { name: /Hidratação e check-ins/ }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Escuta sigilosa exclusiva da psicologia"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Escuta sigilosa exclusiva da psicologia")).not.toBeInTheDocument();
 
     fireEvent.change(selector, { target: { value: "physio" } });
     expect(within(sidebar).getByText("Dra. Helena Duarte")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Escuta sigilosa exclusiva da psicologia"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Escuta sigilosa exclusiva da psicologia")).not.toBeInTheDocument();
   });
 
   it("logs access and saves providencias with the active clinical professional", async () => {
@@ -90,7 +91,7 @@ describe("health workspace multidisciplinary selector", () => {
     const sidebar = document.querySelector(".sidebar") as HTMLElement;
     expect(within(sidebar).getByText("Dr. Rafael Mendes")).toBeInTheDocument();
 
-    fireEvent.click(within(sidebar).getByRole("button", { name: /Prontuário e atletas/ }));
+    fireEvent.click(within(sidebar).getByRole("button", { name: /Elenco Clínico/ }));
     fireEvent.click(screen.getAllByRole("button", { name: /Ver ficha da atleta/ })[0]!);
 
     await waitFor(() => {
@@ -105,7 +106,7 @@ describe("health workspace multidisciplinary selector", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
-    fireEvent.click(within(sidebar).getByRole("button", { name: /Alertas clínicos/ }));
+    fireEvent.click(within(sidebar).getByRole("button", { name: /Triagem e Alertas/ }));
     fireEvent.click(screen.getAllByRole("button", { name: /Ver alerta/ })[0]!);
     fireEvent.change(screen.getByLabelText("Nota do atendimento"), {
       target: { value: "Avaliação médica registrada com redução preventiva de carga." },
