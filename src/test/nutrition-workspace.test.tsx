@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { RouterProvider } from "@tanstack/react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { createSeed } from "@/data/demo";
 import { getRouter } from "@/router";
 
 afterEach(() => {
@@ -55,5 +56,46 @@ describe("nutrition workspace", () => {
     expect(await screen.findByText("Consulta de retorno")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Camila S\./ }));
     expect(screen.queryByText("Consulta de retorno")).not.toBeInTheDocument();
+  });
+
+  it("shows athlete questions to nutrition and persists the nutritionist's reply", async () => {
+    const seed = createSeed();
+    seed.nutritionQuestions.push({
+      id: "question-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06T12:00:00.000Z",
+      message: "Tenho uma dúvida sobre a refeição pós-treino.",
+    });
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(seed));
+
+    const router = getRouter();
+    await router.navigate({ to: "/saude" });
+    render(<RouterProvider router={router} />);
+
+    fireEvent.change(await screen.findByLabelText("Perfil clínico ativo"), {
+      target: { value: "nutrition" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Beatriz M\./ }));
+    expect(
+      await screen.findByText("Tenho uma dúvida sobre a refeição pós-treino."),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Resposta para a atleta"), {
+      target: { value: "Vamos ajustar juntas na próxima consulta." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar resposta" }));
+
+    expect(screen.getByText(/Vamos ajustar juntas na próxima consulta/)).toBeInTheDocument();
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+        nutritionQuestions: Array<{ id: string; reply?: string }>;
+      };
+      expect(saved.nutritionQuestions).toContainEqual(
+        expect.objectContaining({
+          id: "question-beatriz",
+          reply: "Vamos ajustar juntas na próxima consulta.",
+        }),
+      );
+    });
   });
 });

@@ -12,7 +12,10 @@ import {
   savePsychologyRecord,
   savePsychologyGuidance,
   saveNutritionPlan,
-  addHydrationLog as saveHydrationLog,
+  logAthleteHydration as saveHydrationLog,
+  toggleMealAdherence as saveMealAdherence,
+  sendNutritionQuestion as saveNutritionQuestion,
+  replyToNutritionQuestion as saveNutritionReply,
   type Profile,
   type DemoState,
   type CheckIn,
@@ -25,6 +28,7 @@ import {
   type PsychologyRecord,
   type NutritionPlan,
   type HydrationLog,
+  type NutritionAdherence,
 } from "@/data/demo";
 const STORAGE_KEY = "tpm-demo-v2";
 const LEGACY_STORAGE_KEY = "tpm-demo-v1";
@@ -57,8 +61,12 @@ type Store = {
     athleteId: string,
   ) => void;
   publishPsychologyGuidance: (guidance: string, athleteId: string, authorName?: string) => void;
-  addNutritionPlan: (plan: Omit<NutritionPlan, "id" | "athleteId">, athleteId: string) => void;
-  addHydrationLog: (log: Omit<HydrationLog, "id" | "athleteId">, athleteId: string) => void;
+  addNutritionPlan: (plan: Omit<NutritionPlan, "id" | "athleteId">, athleteId?: string) => void;
+  addHydrationLog: (log: Omit<HydrationLog, "id" | "athleteId">, athleteId?: string) => void;
+  logAthleteHydration: (amountMl: number, athleteId?: string, baselineMl?: number) => void;
+  toggleMealAdherence: (window: NutritionAdherence["window"], athleteId?: string) => void;
+  sendNutritionQuestion: (message: string, athleteId?: string) => void;
+  replyNutritionQuestion: (questionId: string, reply: string, athleteId?: string) => void;
   reset: () => void;
 };
 const Context = createContext<Store | null>(null);
@@ -187,7 +195,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         authorSpecialty: "Psicologia esportiva",
       }),
     );
-  const addNutritionPlan: Store["addNutritionPlan"] = (plan, athleteId) =>
+  const addNutritionPlan: Store["addNutritionPlan"] = (plan, athleteId = activeAthleteId) =>
     setState((current) =>
       saveNutritionPlan(current, {
         ...plan,
@@ -195,13 +203,63 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         athleteId,
       }),
     );
-  const addHydrationLog: Store["addHydrationLog"] = (log, athleteId) =>
+  const addHydrationLog: Store["addHydrationLog"] = (log, athleteId = activeAthleteId) =>
     setState((current) =>
       saveHydrationLog(current, {
         ...log,
         id: crypto.randomUUID(),
         athleteId,
       }),
+    );
+  const logAthleteHydration: Store["logAthleteHydration"] = (
+    amountMl,
+    athleteId = activeAthleteId,
+    baselineMl,
+  ) =>
+    setState((current) =>
+      saveHydrationLog(current, {
+        id: crypto.randomUUID(),
+        athleteId,
+        date: new Date().toISOString(),
+        amountMl,
+        ...(baselineMl ? { baselineMl } : {}),
+      }),
+    );
+  const toggleMealAdherence: Store["toggleMealAdherence"] = (window, athleteId = activeAthleteId) =>
+    setState((current) =>
+      saveMealAdherence(current, {
+        id: crypto.randomUUID(),
+        athleteId,
+        date: new Date().toISOString().slice(0, 10),
+        window,
+      }),
+    );
+  const sendNutritionQuestion: Store["sendNutritionQuestion"] = (
+    message,
+    athleteId = activeAthleteId,
+  ) =>
+    setState((current) =>
+      saveNutritionQuestion(current, {
+        id: crypto.randomUUID(),
+        athleteId,
+        date: new Date().toISOString(),
+        message,
+      }),
+    );
+  const replyNutritionQuestion: Store["replyNutritionQuestion"] = (
+    questionId,
+    reply,
+    athleteId = activeAthleteId,
+  ) =>
+    setState((current) =>
+      saveNutritionReply(
+        current,
+        questionId,
+        athleteId,
+        reply,
+        new Date().toISOString(),
+        "Nut. Sofia Ribeiro",
+      ),
     );
   return (
     <Context.Provider
@@ -220,6 +278,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         publishPsychologyGuidance,
         addNutritionPlan,
         addHydrationLog,
+        logAthleteHydration,
+        toggleMealAdherence,
+        sendNutritionQuestion,
+        replyNutritionQuestion,
         reset: () => setState(createSeed()),
       }}
     >
