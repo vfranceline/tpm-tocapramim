@@ -1652,6 +1652,19 @@ textarea.input {
   width: 29px;
   height: 29px;
 }
+.phone-toolbar button.brand {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.phone-toolbar .brand:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
 .phone-toolbar .brand-subtitle {
   display: none;
 }

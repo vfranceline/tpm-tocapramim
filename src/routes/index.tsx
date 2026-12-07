@@ -1,14 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, LockKeyhole, HeartHandshake } from "lucide-react";
+import { ArrowRight, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Header, Footer, profiles, pageHead } from "@/features/tpm/shared";
 export const Route = createFileRoute("/")({
   head: () =>
-    pageHead(
-      "Saúde em campo",
-      "Cuidar da saúde e da trajetória de cada atleta em campo, sem perder nenhum dado pelo caminho.",
-    ),
+    pageHead("Saúde em campo", "Acompanhe a saúde e a trajetória de cada atleta em campo."),
   component: Index,
 });
 function Index() {
@@ -17,10 +14,6 @@ function Index() {
       <Header />
       <main id="main-content" tabIndex={-1} className="entry-main fade-in">
         <div className="entry-intro">
-          <div className="eyebrow">
-            <HeartHandshake size={16} />
-            Futebol feminino. Cuidado coletivo.
-          </div>
           <h1 className="entry-title" aria-label="TPM">
             <span className="entry-letter-pink">T</span>
             <span className="entry-letter-green">P</span>
@@ -31,12 +24,9 @@ function Index() {
             <span className="entry-letter-green">Pra</span>
             <span className="entry-letter-blue">Mim</span>
           </h2>
-          <p className="entry-tagline">
-            Cuidar da saúde e da trajetória de cada atleta em campo, sem perder nenhum dado pelo
-            caminho.
-          </p>
+          <p className="entry-tagline">Acompanhe a saúde e a trajetória de cada atleta em campo.</p>
         </div>
-        <div className="entry-choice">Cada olhar importa. Qual é o seu?</div>
+        <div className="entry-choice">Escolha seu perfil</div>
         <div className="profile-grid">
           {profiles.map((profile) => (
             <Button

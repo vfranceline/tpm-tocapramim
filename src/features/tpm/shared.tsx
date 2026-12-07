@@ -52,7 +52,7 @@ export const profiles = [
     label: "Atleta",
     icon: Footprints,
     tone: "tone-pink",
-    description: "Sua saúde, sua história e o seu próximo passo em campo.",
+    description: "Sua saúde, sua história e seus cuidados em campo.",
   },
   {
     key: "coach" as const,
@@ -60,7 +60,7 @@ export const profiles = [
     label: "Comissão Técnica",
     icon: Users,
     tone: "tone-green",
-    description: "Um olhar atento para o elenco. Decisões com mais cuidado.",
+    description: "Panorama funcional do elenco para planejar treinos.",
   },
   {
     key: "medical-physio" as const,
@@ -68,7 +68,7 @@ export const profiles = [
     label: "Profissional de Saúde",
     icon: Stethoscope,
     tone: "tone-blue",
-    description: "Conecte os sinais, acompanhe trajetórias e oriente o cuidado.",
+    description: "Triagem de sinais, prontuário e orientação de cuidado.",
   },
 ];
 export function pageHead(title: string, description: string) {
@@ -83,9 +83,15 @@ export function pageHead(title: string, description: string) {
     ],
   };
 }
-export function Brand() {
-  return (
-    <Link to="/" className="brand" aria-label="TPM — Toca Pra Mim — início">
+export function Brand({
+  onClick,
+  ariaLabel = "TPM — Toca Pra Mim — início",
+}: {
+  onClick?: () => void;
+  ariaLabel?: string;
+}) {
+  const content = (
+    <>
       <span className="brand-icon">
         <svg
           className="brand-mark"
@@ -130,6 +136,18 @@ export function Brand() {
           <span className="brand-letter-blue">Mim</span>
         </span>
       </span>
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className="brand" onClick={onClick} aria-label={ariaLabel}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link to="/" className="brand" aria-label={ariaLabel}>
+      {content}
     </Link>
   );
 }
@@ -169,7 +187,7 @@ export function Header({ profile, profileLabel }: { profile?: Profile; profileLa
         <AccessibilityMenu />
         <ThemeToggle />
         <DemoLabel />
-        {profile ? (
+        {profile && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -201,10 +219,6 @@ export function Header({ profile, profileLabel }: { profile?: Profile; profileLa
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        ) : (
-          <span className="hidden text-sm text-muted-foreground md:block">
-            Saúde em campo. Cuidado em equipe.
-          </span>
         )}
       </div>
       </header>
@@ -233,8 +247,7 @@ export function ResetDemo() {
         <DialogContent className="confirm-modal">
           <DialogTitle>Reiniciar a demonstração?</DialogTitle>
           <DialogDescription>
-            Os check-ins e as providências desta demo serão apagados. Os dados fictícios iniciais
-            serão restaurados.
+            Check-ins e providências da demo serão apagados e os dados iniciais restaurados.
           </DialogDescription>
           <div className="flex justify-end gap-3 pt-3">
             <Button variant="outline" onClick={() => setOpen(false)}>
@@ -393,10 +406,6 @@ export function Workspace({
             })}
           </nav>
           <div className="sidebar-bottom">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck size={16} />
-              Ambiente de demonstração
-            </div>
             <div className="sidebar-user">
               <div className="avatar">{resolvedUser.initials}</div>
               <div>
@@ -423,7 +432,7 @@ export function PageHeading({
   eyebrow = "Clube Exemplo FC · Sub-20",
 }: {
   title: string;
-  description: string;
+  description?: string;
   eyebrow?: string;
 }) {
   return (
@@ -431,7 +440,7 @@ export function PageHeading({
       <div>
         <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       <span className="date-tag">
         <CalendarDays size={17} />

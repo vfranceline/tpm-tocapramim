@@ -138,7 +138,7 @@ describe("Issue #17 — Skip link, touch targets, and aria-live landmarks", () =
 
     // 2. Nutrition question submission announcement
     fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
-    const nutritionInput = screen.getByPlaceholderText("Escreva sua dúvida ou percepção");
+    const nutritionInput = screen.getByLabelText("Sua dúvida ou percepção");
     fireEvent.change(nutritionInput, { target: { value: "Posso tomar isotônico no intervalo?" } });
     fireEvent.click(screen.getByRole("button", { name: /enviar para a nutricionista/i }));
     const questionAnnouncement = screen.getByText("Dúvida enviada para a nutricionista.");
