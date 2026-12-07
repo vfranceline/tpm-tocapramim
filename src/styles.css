@@ -7410,3 +7410,196 @@ body {
     overflow-wrap: anywhere;
   }
 }
+
+/* Cycle Fatigue & Recovery Correlation Chart (Athlete History) */
+.cycle-fatigue-card {
+  margin-top: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.cycle-fatigue-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cycle-fatigue-head h2 {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.cycle-fatigue-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+
+.cycle-privacy-toggle {
+  min-height: 44px;
+  padding-inline: 12px;
+  gap: 6px;
+  font-size: 0.8125rem;
+  flex-shrink: 0;
+}
+
+.cycle-privacy-toggle:focus-visible,
+.cycle-table-details summary:focus-visible {
+  outline: 3px solid var(--profile-accent, var(--primary));
+  outline-offset: 2px;
+}
+
+.cycle-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.75rem;
+  color: var(--foreground);
+}
+
+.cycle-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cycle-legend-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.cycle-legend-swatch.solid {
+  background: var(--primary);
+  border: 1.5px solid var(--primary);
+}
+
+.cycle-legend-swatch.hatched {
+  border: 1.5px solid var(--readiness);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--readiness),
+    var(--readiness) 2px,
+    var(--card) 2px,
+    var(--card) 5px
+  );
+}
+
+.cycle-chart {
+  width: 100%;
+  height: 215px;
+}
+
+.cycle-empty-state {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--border);
+  background: var(--background);
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.cycle-empty-state p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.cycle-privacy-masked {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--foreground);
+}
+
+.cycle-privacy-masked svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.cycle-privacy-masked strong {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.cycle-privacy-masked p {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.cycle-table-details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px 12px 10px;
+  background: var(--background);
+}
+
+.cycle-table-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.cycle-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  text-align: left;
+  margin-top: 4px;
+}
+
+.cycle-summary-table caption {
+  padding: 4px 0 8px;
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.cycle-summary-table th,
+.cycle-summary-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+}
+
+.cycle-summary-table tbody th {
+  font-weight: 600;
+}
+
+.cycle-disclaimer {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+:root[data-contrast="high"] .cycle-fatigue-card,
+:root[data-contrast="high"] .cycle-privacy-toggle,
+:root[data-contrast="high"] .cycle-empty-state,
+:root[data-contrast="high"] .cycle-privacy-masked,
+:root[data-contrast="high"] .cycle-table-details {
+  border-width: 2px;
+}
+
+:root[data-contrast="high"] .cycle-summary-table th,
+:root[data-contrast="high"] .cycle-summary-table td {
+  border-bottom-width: 1.5px;
+}
