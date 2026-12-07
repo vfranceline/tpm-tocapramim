@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pitch Deck — TPM: Toca Pra Mim | UNEB - The PPG</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,144,900,100,1;1,144,900,100,1&family=DM+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+    <style>
+        :root {
+            --bg: #FAF8F5;
+            --sf: #FFFFFF;
+            --ink: #18181B;
+            --mut: #52525B;
+            --ln: rgba(24, 24, 27, .14);
+            --ro: #C84673;
+            --ro-soft: #F6E4EB;
+            --ve: #1D7A5F;
+            --az: #2E7DA6;
+            --dark: #0F172A;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #111113;
+            color: var(--ink);
+            font-family: 'DM Sans', system-ui, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .deck {
+            width: min(100vw, 177.78vh);
+            height: min(100vh, 56.25vw);
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, .65);
+            container-type: inline-size;
+            perspective: 1400px;
+        }
+
+        /* TRANSIÇÃO CINEMATOGRÁFICA ENTRE SLIDES */
+        .slide {
+            position: absolute;
+            inset: 0;
+            padding: 3.6cqw 5cqw 3.8cqw;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            opacity: 0;
+            pointer-events: none;
+            filter: blur(6px);
+            transform: translate3d(5%, 0, -40px) scale(0.975);
+            transition:
+                opacity .65s var(--ease-out-expo),
+                transform .78s var(--ease-out-expo),
+                filter .6s var(--ease-out-expo);
+            will-change: opacity, transform, filter;
+        }
+
+        .slide.prev-slide {
+            transform: translate3d(-5%, 0, -40px) scale(0.975);
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: auto;
+            filter: blur(0px);
+            transform: translate3d(0, 0, 0) scale(1);
+            z-index: 5;
+        }
+
+        .slide.dark-mode {
+            background: var(--dark);
+            color: #FAF8F5;
+        }
+
+        /* ANIMAÇÕES DE ENTRADA EM CASCATA */
+        .anim {
+            opacity: 0;
+            transform: translate3d(0, 2.2cqw, 0) scale(0.98);
+            transition: opacity .7s var(--ease-out-expo), transform .82s var(--ease-out-expo);
+        }
+
+        .anim-left {
+            opacity: 0;
+            transform: translate3d(-3.2cqw, 0, 0);
+            transition: opacity .7s var(--ease-out-expo), transform .82s var(--ease-out-expo);
+        }
+
+        .anim-right {
+            opacity: 0;
+            transform: translate3d(3.2cqw, 0, 0);
+            transition: opacity .7s var(--ease-out-expo), transform .82s var(--ease-out-expo);
+        }
+
+        .anim-pop {
+            opacity: 0;
+            transform: scale(0.82) translate3d(0, 1cqw, 0);
+            transition: opacity .6s var(--ease-out-expo), transform .78s var(--ease-spring);
+        }
+
+        .anim-flip {
+            opacity: 0;
+            transform: perspective(900px) rotateX(12deg) translate3d(0, 2cqw, 0);
+            transform-origin: top center;
+            transition: opacity .7s var(--ease-out-expo), transform .85s var(--ease-out-expo);
+        }
+
+        .slide.active .anim,
+        .slide.active .anim-left,
+        .slide.active .anim-right,
+        .slide.active .anim-pop,
+        .slide.active .anim-flip {
+            opacity: 1;
+            transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+        }
+
+        .d1 { transition-delay: .06s; }
+        .d2 { transition-delay: .16s; }
+        .d3 { transition-delay: .26s; }
+        .d4 { transition-delay: .36s; }
+        .d5 { transition-delay: .46s; }
+        .d6 { transition-delay: .56s; }
+
+        /* KEYFRAMES CONTÍNUOS E ORGÂNICOS */
+        @keyframes floatSlow {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            50% { transform: translate3d(0, -.75cqw, 0); }
+        }
+
+        @keyframes floatSlowAlt {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            50% { transform: translate3d(0, .75cqw, 0); }
+        }
+
+        @keyframes orbitBreathe {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.045) rotate(2.5deg); }
+        }
+
+        @keyframes pulseArrow {
+            0%, 100% { transform: translateX(0); opacity: .65; }
+            50% { transform: translateX(.6cqw); opacity: 1; }
+        }
+
+        @keyframes flowPacket {
+            0% { stroke-dashoffset: 48; opacity: 0; }
+            25% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { stroke-dashoffset: 0; opacity: 0; }
+        }
+
+        @keyframes sparkleTwinkle {
+            0%, 100% {
+                transform: scale(.96) rotate(-5deg);
+                filter: saturate(.9) drop-shadow(0 0 .12cqw rgba(24, 24, 27, .18));
+            }
+            35% {
+                transform: scale(1.12) rotate(7deg);
+                filter: saturate(1.12) drop-shadow(0 0 .38cqw rgba(255, 255, 255, .9));
+            }
+            68% {
+                transform: scale(1.04) rotate(-2deg);
+                filter: saturate(1) drop-shadow(0 0 .22cqw rgba(24, 24, 27, .12));
+            }
+        }
+
+        @keyframes trailDash {
+            to { stroke-dashoffset: -120; }
+        }
+
+        @keyframes drawCurve {
+            from { stroke-dashoffset: 160; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(29, 122, 95, .32); }
+            50% { box-shadow: 0 0 0 .55cqw rgba(29, 122, 95, 0); }
+        }
+
+        @keyframes emblemGlow {
+            0%, 100% { filter: drop-shadow(0 8px 18px rgba(200, 70, 115, .22)); }
+            50% { filter: drop-shadow(0 14px 28px rgba(200, 70, 115, .42)); }
+        }
+
+        @keyframes shimmerSweep {
+            0% { transform: translateX(-140%) skewX(-18deg); }
+            100% { transform: translateX(260%) skewX(-18deg); }
+        }
+
+        .float-a { animation: floatSlow 4.2s ease-in-out infinite; }
+        .float-b { animation: floatSlowAlt 4.8s ease-in-out infinite; }
+        .orbit-shape { transform-origin: center; animation: orbitBreathe 7s ease-in-out infinite; }
+        .pulse-arrow { animation: pulseArrow 1.8s ease-in-out infinite; }
+        .flow-line { stroke-dasharray: 16 32; animation: flowPacket 1.8s linear infinite; }
+        .sparkle-1 { transform-origin: center; animation: sparkleTwinkle 3.6s var(--ease-smooth) infinite; }
+        .sparkle-2 { transform-origin: center; animation: sparkleTwinkle 4.2s var(--ease-smooth) -.9s infinite; }
+        .sparkle-3 { transform-origin: center; animation: sparkleTwinkle 3.9s var(--ease-smooth) -1.7s infinite; }
+        .ppg-trail { stroke-dasharray: 24 16; animation: trailDash 3.6s linear infinite; }
+        .emblem-live { animation: emblemGlow 3.6s ease-in-out infinite; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sparkle-1, .sparkle-2, .sparkle-3 {
+                animation: none;
+                filter: drop-shadow(0 0 .18cqw rgba(255, 255, 255, .65));
+            }
+        }
+
+        .market-curve {
+            stroke-dasharray: 160;
+            stroke-dashoffset: 160;
+        }
+
+        .slide.active .market-curve {
+            animation: drawCurve 1.1s var(--ease-out-expo) .42s forwards;
+        }
+
+        .bg-shapes {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+            transition: transform 1.15s var(--ease-out-expo);
+            transform: scale(1.06);
+        }
+
+        .slide.active .bg-shapes {
+            transform: scale(1);
+        }
+
+        .f, h1, h2, h3 {
+            font-family: 'Fraunces', Georgia, serif;
+            font-weight: 900;
+            font-variation-settings: "SOFT" 100, "WONK" 1;
+            letter-spacing: -.03em;
+            line-height: .96;
+        }
+
+        .pillar-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .82cqw;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            padding: .28cqw .75cqw;
+            border-radius: 99px;
+            display: inline-flex;
+            align-items: center;
+            gap: .4cqw;
+            margin-bottom: .5cqw;
+        }
+
+        .pillar-tag.light {
+            background: rgba(24, 24, 27, .07);
+            color: var(--ink);
+        }
+
+        .pillar-tag.dark {
+            background: rgba(255, 255, 255, .12);
+            color: #FAF8F5;
+        }
+
+        .stat-title {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 800;
+            font-size: 3.9cqw;
+            line-height: 1.08;
+            letter-spacing: -.03em;
+        }
+
+        .stat-title span {
+            color: var(--ro);
+        }
+
+        .source-ref {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .98cqw;
+            color: var(--mut);
+            margin-top: 1cqw;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .slide-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* CARDS INTERATIVOS */
+        .fin-grid {
+            display: grid;
+            grid-template-columns: .42fr 1.58fr;
+            gap: 1.8cqw;
+            align-items: center;
+            flex: 1;
+            margin-top: .6cqw;
+        }
+
+        .rev-card {
+            background: var(--sf);
+            border: 1.5px solid var(--ln);
+            border-radius: 1.1cqw;
+            padding: .95cqw 1.1cqw;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .06);
+            transition: transform .32s var(--ease-spring), box-shadow .32s var(--ease-out-expo);
+        }
+
+        .rev-card:hover {
+            transform: translateY(-.3cqw) scale(1.02);
+            box-shadow: 0 14px 28px rgba(0, 0, 0, .12);
+        }
+
+        .rev-card + .rev-card {
+            margin-top: .85cqw;
+        }
+
+        .stage-card {
+            background: rgba(255, 255, 255, .86);
+            padding: 1.25cqw;
+            border-radius: 1.25cqw;
+            border: 1.5px solid var(--ln);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, .05);
+            transition: transform .35s var(--ease-spring), box-shadow .35s var(--ease-out-expo), border-color .25s;
+        }
+
+        .stage-card:hover {
+            transform: translateY(-.45cqw);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, .12);
+        }
+
+        /* TABELA COMPARATIVA DINÂMICA */
+        .cmp-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 .48cqw;
+            font-size: .98cqw;
+        }
+
+        .cmp-table th {
+            text-align: left;
+            padding: .6cqw .85cqw;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .78cqw;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--mut);
+        }
+
+        .cmp-table th.tpm-col-head {
+            background: var(--ro);
+            color: #FFFFFF;
+            border-radius: .9cqw .9cqw 0 0;
+            text-align: center;
+            font-family: 'Fraunces', serif;
+            font-size: 1.2cqw;
+            text-transform: none;
+            letter-spacing: -.01em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cmp-table th.tpm-col-head::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .3), transparent);
+            animation: shimmerSweep 3.4s ease-in-out infinite;
+        }
+
+        .cmp-table tr.cmp-row {
+            opacity: 0;
+            transform: translate3d(1.6cqw, .8cqw, 0);
+            transition: opacity .55s var(--ease-out-expo), transform .68s var(--ease-out-expo);
+        }
+
+        .slide.active tr.cmp-row {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+        }
+
+        .slide.active tr.cmp-row:nth-child(1) { transition-delay: .12s; }
+        .slide.active tr.cmp-row:nth-child(2) { transition-delay: .21s; }
+        .slide.active tr.cmp-row:nth-child(3) { transition-delay: .30s; }
+        .slide.active tr.cmp-row:nth-child(4) { transition-delay: .39s; }
+        .slide.active tr.cmp-row:nth-child(5) { transition-delay: .48s; }
+
+        .cmp-table td {
+            padding: .62cqw .85cqw;
+            background: rgba(255, 255, 255, .78);
+            border-top: 1px solid var(--ln);
+            border-bottom: 1px solid var(--ln);
+            color: var(--mut);
+            vertical-align: middle;
+            transition: background .25s, color .25s;
+        }
+
+        .cmp-table tr.cmp-row:hover td {
+            background: #FFFFFF;
+        }
+
+        .cmp-table td:first-child {
+            border-left: 1px solid var(--ln);
+            border-radius: .8cqw 0 0 .8cqw;
+            font-weight: 700;
+            color: var(--ink);
+            width: 19%;
+        }
+
+        .cmp-table td.other-col {
+            width: 18%;
+            font-size: .88cqw;
+            opacity: .8;
+        }
+
+        .cmp-table td.tpm-cell {
+            width: 27%;
+            background: #FFFFFF;
+            border: 2px solid var(--ve);
+            border-radius: .8cqw;
+            color: var(--ink);
+            font-weight: 800;
+            box-shadow: 0 8px 20px rgba(29, 122, 95, .1);
+            transition: transform .3s var(--ease-spring), border-color .22s, box-shadow .3s;
+        }
+
+        .cmp-table tr.cmp-row:hover td.tpm-cell {
+            transform: scale(1.025) translateX(-.2cqw);
+            border-color: var(--ro);
+            box-shadow: 0 12px 26px rgba(200, 70, 115, .18);
+        }
+
+        .tpm-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: .35cqw;
+            padding: .16cqw .5cqw;
+            border-radius: 99px;
+            font-size: .76cqw;
+            font-weight: 800;
+            background: rgba(29, 122, 95, .12);
+            color: var(--ve);
+            animation: badgePulse 2.8s ease-in-out infinite;
+        }
+
+        .tpm-tag.pink {
+            background: rgba(200, 70, 115, .12);
+            color: var(--ro);
+        }
+
+        .tpm-tag.blue {
+            background: rgba(46, 125, 166, .12);
+            color: var(--az);
+        }
+
+        /* LACUNAS HÍBRIDAS */
+        .media-slot {
+            position: relative;
+            background: var(--sf);
+            border: 2.5px dashed var(--ro);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform .32s var(--ease-spring), border-color .22s, box-shadow .32s var(--ease-out-expo);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, .14);
+        }
+
+        .media-slot:hover, .media-slot.dragover {
+            border-color: var(--ve);
+            transform: scale(1.025) translateY(-.25cqw);
+            box-shadow: 0 22px 44px rgba(0, 0, 0, .24);
+        }
+
+        .media-slot img,
+        .media-slot video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            z-index: 3;
+        }
+
+        .media-slot img[src]:not([src=""]),
+        .media-slot video[src]:not([src=""]) {
+            display: block;
+        }
+
+        .media-slot.has-media {
+            border-style: solid;
+        }
+
+        .media-slot.has-media .slot-label {
+            opacity: 0;
+        }
+
+        .slot-label {
+            padding: .8cqw;
+            z-index: 2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: .35cqw;
+            transition: opacity .2s;
+        }
+
+        .slot-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .75cqw;
+            font-weight: 700;
+            padding: .22cqw .65cqw;
+            border-radius: 99px;
+            background: var(--ro-soft);
+            color: var(--ro);
+        }
+
+        .qr-slot {
+            width: 11cqw;
+            height: 11cqw;
+            border-radius: 1.2cqw;
+            background: #FFFFFF;
+            border: 2.5px dashed var(--ink);
+            color: var(--ink);
+        }
+
+        .photo-petal {
+            width: 33cqw;
+            height: 30cqw;
+            border-radius: 14cqw 3cqw 14cqw 3cqw;
+            border: 4px solid var(--ve);
+        }
+
+        .photo-petal-alt {
+            width: 33cqw;
+            height: 30cqw;
+            border-radius: 3cqw 14cqw 3cqw 14cqw;
+            border: 4px solid var(--az);
+        }
+
+        .web-frame-main {
+            width: 45cqw;
+            height: 31cqw;
+            border-radius: 1.3cqw;
+            border: 3px solid rgba(255, 255, 255, .28);
+            background: #FFFFFF;
+        }
+
+        .web-frame-sub {
+            width: 22cqw;
+            height: 14.6cqw;
+            border-radius: 1.1cqw;
+            border: 2.5px solid rgba(255, 255, 255, .22);
+            background: #FFFFFF;
+        }
+
+        .phone-frame {
+            width: 17.5cqw;
+            height: 34cqw;
+            border-radius: 2.4cqw;
+            border: 4.5px solid #18181B;
+            background: #FFFFFF;
+        }
+
+        .mini-screen {
+            width: 100%;
+            height: 13.5cqw;
+            border-radius: 1.2cqw;
+            border: 2px dashed var(--az);
+            background: #FFFFFF;
+        }
+
+        .float-pill {
+            position: absolute;
+            background: #FFFFFF;
+            color: #18181B;
+            padding: .65cqw 1.05cqw;
+            border-radius: 1cqw;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
+            display: flex;
+            align-items: center;
+            gap: .65cqw;
+            z-index: 6;
+            font-size: .88cqw;
+        }
+
+        .ppg-trio {
+            display: inline-flex;
+            align-items: center;
+            gap: .45cqw;
+        }
+
+        .corner-badge-left {
+            position: absolute;
+            bottom: -1cqw;
+            left: -1cqw;
+            background: var(--ve);
+            color: #fff;
+            padding: 1.7cqw 3cqw;
+            border-radius: 0 3cqw 0 0;
+            transform: rotate(-6deg);
+            transition: transform .35s var(--ease-spring);
+        }
+
+        .corner-badge-left:hover {
+            transform: rotate(-2deg) scale(1.04);
+        }
+
+        .corner-badge-right {
+            position: absolute;
+            bottom: -1cqw;
+            right: -1cqw;
+            background: var(--ro);
+            color: #fff;
+            padding: 1.7cqw 3cqw;
+            border-radius: 3cqw 0 0 0;
+            transform: rotate(6deg);
+            transition: transform .35s var(--ease-spring);
+        }
+
+        .corner-badge-right:hover {
+            transform: rotate(2deg) scale(1.04);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 1.1cqw;
+            left: 1.5cqw;
+            display: flex;
+            gap: .6cqw;
+            align-items: center;
+            z-index: 30;
+            background: rgba(24, 24, 27, .85);
+            backdrop-filter: blur(8px);
+            padding: .45cqw .95cqw;
+            border-radius: 99px;
+            color: #fff;
+            opacity: .3;
+            transition: opacity .25s;
+        }
+
+        .controls:hover {
+            opacity: 1;
+        }
+
+        .controls button {
+            background: none;
+            border: none;
+            color: #fff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .9cqw;
+            cursor: pointer;
+            padding: .2cqw .4cqw;
+            transition: color .15s, transform .15s;
+        }
+
+        .controls button:hover {
+            color: #F43F5E;
+            transform: scale(1.1);
+        }
+
+        .timer-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .85cqw;
+            padding: .15cqw .55cqw;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, .12);
+            color: #10B981;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .timer-pill.warn { color: #FBBF24; }
+        .timer-pill.danger { color: #F43F5E; font-weight: 700; }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: .35cqw;
+            background: linear-gradient(90deg, var(--ro), var(--ve), var(--az));
+            transition: width .55s var(--ease-out-expo);
+            z-index: 30;
+        }
+    </style>
+</head>
+
+<body>
+
+    <svg width="0" height="0" style="position:absolute">
+        <defs>
+            <symbol id="sp" viewBox="-10 -10 20 20">
+                <path d="M0-10C1-4 4-1 10 0 4 1 1 4 0 10-1 4-4 1-10 0-4-1-1-4 0-10Z" fill="currentColor" />
+            </symbol>
+            <symbol id="fl" viewBox="-50 -50 100 100">
+                <g fill="currentColor">
+                    <ellipse cy="-26" rx="17" ry="24" />
+                    <ellipse cy="-26" rx="17" ry="24" transform="rotate(72)" />
+                    <ellipse cy="-26" rx="17" ry="24" transform="rotate(144)" />
+                    <ellipse cy="-26" rx="17" ry="24" transform="rotate(216)" />
+                    <ellipse cy="-26" rx="17" ry="24" transform="rotate(288)" />
+                </g>
+                <circle r="11" style="fill:var(--bg)" />
+                <circle r="4" fill="currentColor" />
+            </symbol>
+            <symbol id="emb" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" fill="#18181B" />
+                <circle cx="50" cy="50" r="47.5" fill="none" stroke="#C84673" stroke-width="1.5" />
+                <use href="#sp" x="28.5" y="13" width="9" height="9" style="color:#C84673" />
+                <use href="#sp" x="44" y="8" width="12" height="12" style="color:#1D7A5F" />
+                <use href="#sp" x="62.5" y="13" width="9" height="9" style="color:#2E7DA6" />
+                <use href="#fl" x="26" y="30" width="48" height="48" style="color:#C84673;--bg:#18181B" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <div class="deck" id="deck">
+
+        <!-- SLIDE 1: CAPA -->
+        <section class="slide active">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%" preserveAspectRatio="none">
+                    <path d="M520 562 Q680 340 1000 120" fill="none" stroke="#C84673" stroke-width="18" opacity=".24" class="ppg-trail"/>
+                    <path d="M560 562 Q710 360 1000 155" fill="none" stroke="#1D7A5F" stroke-width="18" opacity=".24" class="ppg-trail"/>
+                    <path d="M600 562 Q740 380 1000 190" fill="none" stroke="#2E7DA6" stroke-width="18" opacity=".24" class="ppg-trail"/>
+
+                    <circle cx="940" cy="40" r="140" fill="#1D7A5F" class="orbit-shape" />
+                    <path d="M760 220 L1000 40 L1000 450 L820 420 Z" fill="#0F172A" />
+                    <circle cx="770" cy="440" r="145" fill="#C84673" class="float-b" />
+                    <circle cx="790" cy="270" r="55" fill="#2E7DA6" class="float-a" />
+
+                    <use href="#sp" x="635" y="75" width="30" height="30" style="color:#C84673" class="sparkle-1"/>
+                    <use href="#sp" x="675" y="55" width="36" height="36" style="color:#1D7A5F" class="sparkle-2"/>
+                    <use href="#sp" x="720" y="78" width="30" height="30" style="color:#2E7DA6" class="sparkle-3"/>
+                </svg>
+            </div>
+
+            <div class="slide-content" style="justify-content:center;align-items:flex-start;padding-left:6cqw">
+                <div style="display:flex;flex-direction:column;align-items:center;text-align:center">
+                    <svg class="anim-pop d1 emblem-live" style="width:11cqw;height:11cqw;margin-bottom:1cqw" viewBox="0 0 100 100"><use href="#emb"/></svg>
+                    <div class="f anim d2" style="font-size:6.8cqw;color:var(--ro);line-height:.85">TPM</div>
+                    <div class="f anim d3" style="font-size:3.2cqw;color:var(--ve);margin-top:.3cqw">Toca Pra Mim</div>
+                    <p class="anim d4" style="font-size:1.65cqw;color:var(--ink);margin-top:1.4cqw;font-weight:500">
+                        Inteligência preventiva e gestão de saúde no futebol feminino
+                    </p>
+                    <div class="anim d5" style="display:flex;align-items:center;gap:.6cqw;margin-top:1cqw">
+                        <span class="ppg-trio">
+                            <svg style="width:1.1cqw;height:1.1cqw;color:var(--ro)" class="sparkle-1" viewBox="-10 -10 20 20"><use href="#sp"/></svg>
+                            <svg style="width:1.3cqw;height:1.3cqw;color:var(--ve)" class="sparkle-2" viewBox="-10 -10 20 20"><use href="#sp"/></svg>
+                            <svg style="width:1.1cqw;height:1.1cqw;color:var(--az)" class="sparkle-3" viewBox="-10 -10 20 20"><use href="#sp"/></svg>
+                        </span>
+                        <span class="mono" style="font-size:.95cqw;color:var(--mut)">
+                            EQUIPE THE PPG · UNEB · HACKATHON BTX 2026
+                        </span>
+                    </div>
+                </div>
+
+                <div class="media-slot qr-slot anim-pop d5" style="position:absolute;bottom:2.2cqw;right:2.8cqw" title="Clique ou arraste o QR Code">
+                    <img src="assets/qrcode-prototipo.png" alt="QR Code Projeto">
+                    <video src="" muted loop playsinline></video>
+                    <div class="slot-label">
+                        <span class="slot-pill">QR CODE</span>
+                        <span style="font-size:.85cqw;font-weight:700">Protótipo / App</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 2 [01. PROBLEMA]: LCA E ABISMO DE DADOS -->
+        <section class="slide">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="670" cy="150" r="140" fill="#1D7A5F" class="float-a" />
+                    <circle cx="880" cy="460" r="150" fill="#0F172A" />
+                    <use href="#sp" x="480" y="65" width="26" height="26" style="color:#C84673" class="sparkle-1"/>
+                    <use href="#sp" x="515" y="50" width="32" height="32" style="color:#1D7A5F" class="sparkle-2"/>
+                    <use href="#sp" x="555" y="68" width="26" height="26" style="color:#2E7DA6" class="sparkle-3"/>
+                </svg>
+            </div>
+
+            <div class="slide-content" style="display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:2cqw">
+                <div>
+                    <div class="pillar-tag light anim d1">01 · Problema</div>
+                    <div class="stat-title anim-left d2">
+                        <span>2x a 6x</span> mais risco<br>de ruptura de LCA<br>com apenas <span>~6%</span> de<br>pesquisa exclusiva
+                    </div>
+                    <div class="source-ref anim-left d3">(Contra 31% em estudos masculinos — ciclo, fadiga e carga sem leitura integrada)</div>
+                </div>
+
+                <div style="display:flex;justify-content:center">
+                    <div class="media-slot photo-petal anim-pop d3 float-b" title="Clique ou arraste print, GIF ou vídeo">
+                        <img src="" alt="Foto ou GIF Futebol Feminino">
+                        <video src="" muted loop playsinline></video>
+                        <div class="slot-label">
+                            <span class="slot-pill" style="background:rgba(29,122,95,.12);color:var(--ve)">MÍDIA 01 · PNG / GIF / MP4</span>
+                            <strong style="font-size:1.25cqw">Contexto em campo ou protótipo</strong>
+                            <span style="font-size:.9cqw;color:var(--mut)">[Clique ou arraste arquivo]</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 3 [01. PROBLEMA]: BASE, HISTÓRICO E LGPD -->
+        <section class="slide">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="110" cy="110" r="130" fill="#C84673" class="float-b" />
+                    <circle cx="330" cy="460" r="160" fill="#0F172A" />
+                    <use href="#sp" x="480" y="450" width="28" height="28" style="color:#2E7DA6" class="sparkle-1"/>
+                </svg>
+            </div>
+
+            <div class="slide-content" style="display:grid;grid-template-columns:.85fr 1.15fr;align-items:center;gap:2.5cqw">
+                <div style="display:flex;justify-content:center">
+                    <div class="media-slot photo-petal-alt anim-pop d3 float-a" title="Clique ou arraste print, GIF ou vídeo">
+                        <img src="" alt="Foto ou GIF Base">
+                        <video src="" muted loop playsinline></video>
+                        <div class="slot-label">
+                            <span class="slot-pill" style="background:rgba(46,125,166,.12);color:var(--az)">MÍDIA 02 · PNG / GIF / MP4</span>
+                            <strong style="font-size:1.25cqw">Base, histórico ou tela de dor</strong>
+                            <span style="font-size:.9cqw;color:var(--mut)">[Clique ou arraste arquivo]</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align:right">
+                    <div class="pillar-tag light anim d1" style="margin-left:auto">01 · Problema</div>
+                    <div class="stat-title anim-right d2">
+                        Base sem radar<br>preventivo e<br><span style="color:var(--az)">histórico perdido</span><br>entre clubes
+                    </div>
+                    <div class="source-ref anim-right d3">(Disparidades estruturais e privacidade sensível sob LGPD Arts. 5, 11 e 14)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 4 [02. SOLUÇÃO]: ARQUITETURA E TELAS DO PROTÓTIPO -->
+        <section class="slide">
+            <div class="slide-content">
+                <div>
+                    <div class="pillar-tag light anim d1">02 · Solução</div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+                        <div class="stat-title anim d1" style="font-size:3.1cqw">
+                            Atleta, comissão e saúde em <span>inteligência preventiva</span>
+                        </div>
+                        <div class="anim d2" style="display:flex;gap:.65cqw;margin-bottom:.3cqw">
+                            <span style="background:rgba(46,125,166,.15);color:var(--az);padding:.32cqw .75cqw;border-radius:99px;font-weight:700;font-size:.84cqw">Check-in &lt; 60s + Offline</span>
+                            <span style="background:rgba(29,122,95,.15);color:var(--ve);padding:.32cqw .75cqw;border-radius:99px;font-weight:700;font-size:.84cqw">Wearables (&le; 5s)</span>
+                            <span style="background:rgba(200,70,115,.15);color:var(--ro);padding:.32cqw .75cqw;border-radius:99px;font-weight:700;font-size:.84cqw">LGPD Nativa</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0 .5cqw;margin-top:.5cqw">
+                    <div class="anim-pop d2" style="background:var(--az);color:#fff;padding:.85cqw 1.3cqw;border-radius:1.3cqw;width:25cqw;text-align:center;box-shadow:0 10px 22px rgba(46,125,166,.22)">
+                        <strong style="font-size:1.3cqw;display:block">Aplicativo da Atleta</strong>
+                        <span style="font-size:.85cqw;opacity:.92">Ciclo, disposição, dor e autonomia</span>
+                    </div>
+
+                    <svg class="pulse-arrow anim d3" style="width:4.5cqw;height:2cqw" viewBox="0 0 100 30">
+                        <path d="M5 15 H80 M70 6 L85 15 L70 24" fill="none" stroke="rgba(24,24,27,.22)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M5 15 H80" fill="none" stroke="#2E7DA6" stroke-width="6" stroke-linecap="round" class="flow-line"/>
+                    </svg>
+
+                    <div class="anim-pop d3 float-a" style="background:var(--ve);color:#fff;padding:.85cqw 1.3cqw;border-radius:1.3cqw;width:26cqw;text-align:center;box-shadow:0 12px 26px rgba(29,122,95,.25)">
+                        <strong style="font-size:1.3cqw;display:block">Motor Preventivo</strong>
+                        <span style="font-size:.85cqw;opacity:.92">Alertas correlacionados e conteúdos</span>
+                    </div>
+
+                    <svg class="pulse-arrow anim d4" style="width:4.5cqw;height:2cqw" viewBox="0 0 100 30">
+                        <path d="M5 15 H80 M70 6 L85 15 L70 24" fill="none" stroke="rgba(24,24,27,.22)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M5 15 H80" fill="none" stroke="#C84673" stroke-width="6" stroke-linecap="round" class="flow-line"/>
+                    </svg>
+
+                    <div class="anim-pop d4" style="background:var(--ro);color:#fff;padding:.85cqw 1.3cqw;border-radius:1.3cqw;width:26cqw;text-align:center;box-shadow:0 10px 22px rgba(200,70,115,.25)">
+                        <strong style="font-size:1.3cqw;display:block">Comissão e Saúde</strong>
+                        <span style="font-size:.85cqw;opacity:.92">Prontidão sem expor intimidade</span>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.8cqw;margin-top:.8cqw">
+                    <div class="anim-flip d3" style="display:flex;flex-direction:column;gap:.35cqw">
+                        <div class="media-slot mini-screen" style="border-color:var(--az)">
+                            <img src="" alt="Print ou GIF Aplicativo da Atleta">
+                            <video src="" muted loop playsinline></video>
+                            <div class="slot-label">
+                                <span class="slot-pill" style="background:rgba(46,125,166,.12);color:var(--az)">PRINT / GIF 01 · ATLETA</span>
+                                <strong style="font-size:1.05cqw">Aplicativo da Atleta</strong>
+                                <span style="font-size:.82cqw;color:var(--mut)">[PNG, GIF ou MP4]</span>
+                            </div>
+                        </div>
+                        <span class="mono" style="font-size:.82cqw;color:var(--az);text-align:center">Dados sensíveis sob controle da atleta</span>
+                    </div>
+
+                    <div class="anim-flip d4" style="display:flex;flex-direction:column;gap:.35cqw">
+                        <div class="media-slot mini-screen" style="border-color:var(--ve)">
+                            <img src="" alt="Print ou GIF Dashboard da Comissão Técnica">
+                            <video src="" muted loop playsinline></video>
+                            <div class="slot-label">
+                                <span class="slot-pill" style="background:rgba(29,122,95,.12);color:var(--ve)">PRINT / GIF 02 · COMISSÃO</span>
+                                <strong style="font-size:1.05cqw">Dashboard da Comissão Técnica</strong>
+                                <span style="font-size:.82cqw;color:var(--mut)">[PNG, GIF ou MP4]</span>
+                            </div>
+                        </div>
+                        <span class="mono" style="font-size:.82cqw;color:var(--ve);text-align:center">Prontidão operacional e carga adaptada</span>
+                    </div>
+
+                    <div class="anim-flip d5" style="display:flex;flex-direction:column;gap:.35cqw">
+                        <div class="media-slot mini-screen" style="border-color:var(--ro)">
+                            <img src="" alt="Print ou GIF Prontuário e Gestão Médica">
+                            <video src="" muted loop playsinline></video>
+                            <div class="slot-label">
+                                <span class="slot-pill">PRINT / GIF 03 · SAÚDE</span>
+                                <strong style="font-size:1.05cqw">Prontuário e Gestão Médica</strong>
+                                <span style="font-size:.82cqw;color:var(--mut)">[PNG, GIF ou MP4]</span>
+                            </div>
+                        </div>
+                        <span class="mono" style="font-size:.82cqw;color:var(--ro);text-align:center">Histórico clínico e prevenção de LCA</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 5 [02. SOLUÇÃO]: DEMONSTRAÇÃO DO PROTÓTIPO E PASSAPORTE -->
+        <section class="slide dark-mode">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="960" cy="490" r="140" fill="#1D7A5F" class="orbit-shape" />
+                    <circle cx="840" cy="530" r="70" fill="#C84673" class="float-b" />
+                </svg>
+            </div>
+
+            <div class="slide-content">
+                <div class="anim d1" style="display:flex;justify-content:space-between;align-items:center">
+                    <div>
+                        <div class="pillar-tag dark">02 · Solução · Protótipo</div>
+                        <div class="f" style="font-size:3.5cqw;color:#10B981">Toca Pra Mim <span style="color:#FAF8F5">— Em Ação</span></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:1cqw;background:rgba(255,255,255,.1);padding:.5cqw 1.2cqw;border-radius:99px">
+                        <span class="mono" style="font-size:.95cqw;color:#38BDF8">Passaporte da Atleta · Dupla Confirmação</span>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1.35fr .65fr;gap:2cqw;align-items:center;flex:1;margin-top:.8cqw">
+                    <div style="display:flex;align-items:center;gap:1.5cqw">
+                        <div class="media-slot web-frame-main anim-left d2" title="Clique ou arraste GIF, vídeo ou print do protótipo">
+                            <img src="" alt="Demo Protótipo">
+                            <video src="" muted loop playsinline></video>
+                            <div class="slot-label">
+                                <span class="slot-pill" style="background:rgba(29,122,95,.15);color:var(--ve)">GIF / VÍDEO / PRINT · PROTÓTIPO</span>
+                                <strong style="font-size:1.45cqw;color:#18181B">Fluxo Principal do Sistema</strong>
+                                <span style="font-size:1.02cqw;color:#52525B;max-width:36ch">Arraste aqui um GIF animado, MP4 de tela ou print do protótipo</span>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;flex-direction:column;gap:1.4cqw">
+                            <div class="media-slot web-frame-sub anim-flip d3" title="Print ou GIF adicional 1">
+                                <img src="" alt="Print Extra 1">
+                                <video src="" muted loop playsinline></video>
+                                <div class="slot-label">
+                                    <span class="slot-pill" style="background:rgba(46,125,166,.15);color:var(--az)">PRINT / GIF A</span>
+                                    <strong style="font-size:.98cqw;color:#18181B">Alertas &amp; Conteúdos</strong>
+                                </div>
+                            </div>
+
+                            <div class="media-slot web-frame-sub anim-flip d4" title="Print ou GIF adicional 2">
+                                <img src="" alt="Print Extra 2">
+                                <video src="" muted loop playsinline></video>
+                                <div class="slot-label">
+                                    <span class="slot-pill">PRINT / GIF B</span>
+                                    <strong style="font-size:.98cqw;color:#18181B">Passaporte da Atleta</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="position:relative;display:flex;justify-content:center;align-items:center">
+                        <div class="float-pill float-a anim-pop d4" style="top:-.5cqw;left:-2cqw">
+                            <span style="width:1.1cqw;height:1.1cqw;border-radius:50%;background:var(--ve);display:inline-block"></span>
+                            <div>
+                                <strong style="display:block;color:var(--ve)">Log Auditável</strong>
+                                <span style="font-size:.78cqw;color:var(--mut)">Portabilidade LGPD</span>
+                            </div>
+                        </div>
+
+                        <div class="media-slot phone-frame anim-right d3" title="Clique ou arraste print ou GIF mobile">
+                            <img src="" alt="Mobile Protótipo">
+                            <video src="" muted loop playsinline></video>
+                            <div class="slot-label">
+                                <span class="slot-pill" style="background:rgba(46,125,166,.15);color:var(--az)">MOBILE · GIF / PNG</span>
+                                <strong style="font-size:1.1cqw;color:#18181B">Tela do App</strong>
+                                <span style="font-size:.82cqw;color:#52525B">[Clique / arraste]</span>
+                            </div>
+                        </div>
+
+                        <div class="float-pill float-b anim-pop d5" style="bottom:-.5cqw;right:-1.5cqw">
+                            <span style="width:1.1cqw;height:1.1cqw;border-radius:50%;background:var(--ro);display:inline-block"></span>
+                            <div>
+                                <strong style="display:block;color:var(--ro)">Suporte Offline</strong>
+                                <span style="font-size:.78cqw;color:var(--mut)">Sincronização segura</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 6 [03. MERCADO]: ALCANCE E FASES DE VALIDAÇÃO -->
+        <section class="slide">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="80" cy="490" r="110" fill="#0F172A" />
+                    <circle cx="220" cy="530" r="75" fill="#2E7DA6" opacity=".85" class="float-a" />
+                    <circle cx="960" cy="210" r="95" fill="#0F172A" />
+                </svg>
+            </div>
+
+            <div class="slide-content">
+                <div>
+                    <div class="pillar-tag light anim d1">03 · Mercado</div>
+                    <div class="stat-title anim d1" style="font-size:3.6cqw">Recorte de atuação e validação em campo</div>
+                </div>
+
+                <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center">
+                    <svg viewBox="0 0 900 380" style="width:82cqw;height:auto;overflow:visible">
+                        <g class="anim-left d2">
+                            <path d="M180 360 L180 120 Q180 40 260 40 L460 40 Q540 40 540 120 L540 240 L710 240 L750 275 L710 310 L180 310 Z" fill="#0F172A"/>
+                            <text x="245" y="110" fill="#FFFFFF" font-family="DM Sans,sans-serif" font-weight="800" font-size="34">Brasil</text>
+                            <text x="245" y="142" fill="#9aa6bd" font-family="DM Sans,sans-serif" font-size="18">Clubes, federações e base</text>
+                            <text x="615" y="283" fill="#FFFFFF" font-family="DM Sans,sans-serif" font-weight="800" font-size="22">Horizonte</text>
+                        </g>
+
+                        <g class="anim-left d3">
+                            <path d="M230 360 L230 200 Q230 155 280 155 L440 155 Q490 155 490 200 L490 315 L670 315 L705 342 L670 370 L230 370 Z" fill="#1D7A5F"/>
+                            <text x="275" y="215" fill="#FFFFFF" font-family="DM Sans,sans-serif" font-weight="800" font-size="30">Bahia</text>
+                            <text x="275" y="242" fill="#E2F5EE" font-family="DM Sans,sans-serif" font-size="16">Projetos sociais e base</text>
+                            <text x="580" y="349" fill="#FFFFFF" font-family="DM Sans,sans-serif" font-weight="800" font-size="20">Bahia</text>
+                        </g>
+
+                        <g class="anim-pop d4">
+                            <path d="M280 370 L280 285 Q280 255 315 255 L425 255 Q460 255 460 285 L460 370 Z" fill="#C84673"/>
+                            <text x="305" y="305" fill="#FFFFFF" font-family="DM Sans,sans-serif" font-weight="800" font-size="26">Salvador</text>
+                            <text x="305" y="330" fill="#FCE7EF" font-family="DM Sans,sans-serif" font-size="15">Pilotos iniciais</text>
+                        </g>
+
+                        <g class="anim-pop d5">
+                            <path d="M530 165 Q575 130 615 130" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round" class="market-curve"/>
+                            <path d="M603 120 L618 130 L603 140" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="625" y="45" width="235" height="145" rx="28" fill="#2E7DA6" class="float-a"/>
+                            <text x="650" y="102" fill="#FFFFFF" font-family="Fraunces,serif" font-weight="900" font-size="34">Validação</text>
+                            <text x="650" y="135" fill="#FFFFFF" font-family="DM Sans,sans-serif" font-weight="700" font-size="17">Comissão, saúde e base</text>
+                            <text x="650" y="160" fill="#E0F2FE" font-family="DM Sans,sans-serif" font-size="14">Evidências antes de expandir</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 7 [04. PROJEÇÃO FINANCEIRA / ESTUDO DE CONCORRENTES]: MODELO + TABELA -->
+        <section class="slide">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="960" cy="70" r="110" fill="#C84673" opacity=".14" class="float-a" />
+                    <circle cx="60" cy="510" r="120" fill="#1D7A5F" opacity=".14" class="float-b" />
+                </svg>
+            </div>
+
+            <div class="slide-content">
+                <div>
+                    <div class="pillar-tag light anim d1">04 · Projeção Financeira e Estudo de Concorrentes</div>
+                    <div style="display:flex;justify-content:space-between;align-items:baseline">
+                        <div class="stat-title anim d1" style="font-size:3.1cqw">
+                            Modelo <span>B2B2C</span> e vantagens do TPM
+                        </div>
+                        <span class="mono" style="font-size:.85cqw;color:var(--mut)">Estrutura de receita e comparativo</span>
+                    </div>
+                </div>
+
+                <div class="fin-grid">
+                    <div>
+                        <div class="rev-card anim-left d2" style="border-color:var(--ve)">
+                            <div class="mono" style="font-size:.78cqw;color:var(--ve);font-weight:700">LICENCIAMENTO B2B2C</div>
+                            <p style="font-size:.98cqw;color:var(--ink);font-weight:700;margin-top:.25cqw">Clubes, federações e clínicas</p>
+                            <p style="font-size:.84cqw;color:var(--mut);margin-top:.2cqw">Planos adaptados ao porte financeiro e estrutural de cada instituição.</p>
+                        </div>
+                        <div class="rev-card anim-left d3" style="border-color:var(--az)">
+                            <div class="mono" style="font-size:.78cqw;color:var(--az);font-weight:700">BASE E INCLUSÃO</div>
+                            <p style="font-size:.98cqw;color:var(--ink);font-weight:700;margin-top:.25cqw">Apoio a projetos sociais</p>
+                            <p style="font-size:.84cqw;color:var(--mut);margin-top:.2cqw">Parcerias voltadas a realidades com menor infraestrutura.</p>
+                        </div>
+                        <div class="rev-card anim-left d4" style="border-color:var(--ro)">
+                            <div class="mono" style="font-size:.78cqw;color:var(--ro);font-weight:700">PROJEÇÃO EM ETAPAS</div>
+                            <p style="font-size:.98cqw;color:var(--ink);font-weight:700;margin-top:.25cqw">Pilotos -&gt; Contratos</p>
+                            <p style="font-size:.84cqw;color:var(--mut);margin-top:.2cqw">Receita construída conforme validação de uso, retenção e prevenção.</p>
+                        </div>
+                    </div>
+
+                    <div style="overflow:hidden">
+                        <table class="cmp-table">
+                            <thead>
+                                <tr>
+                                    <th>Pilar</th>
+                                    <th>Apps de Ciclo</th>
+                                    <th>Sistemas / GPS</th>
+                                    <th>Manuais</th>
+                                    <th class="tpm-col-head">TPM — Toca Pra Mim</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="cmp-row">
+                                    <td>Ciclo e LCA</td>
+                                    <td class="other-col">Sem foco esportivo</td>
+                                    <td class="other-col">Foco físico/GPS</td>
+                                    <td class="other-col">Sem cruzamento</td>
+                                    <td class="tpm-cell">
+                                        <span class="tpm-tag pink">Motor Preventivo</span>
+                                        <div style="font-size:.85cqw;margin-top:.2cqw">Ciclo, carga e prevenção de LCA (2x-6x)</div>
+                                    </td>
+                                </tr>
+                                <tr class="cmp-row">
+                                    <td>Porte e Base</td>
+                                    <td class="other-col">Uso solto</td>
+                                    <td class="other-col">Alto custo</td>
+                                    <td class="other-col">Fragmentado</td>
+                                    <td class="tpm-cell">
+                                        <span class="tpm-tag">B2B2C Adaptável</span>
+                                        <div style="font-size:.85cqw;margin-top:.2cqw">Planos por porte e apoio a projetos sociais</div>
+                                    </td>
+                                </tr>
+                                <tr class="cmp-row">
+                                    <td>LGPD e Dados</td>
+                                    <td class="other-col">Pessoal</td>
+                                    <td class="other-col">Institucional</td>
+                                    <td class="other-col">Sem controle</td>
+                                    <td class="tpm-cell">
+                                        <span class="tpm-tag blue">Arts. 5, 11 e 14</span>
+                                        <div style="font-size:.85cqw;margin-top:.2cqw">Segregação de dados e consentimento</div>
+                                    </td>
+                                </tr>
+                                <tr class="cmp-row">
+                                    <td>Histórico</td>
+                                    <td class="other-col">Sem histórico</td>
+                                    <td class="other-col">Preso ao clube</td>
+                                    <td class="other-col">Perde-se fácil</td>
+                                    <td class="tpm-cell">
+                                        <span class="tpm-tag">Passaporte</span>
+                                        <div style="font-size:.85cqw;margin-top:.2cqw">Dupla confirmação e log auditável</div>
+                                    </td>
+                                </tr>
+                                <tr class="cmp-row">
+                                    <td>Equipe</td>
+                                    <td class="other-col">Sem equipe</td>
+                                    <td class="other-col">Foco técnico</td>
+                                    <td class="other-col">Informal</td>
+                                    <td class="tpm-cell">
+                                        <span class="tpm-tag pink">Multidisciplinar</span>
+                                        <div style="font-size:.85cqw;margin-top:.2cqw">Atleta, comissão e saúde integrados</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 8 [05. RELAÇÃO DO MERCADO DE FUTEBOL FEMININO]: CENÁRIO E ROADMAP -->
+        <section class="slide">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="880" cy="110" r="120" fill="#1D7A5F" class="orbit-shape" />
+                    <circle cx="770" cy="40" r="65" fill="#2E7DA6" class="float-a" />
+                    <circle cx="970" cy="240" r="75" fill="#0F172A" />
+                </svg>
+            </div>
+
+            <div class="slide-content">
+                <div>
+                    <div class="pillar-tag light anim d1">05 · Relação do Mercado de Futebol Feminino</div>
+                    <div class="stat-title anim d1" style="font-size:3.3cqw">
+                        Longevidade e equidade no <span>futebol feminino</span>
+                    </div>
+                </div>
+
+                <div style="margin:auto 0;width:100%">
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.8cqw">
+                        <div class="stage-card anim-flip d2">
+                            <div class="f" style="font-size:2.2cqw;color:var(--ve);margin-bottom:.6cqw">Etapa 1</div>
+                            <p style="font-size:1.15cqw;color:var(--ink);font-weight:500">Prototipagem e pilotos iniciais em Salvador com validação clínica</p>
+                        </div>
+                        <div class="stage-card anim-flip d3">
+                            <div class="f" style="font-size:2.2cqw;color:var(--ve);margin-bottom:.6cqw">Etapa 2</div>
+                            <p style="font-size:1.15cqw;color:var(--ink);font-weight:500">Integração de wearables e acompanhamento de base e projetos sociais</p>
+                        </div>
+                        <div class="stage-card anim-flip d4">
+                            <div class="f" style="font-size:2.2cqw;color:var(--az);margin-bottom:.6cqw">Etapa 3</div>
+                            <p style="font-size:1.15cqw;color:var(--ink);font-weight:500">Expansão B2B2C e Passaporte da Atleta a partir das evidências de campo</p>
+                        </div>
+                        <div class="stage-card anim-flip d5" style="border-color:var(--ro)">
+                            <div class="f" style="font-size:2.2cqw;color:var(--ro);margin-bottom:.6cqw">Copa 2027</div>
+                            <p style="font-size:1.15cqw;color:var(--ink);font-weight:500">Ciclo de visibilidade do futebol feminino no Brasil e prevenção contínua</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 9 [06. OBJETIVO / CTA]: ENCERRAMENTO -->
+        <section class="slide">
+            <div class="bg-shapes">
+                <svg viewBox="0 0 1000 562" width="100%" height="100%">
+                    <circle cx="80" cy="20" r="105" fill="#1D7A5F" class="float-a" />
+                    <circle cx="240" cy="45" r="70" fill="#2E7DA6" class="float-b" />
+                    <circle cx="430" cy="15" r="115" fill="#0F172A" />
+                    <circle cx="620" cy="25" r="95" fill="#1D7A5F" class="float-b" />
+                    <circle cx="810" cy="55" r="65" fill="#C84673" class="float-a" />
+                    <circle cx="940" cy="15" r="110" fill="#0F172A" />
+                </svg>
+            </div>
+
+            <div class="slide-content" style="align-items:center;justify-content:center;text-align:center;padding-top:3.2cqw">
+                <div class="pillar-tag light anim d1">06 · Objetivo (CTA)</div>
+
+                <div class="anim-pop d1" style="display:flex;align-items:center;gap:1cqw;margin-bottom:.5cqw">
+                    <svg style="width:1.9cqw;height:1.9cqw;color:var(--ro)" class="sparkle-1" viewBox="-10 -10 20 20"><use href="#sp"/></svg>
+                    <svg style="width:2.3cqw;height:2.3cqw;color:var(--ve)" class="sparkle-2" viewBox="-10 -10 20 20"><use href="#sp"/></svg>
+                    <svg style="width:1.9cqw;height:1.9cqw;color:var(--az)" class="sparkle-3" viewBox="-10 -10 20 20"><use href="#sp"/></svg>
+                </div>
+
+                <div class="f anim d2" style="font-size:4.8cqw;color:var(--ink)">Vamos testar em campo?</div>
+
+                <p class="anim d3" style="font-size:1.4cqw;font-style:italic;color:var(--mut);margin-top:.6cqw;max-width:52ch">
+                    Buscamos clubes, projetos sociais e especialistas de saúde para os pilotos iniciais do <strong>TPM (Toca Pra Mim)</strong>.
+                </p>
+
+                <div class="anim-pop d4" style="margin-top:1.4cqw;display:flex;flex-direction:column;align-items:center;gap:.45cqw">
+                    <div class="media-slot qr-slot" style="width:11.5cqw;height:11.5cqw">
+                        <img src="assets/qrcode-prototipo.png" alt="QR Code CTA">
+                        <video src="" muted loop playsinline></video>
+                        <div class="slot-label">
+                            <span class="slot-pill">QR CODE</span>
+                            <span style="font-size:.82cqw;font-weight:700">Ver protótipo</span>
+                        </div>
+                    </div>
+                    <span class="mono" style="font-size:.9cqw;color:var(--ink);font-weight:700">Acesse o protótipo e fale com a equipe</span>
+                </div>
+
+                <div class="anim-left d5 corner-badge-left">
+                    <div class="f" style="font-size:2.3cqw">TPM</div>
+                    <div style="font-size:.9cqw;font-weight:700">Toca Pra Mim</div>
+                </div>
+
+                <div class="anim-right d5 corner-badge-right">
+                    <div class="f" style="font-size:2.3cqw">UNEB</div>
+                    <div style="font-size:.9cqw;font-weight:700">The PPG</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="progress-bar" id="progress"></div>
+        <div class="controls">
+            <button onclick="prevSlide()" title="Anterior (←)">◀</button>
+            <span class="mono" id="counter" style="font-size:.9cqw">1/9</span>
+            <button onclick="nextSlide()" title="Próximo (→)">▶</button>
+            <span class="timer-pill" id="pitchTimer" onclick="toggleTimer()" title="Clique para iniciar/pausar ou R para reiniciar 3:00">03:00</span>
+            <button onclick="toggleFullscreen()" title="Tela Cheia (F)">⛶</button>
+        </div>
+    </div>
+
+    <input type="file" id="mediaUploader" accept="image/*,video/*" style="display:none">
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const progress = document.getElementById('progress');
+        const counter = document.getElementById('counter');
+        const uploader = document.getElementById('mediaUploader');
+        const timerEl = document.getElementById('pitchTimer');
+
+        let current = 0;
+        let activeSlot = null;
+        let secondsLeft = 180;
+        let timerInterval = null;
+
+        function showSlide(index) {
+            if (index < 0) index = 0;
+            if (index >= slides.length) index = slides.length - 1;
+
+            if (current === 0 && index > 0 && !timerInterval && secondsLeft === 180) {
+                startTimer();
+            }
+
+            slides.forEach((s, i) => {
+                s.classList.remove('active', 'prev-slide');
+                const videos = s.querySelectorAll('video');
+
+                if (i === index) {
+                    s.classList.add('active');
+                    videos.forEach(v => {
+                        if (v.getAttribute('src')) {
+                            v.currentTime = 0;
+                            v.play().catch(() => {});
+                        }
+                    });
+                } else {
+                    if (i < index) s.classList.add('prev-slide');
+                    videos.forEach(v => v.pause());
+                }
+            });
+
+            current = index;
+            counter.textContent = `${current + 1}/${slides.length}`;
+            progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+        }
+
+        function nextSlide() { showSlide(current + 1); }
+        function prevSlide() { showSlide(current - 1); }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+            const secs = String(secondsLeft % 60).padStart(2, '0');
+            timerEl.textContent = `${mins}:${secs}`;
+            timerEl.classList.remove('warn', 'danger');
+            if (secondsLeft <= 15) timerEl.classList.add('danger');
+            else if (secondsLeft <= 45) timerEl.classList.add('warn');
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            timerInterval = setInterval(() => {
+                if (secondsLeft > 0) {
+                    secondsLeft--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }, 1000);
+        }
+
+        function toggleTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            } else {
+                startTimer();
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            secondsLeft = 180;
+            updateTimerDisplay();
+        }
+
+        function loadMediaIntoSlot(file, slot) {
+            if (!file) return;
+            const img = slot.querySelector('img');
+            const vid = slot.querySelector('video');
+            const url = URL.createObjectURL(file);
+
+            if (file.type.startsWith('video/')) {
+                img.removeAttribute('src');
+                vid.src = url;
+                vid.play().catch(() => {});
+                slot.classList.add('has-media');
+            } else if (file.type.startsWith('image/')) {
+                vid.pause();
+                vid.removeAttribute('src');
+                img.src = url;
+                slot.classList.add('has-media');
+            }
+        }
+
+        document.querySelectorAll('.media-slot').forEach(slot => {
+            const img = slot.querySelector('img');
+            const vid = slot.querySelector('video');
+            if ((img && img.getAttribute('src')) || (vid && vid.getAttribute('src'))) {
+                slot.classList.add('has-media');
+            }
+
+            slot.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeSlot = slot;
+                uploader.value = '';
+                uploader.click();
+            });
+            slot.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                slot.classList.add('dragover');
+            });
+            slot.addEventListener('dragleave', () => slot.classList.remove('dragover'));
+            slot.addEventListener('drop', (e) => {
+                e.preventDefault();
+                slot.classList.remove('dragover');
+                if (e.dataTransfer.files.length) loadMediaIntoSlot(e.dataTransfer.files[0], slot);
+            });
+        });
+
+        uploader.addEventListener('change', (e) => {
+            if (e.target.files.length && activeSlot) loadMediaIntoSlot(e.target.files[0], activeSlot);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key.toLowerCase() === 'f') {
+                toggleFullscreen();
+            } else if (e.key.toLowerCase() === 'r') {
+                resetTimer();
+            }
+        });
+
+        showSlide(0);
+    </script>
+</body>
+
+</html>
