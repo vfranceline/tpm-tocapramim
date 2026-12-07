@@ -1,0 +1,138 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  A11Y_STORAGE_KEY,
+  AccessibilityMenu,
+  AccessibilityProvider,
+} from "@/features/tpm/accessibility";
+
+function renderAccessibilityMenu() {
+  return render(
+    <AccessibilityProvider>
+      <AccessibilityMenu />
+    </AccessibilityProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  const root = document.documentElement;
+  delete root.dataset["fontScale"];
+  delete root.dataset["contrast"];
+  delete root.dataset["readingFont"];
+  delete root.dataset["reduceMotion"];
+  root.style.removeProperty("--a11y-font-scale");
+});
+
+describe("AccessibilityControls", () => {
+  it("applies default attributes and --a11y-font-scale on mount", async () => {
+    renderAccessibilityMenu();
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-font-scale", "100");
+    });
+
+    expect(document.documentElement).toHaveAttribute("data-contrast", "normal");
+    expect(document.documentElement).toHaveAttribute("data-reading-font", "default");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "system");
+    expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1");
+  });
+
+  it("restores saved preferences from localStorage on load", async () => {
+    localStorage.setItem(
+      A11Y_STORAGE_KEY,
+      JSON.stringify({
+        fontScale: "125",
+        highContrast: true,
+        cleanReadingFont: true,
+        reduceMotion: true,
+      }),
+    );
+
+    renderAccessibilityMenu();
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-font-scale", "125");
+    });
+
+    expect(document.documentElement).toHaveAttribute("data-contrast", "high");
+    expect(document.documentElement).toHaveAttribute("data-reading-font", "clean");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "reduce");
+    expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1.25");
+  });
+
+  it("updates all 4 controls, persists to localStorage, and resets via Restaurar padrões", async () => {
+    renderAccessibilityMenu();
+
+    const trigger = screen.getByRole("button", { name: "Acessibilidade" });
+    fireEvent.click(trigger);
+
+    const mediumButton = await screen.findByRole("button", { name: /112\.5%/i });
+    fireEvent.click(mediumButton);
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-font-scale", "112.5");
+    });
+    expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1.125");
+
+    const largeButton = screen.getByRole("button", { name: /125%/i });
+    fireEvent.click(largeButton);
+    expect(document.documentElement).toHaveAttribute("data-font-scale", "125");
+    expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1.25");
+
+    fireEvent.click(screen.getByRole("switch", { name: /alto contraste/i }));
+    expect(document.documentElement).toHaveAttribute("data-contrast", "high");
+
+    fireEvent.click(screen.getByRole("switch", { name: /fonte de leitura limpa/i }));
+    expect(document.documentElement).toHaveAttribute("data-reading-font", "clean");
+
+    fireEvent.click(screen.getByRole("switch", { name: /reduzir movimento/i }));
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "reduce");
+
+    const stored = JSON.parse(localStorage.getItem(A11Y_STORAGE_KEY) ?? "{}");
+    expect(stored).toEqual({
+      fontScale: "125",
+      highContrast: true,
+      cleanReadingFont: true,
+      reduceMotion: true,
+    });
+
+    const resetButton = screen.getByRole("button", { name: /restaurar padrões/i });
+    fireEvent.click(resetButton);
+
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("data-font-scale", "100");
+    });
+    expect(document.documentElement).toHaveAttribute("data-contrast", "normal");
+    expect(document.documentElement).toHaveAttribute("data-reading-font", "default");
+    expect(document.documentElement).toHaveAttribute("data-reduce-motion", "system");
+    expect(document.documentElement.style.getPropertyValue("--a11y-font-scale")).toBe("1");
+
+    const storedAfterReset = JSON.parse(localStorage.getItem(A11Y_STORAGE_KEY) ?? "{}");
+    expect(storedAfterReset).toEqual({
+      fontScale: "100",
+      highContrast: false,
+      cleanReadingFont: false,
+      reduceMotion: false,
+    });
+  });
+
+  it("closes the panel with Escape and returns focus to the trigger", async () => {
+    renderAccessibilityMenu();
+
+    const trigger = screen.getByRole("button", { name: "Acessibilidade" });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(trigger).toHaveFocus();
+  });
+});

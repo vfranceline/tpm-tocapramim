@@ -45,6 +45,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
+import { AccessibilityMenu } from "./accessibility";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
 import { sleepLabel, selectForProfile, type Athlete, type ClubShareSections } from "@/data/demo";
 type Tab = "home" | "checkin" | "nutrition" | "history" | "identity" | "wallet";
@@ -396,7 +397,10 @@ export function AthleteApp() {
           </div>
           <div className="phone-toolbar">
             <Brand />
-            <span className="avatar">{athlete.initials}</span>
+            <div className="flex items-center gap-2">
+              <AccessibilityMenu compact />
+              <span className="avatar">{athlete.initials}</span>
+            </div>
           </div>
           <div className="phone-content" key={tab}>
             {tab === "home" && (
