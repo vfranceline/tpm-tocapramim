@@ -34,6 +34,7 @@ function Index() {
               variant="profile"
               key={profile.key}
               className="profile-card whitespace-normal text-left"
+              data-profile={profile.key === "medical-physio" ? "health" : profile.key}
             >
               <Link to={profile.path} aria-label={`Entrar como ${profile.label}`}>
                 <span className={`profile-icon ${profile.tone}`}>
