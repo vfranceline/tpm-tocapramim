@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DemoProvider, useDemo } from "@/features/tpm/store";
-import { createSeed } from "@/data/demo";
+import { createSeed, migrateDemoState, selectForProfile } from "@/data/demo";
 
 function StateProbe() {
   const { state } = useDemo();
@@ -23,6 +23,7 @@ describe("DemoState v2 persistence", () => {
       psychologyRecords: _psychologyRecords,
       nutritionPlans: _nutritionPlans,
       hydrationLogs: _hydrationLogs,
+      foodLogs: _foodLogs,
       ...legacyState
     } = seed;
     localStorage.setItem(
@@ -53,6 +54,7 @@ describe("DemoState v2 persistence", () => {
       }>;
       grants: Array<{ profile: string }>;
       providencias: Array<{ authorRole: string; authorName: string }>;
+      foodLogs: unknown[];
     };
     expect(migrated.schemaVersion).toBe(2);
     expect(migrated.checkIns).toHaveLength(seed.checkIns.length);
@@ -64,7 +66,82 @@ describe("DemoState v2 persistence", () => {
     });
     expect(migrated.grants[0]?.profile).toBe("medical-physio");
     expect(migrated.providencias[0]?.authorName).toBe("Profissional de saúde");
+    expect(migrated.foodLogs).toEqual([]);
     expect(localStorage.getItem("tpm-demo-v1")).toBeNull();
+  });
+
+  it("preserves food logs for the athlete and nutritionist, but not the coach", () => {
+    const seed = createSeed();
+    const migrated = migrateDemoState(
+      {
+        ...seed,
+        foodLogs: [
+          {
+            id: "food-camila",
+            athleteId: "camila",
+            date: "2026-12-07",
+            window: "pre-training",
+            foodIds: ["banana"],
+          },
+          {
+            id: "food-lunch",
+            athleteId: "camila",
+            date: "2026-12-07",
+            window: "daily",
+            foodIds: ["rice-beans"],
+          },
+          {
+            id: "food-recovery",
+            athleteId: "camila",
+            date: "2026-12-07",
+            window: "post-training",
+            foodIds: ["yogurt-oats"],
+          },
+        ],
+      },
+      2,
+    );
+    expect(migrated).not.toBeNull();
+    if (!migrated) return;
+
+    const migratedFoodLogs = [
+      {
+        id: "food-camila",
+        athleteId: "camila",
+        date: "2026-12-07",
+        window: "pre-training",
+        items: [{ foodId: "banana", unit: "unidade" }],
+      },
+      {
+        id: "food-lunch",
+        athleteId: "camila",
+        date: "2026-12-07",
+        window: "daily",
+        items: [
+          { foodId: "rice", unit: "g" },
+          { foodId: "beans", unit: "g" },
+        ],
+      },
+      {
+        id: "food-recovery",
+        athleteId: "camila",
+        date: "2026-12-07",
+        window: "post-training",
+        items: [
+          { foodId: "yogurt", unit: "g" },
+          { foodId: "oats", unit: "g" },
+        ],
+      },
+    ];
+    expect(selectForProfile(migrated, "athlete", "camila").foodLogs).toEqual(migratedFoodLogs);
+    expect(
+      selectForProfile(migrated, "health", {
+        specialty: "nutrition",
+        athleteId: "camila",
+      }).foodLogs,
+    ).toEqual(migratedFoodLogs);
+    expect(selectForProfile(migrated, "coach")).not.toHaveProperty("foodLogs");
+    expect(selectForProfile(migrated, "athlete", "beatriz").foodLogs).toEqual([]);
   });
 
   it("falls back to the seed and persists v2 after corrupted JSON", async () => {

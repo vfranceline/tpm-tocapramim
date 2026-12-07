@@ -17,6 +17,9 @@ import {
   toggleMealAdherence as saveMealAdherence,
   sendNutritionQuestion as saveNutritionQuestion,
   replyToNutritionQuestion as saveNutritionReply,
+  logAthleteFood as saveAthleteFood,
+  toggleAthleteFood as toggleAthleteFoodState,
+  FOOD_CATALOG,
   type Profile,
   type DemoState,
   type CheckIn,
@@ -33,6 +36,9 @@ import {
   type PsychologyRecord,
   type HydrationLog,
   type NutritionAdherence,
+  type FoodLog,
+  type FoodMealSlot,
+  type FoodWindow,
 } from "@/data/demo";
 import { createId } from "@/lib/id";
 const STORAGE_KEY = "tpm-demo-v2";
@@ -80,6 +86,20 @@ type Store = {
   addHydrationLog: (log: Omit<HydrationLog, "id" | "athleteId">, athleteId?: string) => void;
   logAthleteHydration: (amountMl: number, athleteId?: string, baselineMl?: number) => void;
   toggleMealAdherence: (window: NutritionAdherence["window"], athleteId?: string) => void;
+  toggleAthleteFood: (
+    window: FoodWindow,
+    foodId: string,
+    athleteId?: string,
+    mealSlot?: FoodMealSlot,
+  ) => void;
+  updateAthleteFoodQuantity: (
+    window: FoodWindow,
+    foodId: string,
+    quantity: number | undefined,
+    athleteId?: string,
+    mealSlot?: FoodMealSlot,
+  ) => void;
+  logAthleteFood: (log: Omit<FoodLog, "id" | "athleteId">, athleteId?: string) => void;
   sendNutritionQuestion: (message: string, athleteId?: string) => void;
   replyNutritionQuestion: (questionId: string, reply: string, athleteId?: string) => void;
   reset: () => void;
@@ -261,6 +281,63 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         window,
       }),
     );
+  const toggleAthleteFood: Store["toggleAthleteFood"] = (
+    window,
+    foodId,
+    athleteId = activeAthleteId,
+    mealSlot,
+  ) =>
+    setState((current) =>
+      toggleAthleteFoodState(
+        current,
+        {
+          id: createId(),
+          athleteId,
+          date: new Date().toISOString().slice(0, 10),
+          window,
+          ...(mealSlot ? { mealSlot } : {}),
+          items: [],
+        },
+        foodId,
+      ),
+    );
+  const updateAthleteFoodQuantity: Store["updateAthleteFoodQuantity"] = (
+    window,
+    foodId,
+    quantity,
+    athleteId = activeAthleteId,
+    mealSlot,
+  ) =>
+    setState((current) => {
+      const date = new Date().toISOString().slice(0, 10);
+      const catalogFood = FOOD_CATALOG.find((food) => food.id === foodId);
+      const log = current.foodLogs.find(
+        (item) =>
+          item.athleteId === athleteId &&
+          item.date === date &&
+          item.window === window &&
+          item.mealSlot === mealSlot,
+      );
+      if (!log || !catalogFood) return current;
+      return saveAthleteFood(current, {
+        ...log,
+        items: log.items.map((item) => {
+          if (item.foodId !== foodId) return item;
+          const { quantity: _oldQuantity, ...itemWithoutQuantity } = item;
+          return quantity === undefined
+            ? { ...itemWithoutQuantity, unit: catalogFood.unit }
+            : { ...item, quantity, unit: catalogFood.unit };
+        }),
+      });
+    });
+  const logAthleteFood: Store["logAthleteFood"] = (log, athleteId = activeAthleteId) =>
+    setState((current) =>
+      saveAthleteFood(current, {
+        ...log,
+        id: createId(),
+        athleteId,
+      }),
+    );
   const sendNutritionQuestion: Store["sendNutritionQuestion"] = (
     message,
     athleteId = activeAthleteId,
@@ -310,6 +387,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         addHydrationLog,
         logAthleteHydration,
         toggleMealAdherence,
+        toggleAthleteFood,
+        updateAthleteFoodQuantity,
+        logAthleteFood,
         sendNutritionQuestion,
         replyNutritionQuestion,
         reset: () => setState(createSeed()),

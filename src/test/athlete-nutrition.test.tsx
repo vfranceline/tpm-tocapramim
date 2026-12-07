@@ -221,4 +221,153 @@ describe("AthleteApp nutrition tab", () => {
       );
     });
   });
+
+  it("searches, selects, and persists foods separately by meal window", async () => {
+    renderAthlete();
+    fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
+
+    const banana = screen.getByRole("button", { name: "Banana" });
+    expect(banana).toHaveAttribute("aria-pressed", "false");
+    expect(banana.className).toContain("min-h-[44px]");
+    fireEvent.click(banana);
+    expect(screen.getByRole("button", { name: "Banana" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Quantidade de Banana (unidade)")).toBeInTheDocument();
+    expect(screen.getByText("Banana adicionado ao registro de Pré-treino.")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+
+    fireEvent.change(screen.getByLabelText("Buscar alimento"), {
+      target: { value: "maçã" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Maçã" }));
+    const foodSummary = screen.getByText("Seu registro de hoje").parentElement!;
+    expect(within(foodSummary).getByText("Banana")).toBeInTheDocument();
+    expect(within(foodSummary).getByText("Maçã")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pós-treino" }));
+    fireEvent.change(screen.getByLabelText("Buscar alimento"), { target: { value: "" } });
+    expect(screen.getByRole("heading", { name: "Leite e derivados" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Iogurte" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aveia" }));
+    fireEvent.change(screen.getByLabelText("Quantidade de Aveia (g)"), {
+      target: { value: "30" },
+    });
+    expect(within(foodSummary).getByText("Iogurte")).toBeInTheDocument();
+    expect(within(foodSummary).getByText("Aveia · 30 g")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refeições do dia" }));
+    expect(screen.getByRole("heading", { name: "Leguminosas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Feijão" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Proteínas" })).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+        foodLogs: Array<{
+          athleteId: string;
+          date: string;
+          window: string;
+          items: Array<{ foodId: string; quantity?: number; unit?: string }>;
+        }>;
+      };
+      expect(saved.foodLogs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            athleteId: "camila",
+            date: new Date().toISOString().slice(0, 10),
+            window: "pre-training",
+            items: [
+              { foodId: "banana", unit: "unidade" },
+              { foodId: "apple", unit: "unidade" },
+            ],
+          }),
+          expect.objectContaining({
+            athleteId: "camila",
+            window: "post-training",
+            items: [
+              { foodId: "yogurt", unit: "g" },
+              { foodId: "oats", quantity: 30, unit: "g" },
+            ],
+          }),
+        ]),
+      );
+    });
+
+    cleanup();
+    renderAthlete();
+    fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pré-treino" }));
+    expect(screen.getByRole("button", { name: "Banana" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Maçã" })).toHaveAttribute("aria-pressed", "true");
+    const summaryAfterReload = screen.getByText("Seu registro de hoje").parentElement!;
+    expect(within(summaryAfterReload).getByText("Banana")).toBeInTheDocument();
+    expect(within(summaryAfterReload).getByText("Maçã")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Banana" }));
+    expect(screen.getByRole("button", { name: "Banana" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(summaryAfterReload).queryByText("Banana")).not.toBeInTheDocument();
+    expect(within(summaryAfterReload).getByText("Maçã")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pós-treino" }));
+    expect(screen.getByLabelText("Quantidade de Aveia (g)")).toHaveValue(30);
+    expect(within(summaryAfterReload).getByText("Aveia · 30 g")).toBeInTheDocument();
+  });
+
+  it("records breakfast, lunch, snack, dinner, and supper independently", async () => {
+    renderAthlete();
+    fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refeições do dia" }));
+
+    const meals = screen.getByRole("group", { name: "Refeição do dia" });
+    for (const mealName of ["Café da manhã", "Almoço", "Lanche", "Jantar", "Ceia"]) {
+      expect(within(meals).getByRole("button", { name: mealName })).toBeInTheDocument();
+    }
+
+    fireEvent.click(within(meals).getByRole("button", { name: "Lanche" }));
+    fireEvent.click(screen.getByRole("button", { name: "Banana" }));
+    fireEvent.change(screen.getByLabelText("Quantidade de Banana (unidade)"), {
+      target: { value: "2" },
+    });
+
+    fireEvent.click(within(meals).getByRole("button", { name: "Almoço" }));
+    fireEvent.click(screen.getByRole("button", { name: "Banana" }));
+    fireEvent.change(screen.getByLabelText("Quantidade de Banana (unidade)"), {
+      target: { value: "1" },
+    });
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+        foodLogs: Array<{
+          date: string;
+          window: string;
+          mealSlot?: string;
+          items: Array<{ foodId: string; quantity?: number }>;
+        }>;
+      };
+      expect(saved.foodLogs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            date: new Date().toISOString().slice(0, 10),
+            window: "daily",
+            mealSlot: "snack",
+            items: [expect.objectContaining({ foodId: "banana", quantity: 2 })],
+          }),
+          expect.objectContaining({
+            date: new Date().toISOString().slice(0, 10),
+            window: "daily",
+            mealSlot: "lunch",
+            items: [expect.objectContaining({ foodId: "banana", quantity: 1 })],
+          }),
+        ]),
+      );
+    });
+
+    cleanup();
+    renderAthlete();
+    fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refeições do dia" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lanche" }));
+    expect(screen.getByRole("button", { name: "Banana" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Quantidade de Banana (unidade)")).toHaveValue(2);
+    fireEvent.click(screen.getByRole("button", { name: "Almoço" }));
+    expect(screen.getByLabelText("Quantidade de Banana (unidade)")).toHaveValue(1);
+  });
 });

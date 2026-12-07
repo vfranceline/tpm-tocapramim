@@ -1890,6 +1890,111 @@ textarea.input {
   display: grid;
   gap: 12px;
 }
+.athlete-nutrition-food-log {
+  display: grid;
+  gap: 14px;
+}
+.athlete-nutrition-food-log h2 {
+  margin-bottom: 4px;
+  font-size: 1rem;
+}
+.athlete-nutrition-food-log > div:first-child p,
+.athlete-nutrition-food-summary-list {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.athlete-nutrition-food-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.athlete-nutrition-food-meals {
+  display: grid;
+  gap: 7px;
+}
+.athlete-nutrition-food-meals > span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.athlete-nutrition-food-meals > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.athlete-nutrition-food-options {
+  display: grid;
+  gap: 12px;
+}
+.athlete-nutrition-food-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.athlete-nutrition-food-group h3 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-food-search {
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.athlete-nutrition-food-options button,
+.athlete-nutrition-food-windows button {
+  min-width: 44px;
+}
+.athlete-nutrition-food-summary {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.athlete-nutrition-food-summary strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-empty {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-quantities {
+  display: grid;
+  gap: 10px;
+}
+.athlete-nutrition-food-quantities h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 130px);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.athlete-nutrition-food-quantity strong {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-quantity label {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-food-quantity .input {
+  min-height: 44px;
+}
+.athlete-nutrition-food-summary-list {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
 .athlete-nutrition-recovery h2,
 .athlete-nutrition-question-panel h2 {
   margin-bottom: 4px;
@@ -3818,6 +3923,37 @@ textarea.input {
 }
 .nutrition-history {
   min-width: 0;
+}
+.nutrition-athlete-food-logs {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.nutrition-athlete-food-logs h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.nutrition-athlete-food-logs article {
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.nutrition-athlete-food-logs article strong {
+  font-size: 0.75rem;
+}
+.nutrition-athlete-food-logs article time {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+}
+.nutrition-athlete-food-logs article ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 .nutrition-history-count {
   display: grid;

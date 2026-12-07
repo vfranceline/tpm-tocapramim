@@ -16,10 +16,14 @@ import { Button } from "@/components/ui/button";
 import { useDemo } from "./store";
 import { Workspace, PageHeading, LockedCycle, type WorkspaceUser } from "./shared";
 import {
+  FOOD_CATALOG,
+  FOOD_MEAL_SLOTS,
   evaluatePsychologySignals,
   hasNutritionCycleConsent,
   selectForProfile,
   type Athlete,
+  type FoodLog,
+  type FoodWindow,
   type HealthSpecialtyKey,
   type NutritionAdherence,
   type NutritionPlan,
@@ -436,6 +440,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
     (question) => question.athleteId === athleteId,
   );
   const nutritionAdherence = view.nutritionAdherence.filter((item) => item.athleteId === athleteId);
+  const nutritionFoodLogs = view.foodLogs.filter((item) => item.athleteId === athleteId);
   const cycleGranted = view.consents.some(
     (consent) => consent.athleteId === athleteId && consent.cycle.nutrition,
   );
@@ -778,6 +783,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               athleteId={athleteId}
               questions={nutritionQuestions}
               adherence={nutritionAdherence}
+              foodLogs={nutritionFoodLogs}
             />
             {cycleGranted ? (
               <section className="panel nutrition-cycle-note">
@@ -1181,6 +1187,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   athleteId={athleteId}
                   questions={nutritionQuestions}
                   adherence={nutritionAdherence}
+                  foodLogs={nutritionFoodLogs}
                 />
               </aside>
             </div>
@@ -1328,10 +1335,12 @@ function NutritionAthleteActivity({
   athleteId,
   questions,
   adherence,
+  foodLogs,
 }: {
   athleteId: string;
   questions: NutritionQuestion[];
   adherence: NutritionAdherence[];
+  foodLogs: FoodLog[];
 }) {
   const { replyNutritionQuestion } = useDemo();
   const [replies, setReplies] = useState<Record<string, string>>({});
@@ -1339,6 +1348,11 @@ function NutritionAthleteActivity({
     recovery: "Reposição pós-treino",
     "pre-training": "Refeição pré-treino",
     "post-training": "Refeição pós-treino",
+  };
+  const foodWindowLabels: Record<FoodWindow, string> = {
+    "pre-training": "Pré-treino",
+    "post-training": "Pós-treino",
+    daily: "Refeições do dia",
   };
 
   return (
@@ -1348,6 +1362,41 @@ function NutritionAthleteActivity({
           <span className="nutrition-eyebrow">Acompanhamento</span>
           <h2>Adesão e dúvidas da atleta</h2>
         </div>
+      </div>
+      <div className="nutrition-athlete-food-logs">
+        <h3>Alimentação registrada</h3>
+        {foodLogs.length ? (
+          [...foodLogs]
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .slice(0, 5)
+            .map((log) => {
+              return (
+                <article key={log.id}>
+                  <strong>
+                    {FOOD_MEAL_SLOTS.find((meal) => meal.id === log.mealSlot)?.label ??
+                      foodWindowLabels[log.window]}
+                  </strong>
+                  <time dateTime={log.date}>{log.date}</time>
+                  <ul>
+                    {log.items.map((item) => {
+                      const catalogFood = FOOD_CATALOG.find((food) => food.id === item.foodId);
+                      const name = catalogFood?.name ?? item.foodId;
+                      const unit = catalogFood?.unit ?? item.unit ?? "porção";
+                      return (
+                        <li key={item.foodId}>
+                          {name}
+                          {item.quantity ? ` · ${item.quantity} ${unit}` : ""}
+                        </li>
+                      );
+                    })}
+                    {log.customItem && <li>{log.customItem}</li>}
+                  </ul>
+                </article>
+              );
+            })
+        ) : (
+          <p className="nutrition-history-empty">Ainda sem alimentos registrados.</p>
+        )}
       </div>
       <div className="nutrition-athlete-adherence">
         <h3>Janelas de recuperação</h3>
