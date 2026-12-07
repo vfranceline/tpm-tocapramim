@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -1137,14 +1137,11 @@ function renderInlineNutritionMarkdown(text: string) {
 function NutritionAiDraftPreview({ text }: { text: string }) {
   const blocks = parseNutritionAiDraft(text);
   return (
-    <div
-      className="nutrition-ai-draft-preview bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800"
-      aria-label="Sugestão gerada pela IA"
-    >
+    <div className="nutrition-ai-draft-preview" aria-label="Sugestão gerada pela IA">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           return (
-            <p key={index} className="ai-section-title text-slate-900 dark:text-slate-100">
+            <p key={index} className="ai-section-title">
               {renderInlineNutritionMarkdown(block.content[0] ?? "")}
             </p>
           );
@@ -1210,6 +1207,29 @@ function NutritionWorkspace({
   const [aiApplied, setAiApplied] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "success" | "error">("idle");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [aiHighlighted, setAiHighlighted] = useState(false);
+  const aiBlockRef = useRef<HTMLDivElement | null>(null);
+  const aiHighlightTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (aiHighlightTimer.current !== null) window.clearTimeout(aiHighlightTimer.current);
+    },
+    [],
+  );
+
+  function focusAiSuggestionCard() {
+    const target = aiBlockRef.current;
+    if (!target) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    target.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    setAiHighlighted(true);
+    if (aiHighlightTimer.current !== null) window.clearTimeout(aiHighlightTimer.current);
+    aiHighlightTimer.current = window.setTimeout(() => {
+      setAiHighlighted(false);
+      aiHighlightTimer.current = null;
+    }, 1600);
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   const viewerStamp = `${persona.name} · ${persona.role}`;
@@ -1625,11 +1645,19 @@ function NutritionWorkspace({
           <div className="nutrition-workspace">
             <div className="nutrition-session-column">
               <section className="panel nutrition-session-form">
-                <div className="nutrition-section-heading">
+                <div className="nutrition-section-heading nutrition-session-heading">
                   <div>
                     <span className="nutrition-eyebrow">Consulta individual</span>
                     <h2>Registrar atendimento</h2>
                   </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="nutrition-ai-shortcut"
+                    onClick={focusAiSuggestionCard}
+                  >
+                    ✨ Sugestão de prontuário com IA
+                  </Button>
                 </div>
                 <form
                   noValidate
@@ -1711,7 +1739,10 @@ function NutritionWorkspace({
                       </label>
                     </div>
                   </fieldset>
-                  <div className="nutrition-ai-block bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
+                  <div
+                    ref={aiBlockRef}
+                    className={`nutrition-ai-block${aiHighlighted ? " is-highlighted" : ""}`}
+                  >
                     <div className="nutrition-ai-block-head">
                       <div>
                         <span className="nutrition-ai-eyebrow">IA nutricional</span>
@@ -1734,7 +1765,7 @@ function NutritionWorkspace({
                     {aiDraft ? (
                       <div className="nutrition-ai-draft">
                         <div className="nutrition-ai-draft-head">
-                          <strong className="nutrition-ai-draft-title text-slate-900 dark:text-slate-100">Sugestão gerada (rascunho)</strong>
+                          <strong className="nutrition-ai-draft-title">Sugestão gerada (rascunho)</strong>
                           {isEditingDraft ? (
                             <span className="nutrition-ai-status is-editing">Editando</span>
                           ) : aiApplied ? (
@@ -1746,7 +1777,7 @@ function NutritionWorkspace({
 
                         {isEditingDraft ? (
                           <textarea
-                            className="input nutrition-ai-draft-text bg-white dark:bg-slate-950/50 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                            className="input nutrition-ai-draft-text"
                             value={aiDraft}
                             onChange={(e) => {
                               setAiDraft(e.target.value);
@@ -1781,7 +1812,7 @@ function NutritionWorkspace({
                             {isEditingDraft ? "Concluir edição" : "Editar"}
                           </Button>
                         </div>
-                        <p className="nutrition-ai-disclaimer text-slate-500 dark:text-slate-400">
+                        <p className="nutrition-ai-disclaimer">
                           Sugestão gerada por IA — revisão obrigatória pela nutricionista antes de publicar.
                         </p>
                       </div>

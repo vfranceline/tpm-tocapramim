@@ -115,6 +115,24 @@ describe("nutrition workspace", () => {
     }
   });
 
+  it("highlights the AI card from the attendance header shortcut", async () => {
+    const router = getRouter();
+    await router.navigate({ to: "/saude" });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(localStorage.getItem("tpm-demo-v2")).not.toBeNull());
+
+    fireEvent.change(screen.getByLabelText("Perfil clínico ativo"), {
+      target: { value: "nutrition" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Sugestão de prontuário com IA/ }),
+    );
+
+    expect(document.querySelector(".nutrition-ai-block")).toHaveClass("is-highlighted");
+    expect(screen.getByText("Sugestões com IA")).toBeInTheDocument();
+  });
+
   it("shows athlete questions to nutrition and persists the nutritionist's reply", async () => {
     const seed = createSeed();
     seed.nutritionQuestions.push({
