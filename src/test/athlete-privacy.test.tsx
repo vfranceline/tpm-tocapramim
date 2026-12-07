@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AthleteApp } from "@/features/tpm/athlete";
+import { CoachWorkspace } from "@/features/tpm/coach";
+import { HealthWorkspace } from "@/features/tpm/health";
 import { DemoProvider } from "@/features/tpm/store";
+import { createSeed, updateCycleConsent } from "@/data/demo";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, ...props }: { children: ReactNode; to?: string }) => (
@@ -105,5 +108,123 @@ describe("Athlete privacy", () => {
         name: "Identidade de Saúde Esportiva Digital",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("shows non-diagnostic hormonal fatigue care card in athlete home/history with shortcut to LGPD privacy", () => {
+    render(
+      <DemoProvider>
+        <AthleteApp />
+      </DemoProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Selecionar atleta da demonstração"), {
+      target: { value: "dandara" },
+    });
+
+    const homeCard = screen.getByRole("article", { name: "Cuidado com fadiga no ciclo" });
+    expect(homeCard).toBeInTheDocument();
+    expect(within(homeCard).getByText(/não constitui diagnóstico médico/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+    expect(
+      screen.getByRole("article", { name: "Cuidado com fadiga no ciclo" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Revisar permissões em Privacidade e LGPD/i }),
+    );
+    expect(screen.getByRole("heading", { name: "Privacidade" })).toBeInTheDocument();
+    expect(screen.getByText("Aba Privacidade selecionada.")).toHaveAttribute("aria-live", "polite");
+    expect(screen.getByRole("button", { name: "Voltar ao histórico" })).toBeInTheDocument();
+  });
+
+  it("enforces cycle consent, access logging, and immediate revocation across health and coach views", async () => {
+    // 1. Without consent: Health shows LockedCycle and never displays hormonal fatigue signal
+    render(
+      <DemoProvider>
+        <HealthWorkspace initialSpecialty="physio" />
+      </DemoProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Elenco Clínico$/i }));
+    const viewButtons = screen.getAllByRole("button", { name: /Ver ficha da atleta/i });
+    fireEvent.click(viewButtons[3]!); // Dandara L.
+
+    expect(screen.getByText("Sem autorização da atleta")).toBeInTheDocument();
+    expect(screen.queryByText("Fadiga associada ao ciclo hormonal")).not.toBeInTheDocument();
+    cleanup();
+
+    // 2. With consent for medicalPhysio, psychology, and nutrition: signal displays and accessLog records
+    let consented = createSeed();
+    consented = updateCycleConsent(consented, "dandara", "medicalPhysio", true);
+    consented = updateCycleConsent(consented, "dandara", "psychology", true);
+    consented = updateCycleConsent(consented, "dandara", "nutrition", true);
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(consented));
+
+    render(
+      <DemoProvider>
+        <HealthWorkspace initialSpecialty="physio" />
+      </DemoProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Elenco Clínico$/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Ver ficha da atleta/i })[3]!);
+
+    expect(await screen.findByText("Fadiga associada ao ciclo hormonal")).toBeInTheDocument();
+    expect(screen.getByText(/não constitui diagnóstico médico/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+        accessLog: Array<{ athleteId: string; dataViewed: string }>;
+      };
+      expect(saved.accessLog).toContainEqual(
+        expect.objectContaining({
+          athleteId: "dandara",
+          dataViewed: expect.stringContaining("Sinal de fadiga associada ao ciclo de Dandara L."),
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+
+    // Check Psychology and Nutrition too
+    fireEvent.change(screen.getByLabelText("Perfil clínico ativo"), {
+      target: { value: "psychology" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Atletas$/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Abrir acompanhamento/i })[3]!);
+    expect(await screen.findByText("Fadiga associada ao ciclo hormonal")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+
+    fireEvent.change(screen.getByLabelText("Perfil clínico ativo"), {
+      target: { value: "nutrition" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Dandara L\./i }));
+    expect(await screen.findByText("Fadiga associada ao ciclo hormonal")).toBeInTheDocument();
+    cleanup();
+
+    // 3. Coach never sees hormonal fatigue signals even when all consents are active
+    render(
+      <DemoProvider>
+        <CoachWorkspace />
+      </DemoProvider>,
+    );
+    expect(screen.queryByText("Fadiga associada ao ciclo hormonal")).not.toBeInTheDocument();
+    expect(screen.queryByText(/ciclo menstrual/i)).not.toBeInTheDocument();
+    cleanup();
+
+    // 4. Revoking consent removes the signal immediately from Health
+    const revoked = updateCycleConsent(consented, "dandara", "medicalPhysio", false);
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(revoked));
+
+    render(
+      <DemoProvider>
+        <HealthWorkspace initialSpecialty="physio" />
+      </DemoProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Elenco Clínico$/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Ver ficha da atleta/i })[3]!);
+    expect(screen.getByText("Sem autorização da atleta")).toBeInTheDocument();
+    expect(screen.queryByText("Fadiga associada ao ciclo hormonal")).not.toBeInTheDocument();
   });
 });
