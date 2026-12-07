@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AccessibilityProvider } from "@/features/tpm/accessibility";
 import { DemoProvider } from "@/features/tpm/store";
 import { Button } from "@/components/ui/button";
 
@@ -133,9 +134,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <DemoProvider>
-        <Outlet />
-      </DemoProvider>
+      <AccessibilityProvider>
+        <DemoProvider>
+          <Outlet />
+        </DemoProvider>
+      </AccessibilityProvider>
     </QueryClientProvider>
   );
 }

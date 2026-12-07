@@ -4068,3 +4068,80 @@ textarea.input {
     border-color: #10b981;
   }
 }
+
+:root {
+  --a11y-font-scale: 1;
+}
+
+:root[data-font-scale="100"] {
+  --a11y-font-scale: 1;
+}
+
+:root[data-font-scale="112.5"] {
+  --a11y-font-scale: 1.125;
+}
+
+:root[data-font-scale="125"] {
+  --a11y-font-scale: 1.25;
+}
+
+html[data-font-scale] {
+  font-size: calc(16px * var(--a11y-font-scale, 1));
+}
+
+html[data-font-scale] body {
+  font-size: 1rem;
+}
+
+:root[data-contrast="high"]:not([data-theme="dark"]) {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --muted-foreground: #18181b;
+  --border: rgba(0, 0, 0, 0.55);
+  --primary: #9e1c4a;
+  --readiness: #0f523e;
+  --data: #124e73;
+}
+
+:root[data-contrast="high"][data-theme="dark"] {
+  --background: #020617;
+  --foreground: #ffffff;
+  --card: #0b1224;
+  --muted-foreground: #e2e8f0;
+  --border: rgba(255, 255, 255, 0.55);
+  --primary: #fb7185;
+  --readiness: #34d399;
+  --data: #7dd3fc;
+}
+
+:root[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+:root[data-reading-font="clean"] h1,
+:root[data-reading-font="clean"] h2,
+:root[data-reading-font="clean"] h3,
+:root[data-reading-font="clean"] .brand-name,
+:root[data-reading-font="clean"] .entry-title,
+:root[data-reading-font="clean"] .page-head h1,
+:root[data-reading-font="clean"] .phone-content h1,
+:root[data-reading-font="clean"] .detail-name,
+:root[data-reading-font="clean"] .athlete-name,
+:root[data-reading-font="clean"] .care-title,
+:root[data-reading-font="clean"] .stat-value,
+:root[data-reading-font="clean"] .card-title {
+  font-family: var(--font-sans);
+  font-variation-settings: normal;
+  letter-spacing: normal;
+}
+
+:root[data-reduce-motion="reduce"] *,
+:root[data-reduce-motion="reduce"] *::before,
+:root[data-reduce-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
