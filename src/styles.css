@@ -15,6 +15,7 @@
   --primary-foreground: #ffffff;
   --brand-wordmark: #c84673;
   --brand-subtitle: #1d7a5f;
+  --brand-mark-background: #ffffff;
   --secondary: var(--background);
   --secondary-foreground: var(--foreground);
   --muted: var(--background);
@@ -54,6 +55,7 @@
     --primary-foreground: #ffffff;
     --brand-wordmark: #f5f1ea;
     --brand-subtitle: #f43f5e;
+    --brand-mark-background: #18181b;
     --muted-foreground: #9aa6bd;
     --border: rgba(245, 241, 234, 0.22);
     --readiness: #10b981;
@@ -72,6 +74,7 @@
   --primary-foreground: #ffffff;
   --brand-wordmark: #f5f1ea;
   --brand-subtitle: #f43f5e;
+  --brand-mark-background: #18181b;
   --muted-foreground: #9aa6bd;
   --border: rgba(245, 241, 234, 0.22);
   --readiness: #10b981;
@@ -89,6 +92,7 @@
   --primary-foreground: #ffffff;
   --brand-wordmark: #c84673;
   --brand-subtitle: #1d7a5f;
+  --brand-mark-background: #ffffff;
   --muted-foreground: #5f5f66;
   --border: rgba(24, 24, 27, 0.2);
   --readiness: #1d7a5f;
@@ -215,7 +219,7 @@
   height: 100%;
 }
 .brand-mark-disc {
-  fill: #18181b;
+  fill: var(--brand-mark-background);
 }
 .brand-mark-ring {
   fill: none;
@@ -234,7 +238,7 @@
   fill: var(--data);
 }
 .brand-flower-center {
-  fill: var(--background);
+  fill: var(--brand-mark-background);
 }
 .brand-name {
   display: inline-flex;
