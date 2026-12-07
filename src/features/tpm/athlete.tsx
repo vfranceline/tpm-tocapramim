@@ -1672,7 +1672,7 @@ export function NutritionTab() {
         className="panel athlete-nutrition-question-panel"
         aria-labelledby="nutrition-question-title"
       >
-        <h2 id="nutrition-question-title">Converse com a Nutrição</h2>
+        <h2 id="nutrition-question-title">Converse com a Nutricionista</h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();
