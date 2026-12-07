@@ -44,7 +44,7 @@ import { useState, type ReactNode } from "react";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { ThemeToggle } from "./theme-toggle";
-import type { Profile, Status, CheckIn } from "@/data/demo";
+import type { Profile, Status, CheckIn, HormonalFatigueSignal } from "@/data/demo";
 export const profiles = [
   {
     key: "athlete" as const,
@@ -172,55 +172,55 @@ export function Header({ profile, profileLabel }: { profile?: Profile; profileLa
     <>
       <SkipLink />
       <header className="app-header">
-      <div className="header-left">
-        <Brand />
-        {profile && (
-          <>
-            <span className="header-divider" />
-            <span className="header-context text-sm text-muted-foreground">
-              {profileLabel ?? selected?.label}
-            </span>
-          </>
-        )}
-      </div>
-      <div className="header-right">
-        <AccessibilityMenu />
-        <ThemeToggle />
-        <DemoLabel />
-        {profile && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="header-profile-trigger gap-1.5 px-2.5 text-xs min-[480px]:gap-2 min-[480px]:px-4 min-[480px]:text-sm"
-              >
-                <ArrowDownUp />
-                Trocar perfil
-                <ChevronDown className="hidden min-[480px]:inline-block" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">
-              {profiles.map((p) => (
-                <DropdownMenuItem key={p.key} asChild className="p-3 text-base">
-                  <Link to={p.path}>
-                    <p.icon
-                      className={p.key === profile ? "text-primary" : "text-muted-foreground"}
-                    />
-                    {p.label}
-                    {p.key === profile && <Check className="ml-auto" />}
+        <div className="header-left">
+          <Brand />
+          {profile && (
+            <>
+              <span className="header-divider" />
+              <span className="header-context text-sm text-muted-foreground">
+                {profileLabel ?? selected?.label}
+              </span>
+            </>
+          )}
+        </div>
+        <div className="header-right">
+          <AccessibilityMenu />
+          <ThemeToggle />
+          <DemoLabel />
+          {profile && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="header-profile-trigger gap-1.5 px-2.5 text-xs min-[480px]:gap-2 min-[480px]:px-4 min-[480px]:text-sm"
+                >
+                  <ArrowDownUp />
+                  Trocar perfil
+                  <ChevronDown className="hidden min-[480px]:inline-block" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">
+                {profiles.map((p) => (
+                  <DropdownMenuItem key={p.key} asChild className="p-3 text-base">
+                    <Link to={p.path}>
+                      <p.icon
+                        className={p.key === profile ? "text-primary" : "text-muted-foreground"}
+                      />
+                      {p.label}
+                      {p.key === profile && <Check className="ml-auto" />}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuItem asChild className="p-3 text-base">
+                  <Link to="/">
+                    Voltar à entrada
+                    <ArrowRight className="ml-auto" />
                   </Link>
                 </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem asChild className="p-3 text-base">
-                <Link to="/">
-                  Voltar à entrada
-                  <ArrowRight className="ml-auto" />
-                </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </header>
     </>
   );
@@ -378,7 +378,10 @@ export function Workspace({
   const [tabAnnouncement, setTabAnnouncement] = useState("");
   return (
     <>
-      <Header profile={profile} {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})} />
+      <Header
+        profile={profile}
+        {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})}
+      />
       <div className="workspace">
         <aside className="sidebar">
           <p className="sidebar-label">
@@ -643,6 +646,32 @@ export function LockedCycle() {
     </div>
   );
 }
+export function HormonalFatigueSignalPanel({ signal }: { signal: HormonalFatigueSignal }) {
+  return (
+    <article
+      className="hormonal-signal-panel"
+      aria-label="Sinal explicável de fadiga associada ao ciclo"
+    >
+      <div className="hormonal-signal-head">
+        <span className="hormonal-signal-eyebrow">
+          <HeartPulse size={15} aria-hidden="true" />
+          Sinal explicável · Consentimento LGPD ativo
+        </span>
+        {signal.latestImpactLabel && (
+          <span className="hormonal-signal-pill">Impacto {signal.latestImpactLabel}</span>
+        )}
+      </div>
+      <h4>Fadiga associada ao ciclo hormonal</h4>
+      <p className="hormonal-signal-summary">{signal.summary}</p>
+      <ul className="hormonal-signal-criteria">
+        {signal.criteria.map((criterion) => (
+          <li key={criterion}>{criterion}</li>
+        ))}
+      </ul>
+      <p className="hormonal-signal-disclaimer">{signal.disclaimer}</p>
+    </article>
+  );
+}
 export function parseNutritionDraftSections(value: string) {
   const cleaned = value
     .replace(/^\s*\[Modo Offline\]\s*/i, "")
@@ -658,7 +687,8 @@ export function parseNutritionDraftSections(value: string) {
     "Hidratação e Micronutrientes-chave",
     "Nota para a Nutricionista",
   ];
-  const sections: Array<{ title: string; lines: Array<{ text: string; startsBullet: boolean }> }> = [];
+  const sections: Array<{ title: string; lines: Array<{ text: string; startsBullet: boolean }> }> =
+    [];
 
   cleaned.split(/\n+/).forEach((rawLine) => {
     const line = rawLine.trim();
@@ -667,11 +697,13 @@ export function parseNutritionDraftSections(value: string) {
     const matchedTitle = sectionTitles.find((title) =>
       normalized.toLowerCase().startsWith(title.toLowerCase()),
     );
-    const explicitHeading = /^(?:foco nutricional|pré-treino|pós-treino|ceia|hidratação|nota para)/i.test(normalized);
+    const explicitHeading =
+      /^(?:foco nutricional|pré-treino|pós-treino|ceia|hidratação|nota para)/i.test(normalized);
 
     if (matchedTitle || explicitHeading) {
       let title = matchedTitle ?? normalized;
-      if (/hidratação/i.test(title) && !/micronutrientes/i.test(title)) title = "Hidratação e Micronutrientes-chave";
+      if (/hidratação/i.test(title) && !/micronutrientes/i.test(title))
+        title = "Hidratação e Micronutrientes-chave";
       if (/ceia/i.test(title) && !/sono/i.test(title)) title = "Ceia e Suporte ao Sono";
       if (/pré-treino/i.test(title)) title = "Pré-treino";
       if (/pós-treino/i.test(title)) title = "Pós-treino";
@@ -721,7 +753,10 @@ export function NutritionDraftGrid({ text, compact = false }: { text: string; co
           <h3>{section.title}</h3>
           <div className="nutrition-section-lines">
             {section.lines.map((line, index) => (
-              <p className={line.startsBullet ? "nutrition-section-bullet" : ""} key={`${section.title}-${index}`}>
+              <p
+                className={line.startsBullet ? "nutrition-section-bullet" : ""}
+                key={`${section.title}-${index}`}
+              >
                 {line.text}
               </p>
             ))}
