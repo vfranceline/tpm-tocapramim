@@ -5370,31 +5370,121 @@ html {
   border-top: 2px dotted var(--readiness);
   background: transparent;
 }
+.psych-eyebrow {
+  display: inline-block;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.psych-eyebrow-data {
+  color: var(--data);
+}
+.psych-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.psych-avatar.large {
+  width: 50px;
+  height: 50px;
+  font-size: 0.875rem;
+}
+.psych-accent-panel {
+  border-top: 3px solid var(--data);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--data) 6%, var(--card)) 0%,
+    var(--card) 120px
+  );
+}
+.psych-accent-panel.is-alert {
+  border-top-color: var(--primary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 5%, var(--card)) 0%,
+    var(--card) 120px
+  );
+}
+.psych-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.psych-section-heading h2,
+.psych-section-heading h3 {
+  margin: 3px 0 0;
+  font-size: 1.0625rem;
+}
+.psych-section-heading > svg {
+  color: var(--data);
+  flex: 0 0 auto;
+}
+.psych-section-subtitle {
+  margin: -6px 0 14px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.psych-history-count {
+  display: grid;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--background);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  color: var(--muted-foreground);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .psych-confidentiality-banner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   margin-bottom: 18px;
-  padding: 14px 18px;
-  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  padding: 15px 18px;
+  border-left: 3px solid var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-left-color: var(--primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 6%, var(--card)) 0%,
+    var(--card) 180px
+  );
 }
-.psych-confidentiality-banner svg {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+.psych-entry-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
   color: var(--primary);
 }
 .psych-confidentiality-banner > div {
   display: grid;
-  gap: 2px;
+  gap: 3px;
 }
 .psych-confidentiality-banner strong {
   font-size: 0.875rem;
   font-weight: 600;
 }
-.psych-confidentiality-banner span {
+.psych-confidentiality-banner > div > span:last-child {
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
@@ -5404,20 +5494,126 @@ html {
   font-size: 0.8125rem;
 }
 .psych-banner-shield {
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
   margin-left: auto;
-  color: var(--readiness) !important;
+  color: var(--readiness);
 }
-.psych-signals-grid,
-.psych-athlete-grid {
+.psych-summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.psych-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+}
+.psych-kpi-card.is-alert {
+  border-top: 3px solid var(--primary);
+}
+.psych-kpi-card.is-moderate,
+.psych-kpi-card.is-data {
+  border-top: 3px solid var(--data);
+}
+.psych-kpi-card.is-good {
+  border-top: 3px solid var(--readiness);
+}
+.psych-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.psych-kpi-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+}
+.psych-kpi-icon.is-alert {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+.psych-kpi-icon.is-moderate,
+.psych-kpi-icon.is-data {
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+}
+.psych-kpi-icon.is-good {
+  background: color-mix(in srgb, var(--readiness) 12%, var(--card));
+  color: var(--readiness);
+}
+.psych-kpi-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.psych-kpi-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.psych-kpi-value-row strong {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 1.875rem;
+  line-height: 1.05;
+  color: var(--foreground);
+}
+.psych-kpi-card small {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+.psych-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.85fr);
+  align-items: start;
   gap: 16px;
 }
-.psych-signal-card,
-.psych-athlete-card {
+.psych-main-column,
+.psych-context-column {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.psych-signals-list {
   display: grid;
   gap: 14px;
-  align-content: start;
+}
+.psych-athlete-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.psych-signal-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  background: var(--card);
+}
+.psych-athlete-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.psych-signal-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .psych-signal-pill,
 .psych-calm-pill {
@@ -5427,7 +5623,7 @@ html {
   padding: 5px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 .psych-signal-pill {
@@ -5442,21 +5638,22 @@ html {
   margin: 0;
   color: var(--muted-foreground);
   font-size: 0.875rem;
+  line-height: 1.5;
 }
 .psych-criteria-box {
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: 12px;
   background: var(--background);
 }
 .psych-criteria-label {
   color: var(--muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 .psych-criteria-list {
   display: grid;
@@ -5468,8 +5665,11 @@ html {
 .psych-emotional-quote {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--background));
   color: var(--muted-foreground);
   font-size: 0.8125rem;
 }
@@ -5482,30 +5682,191 @@ html {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-.psych-metric {
+.psych-metric-tile {
   display: grid;
-  gap: 3px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   border-radius: 12px;
   background: var(--background);
 }
-.psych-metric span {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
+.psych-metric-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
-.psych-metric strong {
+.psych-metric-tile-head small {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.psych-metric-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 0.9375rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.psych-metric-tile.is-good .psych-metric-pill,
+.psych-metric-pill.is-good {
+  background: color-mix(in srgb, var(--readiness) 14%, transparent);
+  color: var(--readiness);
+}
+.psych-metric-tile.is-moderate .psych-metric-pill,
+.psych-metric-pill.is-moderate {
+  background: color-mix(in srgb, var(--data) 14%, transparent);
+  color: var(--data);
+}
+.psych-metric-tile.is-alert .psych-metric-pill,
+.psych-metric-pill.is-alert {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+.psych-metric-bar {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 42%, transparent);
+}
+.psych-metric-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.psych-metric-tile.is-good .psych-metric-bar > span {
+  background: var(--readiness);
+}
+.psych-metric-tile.is-moderate .psych-metric-bar > span {
+  background: var(--data);
+}
+.psych-metric-tile.is-alert .psych-metric-bar > span {
+  background: var(--primary);
 }
 .psych-card-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 4px;
+  margin-top: auto;
+  padding-top: 4px;
+  flex-wrap: wrap;
+}
+.psych-footer-meta {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.psych-page-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.psych-page-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+.psych-page-tab:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+.psych-page-tab.is-active {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+.psych-page-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 45%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.psych-page-tab.is-active .psych-page-tab-badge {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.psych-empty-state {
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px;
+}
+.psych-empty-state svg {
+  color: var(--primary);
+}
+.psych-empty-state h3 {
+  font-size: 1.125rem;
+}
+.psych-empty-state p {
+  max-width: 420px;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.psych-drawer-stack {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.psych-drawer-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  background: var(--background);
+}
+.psych-drawer-profile h2 {
+  margin: 2px 0 3px;
+  font-size: 1.3125rem;
+}
+.psych-drawer-profile p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.psych-drawer-card {
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  background: var(--card);
 }
 .psych-drawer-form {
   display: grid;
@@ -5516,7 +5877,7 @@ html {
   gap: 12px;
   margin: 0;
   padding: 14px;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   border-radius: 14px;
 }
 .psych-fieldset legend {
@@ -5550,23 +5911,9 @@ html {
   font-size: 0.8125rem;
   font-weight: 600;
 }
-.psych-summary-grid {
-  margin-bottom: 18px;
-}
 .psych-recent-records {
   display: grid;
-  gap: 14px;
-  margin-top: 18px;
-}
-.psych-recent-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: 12px;
-}
-.psych-recent-head h2 {
-  margin: 0 0 4px;
-  font-size: 1.0625rem;
 }
 .psych-recent-list {
   display: grid;
@@ -5575,9 +5922,9 @@ html {
 .psych-recent-item {
   display: grid;
   gap: 6px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 12px;
   background: var(--background);
 }
 .psych-recent-item-head {
@@ -5585,11 +5932,36 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+.psych-date-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.psych-recent-item strong {
+  font-size: 0.875rem;
+  line-height: 1.35;
 }
 .psych-recent-item p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.84rem;
   line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.psych-recent-item small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.psych-followup-line span {
+  font-weight: 600;
+  color: var(--foreground);
 }
 .psych-recent-item-actions {
   display: flex;
@@ -5598,48 +5970,252 @@ html {
 }
 .psych-focus-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin-top: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
 }
 .psych-focus-card {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   align-content: start;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 12px;
+  background: var(--background);
 }
 .psych-focus-card h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 .psych-focus-card p {
   margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+:root[data-contrast="high"] .psych-signal-card,
+:root[data-contrast="high"] .psych-metric-tile,
+:root[data-contrast="high"] .psych-drawer-card,
+:root[data-contrast="high"] .psych-recent-item,
+:root[data-contrast="high"] .psych-focus-card {
+  border-width: 1.5px;
+}
+@media (max-width: 1100px) {
+  .psych-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .psych-summary-grid,
+  .psych-athlete-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .psych-page-tabs {
+    width: 100%;
+  }
+  .psych-page-tab {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
+  .psych-metrics-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Medical & Physiotherapy Module ===== */
+.mp-eyebrow {
+  display: inline-block;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mp-eyebrow-data {
+  color: var(--data);
+}
+
+.mp-avatar {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.mp-avatar.large {
+  width: 50px;
+  height: 50px;
+  font-size: 0.875rem;
+}
+
+.mp-accent-panel {
+  border-top: 3px solid var(--data);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--data) 6%, var(--card)) 0%,
+    var(--card) 120px
+  );
+}
+
+.mp-accent-panel.is-alert {
+  border-top-color: var(--primary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 5%, var(--card)) 0%,
+    var(--card) 120px
+  );
+}
+
+.mp-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.mp-section-heading h2,
+.mp-section-heading h3 {
+  margin: 3px 0 0;
+  font-size: 1.0625rem;
+}
+
+.mp-section-heading > svg {
+  color: var(--data);
+  flex: 0 0 auto;
+}
+
+.mp-section-subtitle {
+  margin: -6px 0 14px;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
-/* ===== Medical & Physiotherapy Module (ISSUE-09) ===== */
+.mp-heading-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mp-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--data) 24%, var(--border));
+  background: color-mix(in srgb, var(--data) 10%, var(--card));
+  color: var(--data);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.mp-history-count {
+  display: grid;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--background);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  color: var(--muted-foreground);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .mp-summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 .mp-kpi-card {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 1.15rem 1.25rem;
+  gap: 6px;
+  padding: 18px 20px;
 }
 
-.mp-kpi-card span {
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
+.mp-kpi-card.is-alert {
+  border-top: 3px solid var(--primary);
 }
 
-.mp-kpi-card strong {
+.mp-kpi-card.is-moderate {
+  border-top: 3px solid var(--data);
+}
+
+.mp-kpi-card.is-good {
+  border-top: 3px solid var(--readiness);
+}
+
+.mp-kpi-card.is-data {
+  border-top: 3px solid var(--data);
+}
+
+.mp-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-kpi-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+}
+
+.mp-kpi-icon.is-alert {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
+.mp-kpi-icon.is-moderate {
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+}
+
+.mp-kpi-icon.is-good {
+  background: color-mix(in srgb, var(--readiness) 12%, var(--card));
+  color: var(--readiness);
+}
+
+.mp-kpi-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.mp-kpi-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.mp-kpi-value-row strong {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 1.75rem;
-  line-height: 1.1;
+  font-size: 1.875rem;
+  line-height: 1.05;
   color: var(--foreground);
 }
 
@@ -5649,24 +6225,161 @@ html {
   line-height: 1.4;
 }
 
-.mp-triage-panel {
-  padding: 1.35rem;
+.mp-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.85fr);
+  align-items: start;
+  gap: 16px;
 }
 
-.mp-triage-grid {
+.mp-main-column,
+.mp-context-column {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.9rem;
-  margin-top: 1rem;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.mp-alerts-list,
+.mp-triage-list,
+.mp-care-list,
+.mp-checkins-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mp-alert-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.mp-alert-card.is-new {
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 4%, var(--card)) 0%,
+    var(--card) 90px
+  );
+}
+
+.mp-alert-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mp-alert-summary-box {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  background: var(--background);
+}
+
+.mp-alert-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mp-alert-region-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.mp-alert-summary-box p {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+
+.mp-alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mp-alert-chips span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.mp-alert-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mp-alert-meta-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.mp-empty-state {
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px;
+}
+
+.mp-empty-state svg {
+  color: var(--readiness);
+}
+
+.mp-empty-state h3 {
+  font-size: 1.125rem;
+}
+
+.mp-empty-state p {
+  max-width: 420px;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.mp-empty-inline {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .mp-triage-card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 1rem;
-  border: 0.5px solid var(--border);
-  border-radius: 0.875rem;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 12px;
   background: var(--background);
 }
 
@@ -5674,7 +6387,7 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .mp-triage-card-head h3 {
@@ -5683,39 +6396,549 @@ html {
   margin: 0;
 }
 
-.mp-pain-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--primary) 14%, transparent);
-  color: var(--primary);
+.mp-triage-athletes {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
 }
 
 .mp-triage-meta {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.15rem;
+  gap: 6px;
 }
 
 .mp-history-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 5px;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--primary);
+}
+
+.mp-history-clear {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.mp-care-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.mp-care-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mp-care-item-head small,
+.mp-care-item > small {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.mp-care-item strong {
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.mp-care-item p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.mp-care-guidance span {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.mp-checkin-date-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mp-athlete-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.mp-athlete-summary h2 {
+  margin: 3px 0;
+  font-size: 1.25rem;
+}
+
+.mp-athlete-summary p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.mp-athlete-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+
+.mp-points-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mp-point-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 14px;
+  background: var(--background);
+}
+
+.mp-point-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mp-point-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+  flex-shrink: 0;
+}
+
+.mp-point-icon.is-alert {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
+.mp-point-icon.is-moderate {
+  background: color-mix(in srgb, var(--data) 12%, var(--card));
+  color: var(--data);
+}
+
+.mp-point-card h3 {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  letter-spacing: 0;
+}
+
+.mp-point-card strong {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mp-point-card p {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.mp-suggestions-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border-left: 3px solid var(--data);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--data) 7%, var(--card)),
+    color-mix(in srgb, var(--primary) 3%, var(--card))
+  );
+  display: grid;
+  gap: 8px;
+}
+
+.mp-suggestions-box h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.mp-suggestions-box ul {
+  display: grid;
+  gap: 8px;
+}
+
+.mp-suggestions-box li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--muted-foreground);
+}
+
+.mp-suggestions-box li svg {
+  color: var(--data);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.mp-record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.mp-record-form textarea {
+  min-height: 88px;
+}
+
+.mp-switch-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 12px;
+  background: var(--background);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.mp-switch-box label {
+  cursor: pointer;
+}
+
+/* Segmented tabs (matching nutrition-page-tabs) */
+.mp-page-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 18px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.mp-page-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.mp-page-tab:hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
+.mp-page-tab.is-active {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.mp-page-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 45%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mp-page-tab.is-active .mp-page-tab-badge {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Athletes Roster */
+.mp-athletes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mp-athlete-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mp-athlete-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mp-athlete-card-top h2 {
+  font-size: 1.1875rem;
+  margin: 0;
+}
+
+.mp-athlete-sub {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .mp-athlete-badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
+}
+
+.mp-availability-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.mp-functional-box {
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  background: var(--background);
+}
+
+.mp-functional-box p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+/* Metric tiles (matching nutrition-checkin-metrics) */
+.mp-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mp-metrics-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mp-metric-tile {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 12px;
+  background: var(--background);
+}
+
+.mp-metric-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mp-metric-tile-head small {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.mp-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mp-metric-tile.is-good .mp-metric-pill,
+.mp-metric-pill.is-good {
+  background: color-mix(in srgb, var(--readiness) 14%, transparent);
+  color: var(--readiness);
+}
+
+.mp-metric-tile.is-moderate .mp-metric-pill,
+.mp-metric-pill.is-moderate {
+  background: color-mix(in srgb, var(--data) 14%, transparent);
+  color: var(--data);
+}
+
+.mp-metric-tile.is-alert .mp-metric-pill,
+.mp-metric-pill.is-alert {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.mp-metric-bar {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 42%, transparent);
+}
+
+.mp-metric-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.mp-metric-tile.is-good .mp-metric-bar > span,
+.mp-metric-bar.is-good > span {
+  background: var(--readiness);
+}
+
+.mp-metric-tile.is-moderate .mp-metric-bar > span,
+.mp-metric-bar.is-moderate > span {
+  background: var(--data);
+}
+
+.mp-metric-tile.is-alert .mp-metric-bar > span,
+.mp-metric-bar.is-alert > span {
+  background: var(--primary);
+}
+
+.mp-athlete-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 4px;
+  flex-wrap: wrap;
+}
+
+.mp-last-checkin-note {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+/* Sheet Drawer */
+.mp-drawer-stack {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.mp-drawer-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  background: var(--background);
+}
+
+.mp-drawer-profile-copy h2 {
+  margin: 2px 0 3px;
+  font-size: 1.3125rem;
+}
+
+.mp-drawer-profile-copy p {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.mp-drawer-card {
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.mp-checkin-item {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+}
+
+.mp-checkin-item:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.mp-checkin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-checkin-discomfort,
+.mp-checkin-obs {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.mp-checkin-cycle {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--data);
+}
+
+.mp-cycle-granted p {
+  font-size: 0.875rem;
+  color: var(--foreground);
 }
 
 .acwr-badge {
@@ -5752,12 +6975,11 @@ html {
   color: var(--foreground);
 }
 
-.mp-athlete-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  font-size: 0.8125rem;
-  color: var(--muted-foreground);
+.mp-acwr-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  background: var(--background);
 }
 
 .mp-acwr-bars {
@@ -5781,9 +7003,9 @@ html {
 }
 
 .mp-acwr-track {
-  height: 0.625rem;
+  height: 0.5625rem;
   border-radius: 999px;
-  background: var(--background);
+  background: var(--card);
   border: 0.5px solid var(--border);
   overflow: hidden;
 }
@@ -5815,43 +7037,51 @@ html {
   margin: 0.15rem 0 0;
 }
 
+/* Reports */
 .mp-privacy-banner {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+}
+
+.mp-entry-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--data) 12%, transparent);
+  color: var(--data);
 }
 
 .mp-privacy-banner p {
-  margin: 0;
-  font-size: 0.875rem;
+  margin: 4px 0 0;
+  font-size: 0.84rem;
   color: var(--muted-foreground);
   line-height: 1.5;
-}
-
-.mp-privacy-banner strong {
-  color: var(--foreground);
 }
 
 .mp-reports-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: 16px;
 }
 
 .mp-report-card {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.35rem;
+  gap: 14px;
+  padding: 20px;
 }
 
 .mp-report-card-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .mp-report-card-head h2 {
@@ -5863,7 +7093,7 @@ html {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 8px;
   margin-top: auto;
 }
 
@@ -5878,16 +7108,53 @@ html {
 }
 
 :root[data-contrast="high"] .mp-triage-card,
+:root[data-contrast="high"] .mp-alert-card,
+:root[data-contrast="high"] .mp-athlete-card,
+:root[data-contrast="high"] .mp-metric-tile,
+:root[data-contrast="high"] .mp-drawer-card,
+:root[data-contrast="high"] .mp-care-item,
 :root[data-contrast="high"] .acwr-badge {
   border-width: 1.5px;
 }
 
+@media (max-width: 1100px) {
+  .mp-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
-  .mp-summary-grid {
+  .mp-summary-grid,
+  .mp-athletes-grid,
+  .mp-reports-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .mp-athletes-grid,
   .mp-reports-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mp-athlete-summary-meta {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .mp-page-tabs {
+    width: 100%;
+  }
+
+  .mp-page-tab {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
+
+  .mp-metrics-grid,
+  .mp-metrics-grid-3,
+  .mp-points-grid {
     grid-template-columns: 1fr;
   }
 }
