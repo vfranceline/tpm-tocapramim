@@ -287,7 +287,9 @@ export function Workspace({
     ? [
         { id: "athletes", label: "Atletas", icon: Users },
         { id: "alerts", label: "Alertas", icon: Bell },
-        { id: "nutrition", label: "Nutrição", icon: HeartPulse },
+        ...(healthRole === "Nutricionista"
+          ? [{ id: "nutrition", label: "Nutrição", icon: HeartPulse }]
+          : []),
         { id: "contents", label: "Conteúdos preventivos", icon: BookOpenCheck },
       ]
     : [

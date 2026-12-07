@@ -473,7 +473,16 @@ export function HealthWorkspace() {
         </div>,
         document.body,
       )}
-      {healthRole === "Nutricionista" && <NutritionView />}
+      {healthRole === "Nutricionista" && tab !== "contents" && (
+        <NutritionView
+          activeTab={tab === "athletes" ? "planos" : "acompanhamento"}
+          onlyPriorityAlerts={tab === "alerts"}
+          onTabChange={(next) => {
+            setSelectedId("");
+            setTab(next === "planos" ? "athletes" : "nutrition");
+          }}
+        />
+      )}
       {healthRole !== "Nutricionista" && tab === "alerts" && (
         <>
           <PageHeading
@@ -1189,56 +1198,8 @@ export function HealthWorkspace() {
                         <CircleCheck />
                         <strong>Enviado para a atleta</strong>
                       </div>
-                    ) : isEditing ? (
-                      <textarea
-                        className="input nutrition-editor"
-                        rows={7}
-                        value={editedTexts[draft.id] ?? draft.rascunho_ia}
-                        onChange={(event) =>
-                          setEditedTexts((current) => ({ ...current, [draft.id]: event.target.value }))
-                        }
-                        aria-label={`Editar rascunho de ${athleteName}`}
-                      />
                     ) : (
-                      <div className="nutrition-document">
-                        <Sparkles className="nutrition-document-spark" />
-                        {formatNutritionDraft(draft.rascunho_ia).map((line, index) => (
-                          <div
-                            className={line.isBullet ? "nutrition-document-line bullet" : "nutrition-document-line"}
-                            key={`${index}-${line.parts.join("")}`}
-                          >
-                            {line.parts.map((part, partIndex) =>
-                              /^\*\*(.*)\*\*$/.test(part) || /^(pré-treino:|pós-treino:|hidratação:)$/i.test(part) ? (
-                                <strong key={`${partIndex}-${part}`}>
-                                  {part.replace(/^\*\*|\*\*$/g, "")}
-                                </strong>
-                              ) : (
-                                <span key={`${partIndex}-${part}`}>{part}</span>
-                              ),
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {!sent && (
-                      <div className="nutrition-actions">
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setEditingDraftId(isEditing ? null : draft.id);
-                            setEditedTexts((current) =>
-                              current[draft.id] === undefined
-                                ? { ...current, [draft.id]: draft.rascunho_ia }
-                                : current,
-                            );
-                          }}
-                        >
-                          {isEditing ? "Cancelar edição" : "Editar antes de enviar"}
-                        </Button>
-                        <Button className="nutrition-approve" onClick={() => void approveDraft(draft)}>
-                          <Check /> Aprovar e enviar para a atleta
-                        </Button>
-                      </div>
+                      <NutritionDraftGrid text={draft.rascunho_ia} />
                     )}
                   </article>
                 );
@@ -1247,7 +1208,7 @@ export function HealthWorkspace() {
           )}
         </>
       )}
-      {healthRole !== "Nutricionista" && tab === "contents" && (
+      {tab === "contents" && (
         <>
           <PageHeading
             title="Conteúdos preventivos"
@@ -1530,19 +1491,6 @@ function ClinicalRecordForm({
     </section>
   );
 }
-
-function formatNutritionDraft(value: string) {
-    const cleaned = value.replace(/^\s*\[Modo Offline\]\s*/i, "").trim();
-    return cleaned
-      .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const bullet = line.replace(/^[-*•]\s*/, "");
-        const parts = bullet.split(/(\*\*[^*]+\*\*|Pré-treino:|Pós-treino:|Hidratação:)/i);
-        return { isBullet: /^[-*•]\s/.test(line), parts };
-      });
-  }
 
 const healthStatuses: Status[] = [
   "Estável",

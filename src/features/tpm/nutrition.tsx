@@ -50,9 +50,22 @@ function formatMl(value: number) {
   return `${value.toLocaleString("pt-BR")} ml`;
 }
 
-export function NutritionView() {
+export function NutritionView({
+  activeTab,
+  onTabChange,
+  onlyPriorityAlerts = false,
+}: {
+  activeTab?: Tab;
+  onTabChange?: (tab: Tab) => void;
+  onlyPriorityAlerts?: boolean;
+} = {}) {
   const { state, approveNutrition, publishNutritionPlan, setNutritionalRisk } = useDemo();
-  const [tab, setTab] = useState<Tab>("acompanhamento");
+  const [internalTab, setInternalTab] = useState<Tab>("acompanhamento");
+  const tab = activeTab ?? internalTab;
+  const setTab = (next: Tab) => {
+    if (!activeTab) setInternalTab(next);
+    onTabChange?.(next);
+  };
   const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
   const [localPhase, setLocalPhase] = useState<Record<string, NutritionWeekPhase>>({});
   const [localHydration, setLocalHydration] = useState<Record<string, number>>({});
@@ -68,9 +81,13 @@ export function NutritionView() {
   const [editedText, setEditedText] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  const athletes = state.athletes;
   const plans = state.nutritionPlans ?? [];
-  const selectedAthlete = athletes.find((a) => a.id === selectedAthleteId) ?? null;
+  const athletes = state.athletes.filter((athlete) => {
+    if (!onlyPriorityAlerts) return true;
+    const risk = plans.find((p) => p.athleteId === athlete.id)?.redsRisk;
+    return risk === "Alto" || risk === "Atenção";
+  });
+  const selectedAthlete = state.athletes.find((a) => a.id === selectedAthleteId) ?? null;
   const selectedPlan = plans.find((p) => p.athleteId === selectedAthleteId) ?? null;
 
   useEffect(() => {
@@ -219,8 +236,12 @@ export function NutritionView() {
   return (
     <div className="nutrition-module">
       <PageHeading
-        title="Nutrição esportiva"
-        description={`${NUTRITIONIST_NAME} · ${NUTRITIONIST_ROLE} · Energia disponível, recuperação e prevenção de RED-S.`}
+        title={onlyPriorityAlerts ? "Alertas nutricionais prioritários" : "Nutrição esportiva"}
+        description={
+          onlyPriorityAlerts
+            ? "Atletas com sinal preventivo ativo de RED-S (risco alto ou atenção) para revisão imediata."
+            : `${NUTRITIONIST_NAME} · ${NUTRITIONIST_ROLE} · Energia disponível, recuperação e prevenção de RED-S.`
+        }
       />
 
       <div className="nutrition-tabs" role="tablist" aria-label="Módulo de nutrição">
@@ -237,10 +258,14 @@ export function NutritionView() {
           <section className="panel nutrition-panel">
             <div className="section-title">
               <div>
-                <h2>Prevenção de RED-S</h2>
-                <p className="small-muted">Sinais explicáveis: baixa energia disponível + fadiga alta + queda de recuperação. Linguagem de cuidado, sem restrição calórica.</p>
+                <h2>{onlyPriorityAlerts ? "Alertas ativos de RED-S" : "Prevenção de RED-S"}</h2>
+                <p className="small-muted">
+                  {onlyPriorityAlerts
+                    ? "Apenas atletas com risco Alto ou Atenção. Revise o caso e gere a orientação com apoio da IA."
+                    : "Sinais explicáveis: baixa energia disponível + fadiga alta + queda de recuperação. Linguagem de cuidado, sem restrição calórica."}
+                </p>
               </div>
-              <span className="nutrition-panel-tag"><AlertTriangle /> Monitoramento preventivo</span>
+              <span className="nutrition-panel-tag"><AlertTriangle /> {onlyPriorityAlerts ? "Prioridade clínica" : "Monitoramento preventivo"}</span>
             </div>
             <div className="reds-grid">
               {athletes.map((athlete) => {
@@ -266,7 +291,9 @@ export function NutritionView() {
                       <span className="reds-indicator"><TrendingUp /> Recuperação: monitorada</span>
                     </div>
                     <div className="reds-actions">
-                      <Button variant="outline" className="nutri-btn-outline" onClick={() => openDrawer(athlete.id)}>Abrir plano</Button>
+                      {!onlyPriorityAlerts && (
+                        <Button variant="outline" className="nutri-btn-outline" onClick={() => openDrawer(athlete.id)}>Abrir plano</Button>
+                      )}
                       <Button className="nutri-btn-approve" onClick={() => void openIamodal(athlete)}><Sparkles /> Revisar com IA</Button>
                     </div>
                   </article>
@@ -275,6 +302,7 @@ export function NutritionView() {
             </div>
           </section>
 
+          {!onlyPriorityAlerts && (
           <section className="panel nutrition-panel">
             <div className="section-title">
               <div>
@@ -308,6 +336,7 @@ export function NutritionView() {
               })}
             </div>
           </section>
+          )}
         </div>
       )}
 
