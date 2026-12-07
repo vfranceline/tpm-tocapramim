@@ -927,7 +927,9 @@ button.status {
   cursor: pointer;
   background: inherit;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
   min-height: 44px;
   min-width: 44px;
   transition:
@@ -7112,4 +7114,299 @@ body {
 :root[data-contrast="high"] .hormonal-signal-panel {
   border-width: 2px;
   border-left-width: 5px;
+}
+
+@media (max-width: 760px) {
+  .sidebar nav .nav-item {
+    width: auto;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .nutrition-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .psych-workspace,
+  .psych-main-column,
+  .psych-context-column,
+  .psych-signals-list,
+  .psych-focus-grid,
+  .psych-recent-records,
+  .psych-recent-list,
+  .psych-athlete-grid,
+  .mp-workspace,
+  .mp-athletes-grid,
+  .mp-reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mp-athlete-card {
+    min-width: 0;
+  }
+
+  .psych-recent-item {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nutrition-roster-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nutrition-athlete-summary {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .nutrition-athlete-last-checkin {
+    flex: 1 1 100%;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+    text-align: left;
+  }
+
+  .nutrition-section-heading {
+    flex-wrap: wrap;
+  }
+
+  .nutrition-session-column,
+  .nutrition-context-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nutrition-ai-block {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nutrition-ai-block-head {
+    min-width: 0;
+  }
+
+  .nutrition-ai-generate {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .nutrition-session-heading {
+    align-items: stretch;
+  }
+
+  .nutrition-session-heading .nutrition-ai-shortcut {
+    width: 100%;
+  }
+
+  .specialty-checkins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .psych-athlete-card,
+  .mp-report-card {
+    min-width: 0;
+  }
+
+  .mp-report-card-head {
+    flex-wrap: wrap;
+  }
+
+  .mp-report-card-head .athlete-cell {
+    min-width: 0;
+  }
+
+  .mp-report-actions button {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .alert-card {
+    min-width: 0;
+  }
+
+  .alert-card-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .alert-card-head .status {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  .stat-card {
+    min-width: 0;
+  }
+
+  .stat-top span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .page-heading {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .page-heading > * {
+    min-width: 0;
+  }
+
+  .health-role-bar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .health-role-bar label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+    box-sizing: border-box;
+  }
+
+  .health-role-bar select.input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 400px) {
+  .stat-card {
+    padding: 14px;
+  }
+
+  .rating {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+
+  .sleep-source {
+    min-width: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .athlete-nutrition-hydration-label span {
+    overflow-wrap: anywhere;
+  }
+
+  .athlete-nutrition button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .identity-share-button {
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .privacy-control-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .privacy-control-actions button {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .nutrition-hydration-fields {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .nutrition-hydration-fields legend {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .nutrition-hydration-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .psych-card-footer button {
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .psych-recent-item-actions button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .nutrition-roster-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-top {
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .stat-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+  }
+
+  .page-content {
+    padding-inline: 14px;
+  }
+
+  .phone-content,
+  .phone-toolbar {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 320px) {
+  .cie-body {
+    grid-template-columns: minmax(0, 72px) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .cie-data > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mp-acwr-row {
+    grid-template-columns: minmax(0, 5.25rem) minmax(0, 1fr) 2.5rem;
+    gap: 8px;
+  }
+
+  .mp-acwr-row > * {
+    min-width: 0;
+  }
+
+  .mp-acwr-row > span {
+    overflow-wrap: anywhere;
+  }
 }
