@@ -891,20 +891,21 @@ export function MedicalPhysioView({
                       Transforme os sinais identificados em um próximo passo claro e seguro.
                     </p>
 
-                    {saved && (
-                      <div className="success" role="status">
-                        <CircleCheck className="shrink-0" size={20} />
-                        <div>
-                          <strong>Providência registrada.</strong>
-                          <p className="mt-1">
-                            {publish
-                              ? "Orientação publicada para a comissão técnica e para a atleta."
-                              : "Registro privado, disponível à atleta e à equipe de saúde."}
-                          </p>
+                    <div aria-live="polite" aria-atomic="true">
+                      {saved && (
+                        <div className="success" role="status">
+                          <CircleCheck className="shrink-0" size={20} />
+                          <div>
+                            <strong>Providência registrada.</strong>
+                            <p className="mt-1">
+                              {publish
+                                ? "Orientação publicada para a comissão técnica e para a atleta."
+                                : "Registro privado, disponível à atleta e à equipe de saúde."}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    )}
-
+                      )}
+                    </div>
                     <div className="field">
                       <label htmlFor="action">Ação de cuidado</label>
                       <select
@@ -1679,15 +1680,17 @@ function ClinicalRecordForm({
           {expanded ? "Fechar" : "Novo registro"}
         </Button>
       </div>
-      {saved && (
-        <div className="success" role="status">
-          <CircleCheck size={19} />
-          <span>
-            Registro salvo. Os dados clínicos ficam visíveis apenas para a atleta e profissionais de
-            saúde.
-          </span>
-        </div>
-      )}
+      <div aria-live="polite" aria-atomic="true">
+        {saved && (
+          <div className="success" role="status">
+            <CircleCheck size={19} />
+            <span>
+              Registro salvo. Os dados clínicos ficam visíveis apenas para a atleta e profissionais de
+              saúde.
+            </span>
+          </div>
+        )}
+      </div>
       {expanded && (
         <form
           className="clinical-record-form"

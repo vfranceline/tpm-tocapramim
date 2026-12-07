@@ -50,6 +50,29 @@ describe("athlete privacy controls", () => {
     expect("checkIns" in coach).toBe(false);
   });
 
+  it("limits the coach profile to the sanitized roster and functional data", () => {
+    const coach = selectForProfile(createSeed(), "coach");
+    expect(Object.keys(coach).sort()).toEqual(["alerts", "athletes", "functional"]);
+    expect(coach.athletes[0]).toMatchObject({
+      name: expect.any(String),
+      initials: expect.any(String),
+      number: expect.any(String),
+      position: expect.any(String),
+      status: expect.any(String),
+      availability: expect.any(String),
+      load: expect.any(Number),
+    });
+    for (const forbidden of [
+      "checkIns",
+      "clinicalRecords",
+      "psychologyRecords",
+      "nutritionPlans",
+      "hydrationLogs",
+    ]) {
+      expect(forbidden in coach).toBe(false);
+    }
+  });
+
   it("records club access grants and revocations in the access history", () => {
     const seed = createSeed();
     const share = {
