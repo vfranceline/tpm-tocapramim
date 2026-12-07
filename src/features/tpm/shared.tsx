@@ -266,8 +266,32 @@ export const statusConfig: Record<Status, { icon: LucideIcon; className: string;
     tone: "tone-pink",
   },
 };
-export function StatusBadge({ status }: { status: Status }) {
+export function StatusBadge({
+  status,
+  onClick,
+  ariaLabel,
+  ariaHasPopup,
+}: {
+  status: Status;
+  onClick?: () => void;
+  ariaLabel?: string;
+  ariaHasPopup?: React.AriaAttributes["aria-haspopup"];
+}) {
   const config = statusConfig[status];
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={`status ${config.className}`}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        aria-haspopup={ariaHasPopup ?? "dialog"}
+      >
+        <config.icon />
+        {status}
+      </button>
+    );
+  }
   return (
     <span className={`status ${config.className}`}>
       <config.icon />
