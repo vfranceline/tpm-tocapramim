@@ -205,6 +205,16 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
   } = useAccessibility();
 
   const [open, setOpen] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+
+  const setTriggerRef = useCallback(
+    (element: HTMLButtonElement | null) => {
+      if (compact && element) {
+        setPortalContainer(element.closest<HTMLElement>(".phone"));
+      }
+    },
+    [compact],
+  );
 
   const hasCustomizations =
     preferences.fontScale !== DEFAULT_ACCESSIBILITY_PREFERENCES.fontScale ||
@@ -219,6 +229,7 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           type="button"
           variant="quiet"
           size="icon"
+          ref={setTriggerRef}
           aria-label="Acessibilidade"
           title="Acessibilidade"
           className={cn("relative min-h-11 min-w-11", compact && "h-11 w-11")}
@@ -232,7 +243,16 @@ export function AccessibilityMenu({ compact = false }: { compact?: boolean }) {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="flex w-full flex-col gap-6 overflow-y-auto sm:max-w-md">
+      <SheetContent
+        side="right"
+        portalContainer={compact ? portalContainer : undefined}
+        overlayClassName={compact ? "absolute inset-0" : undefined}
+        className={
+          compact
+            ? "absolute inset-0 flex h-full max-h-full w-full max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+            : "inset-x-0 bottom-0 top-0 flex h-auto max-h-dvh w-screen max-w-none min-w-0 flex-col gap-5 overflow-y-auto overscroll-contain border-l-0 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:inset-y-0 sm:left-auto sm:h-dvh sm:w-[min(100vw,28rem)] sm:max-w-md sm:gap-6 sm:border-l sm:p-6"
+        }
+      >
         <SheetHeader className="text-left">
           <SheetTitle className="flex items-center gap-2 text-xl">
             <Accessibility className="h-5 w-5 text-primary" aria-hidden="true" />

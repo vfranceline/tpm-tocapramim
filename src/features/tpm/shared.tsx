@@ -83,9 +83,15 @@ export function pageHead(title: string, description: string) {
     ],
   };
 }
-export function Brand() {
-  return (
-    <Link to="/" className="brand" aria-label="TPM — Toca Pra Mim — início">
+export function Brand({
+  onClick,
+  ariaLabel = "TPM — Toca Pra Mim — início",
+}: {
+  onClick?: () => void;
+  ariaLabel?: string;
+}) {
+  const content = (
+    <>
       <span className="brand-icon">
         <svg
           className="brand-mark"
@@ -130,6 +136,18 @@ export function Brand() {
           <span className="brand-letter-blue">Mim</span>
         </span>
       </span>
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className="brand" onClick={onClick} aria-label={ariaLabel}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link to="/" className="brand" aria-label={ariaLabel}>
+      {content}
     </Link>
   );
 }
@@ -172,10 +190,13 @@ export function Header({ profile, profileLabel }: { profile?: Profile; profileLa
         {profile && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="text-sm">
+              <Button
+                variant="outline"
+                className="header-profile-trigger gap-1.5 px-2.5 text-xs min-[480px]:gap-2 min-[480px]:px-4 min-[480px]:text-sm"
+              >
                 <ArrowDownUp />
                 Trocar perfil
-                <ChevronDown />
+                <ChevronDown className="hidden min-[480px]:inline-block" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 rounded-xl p-2">
