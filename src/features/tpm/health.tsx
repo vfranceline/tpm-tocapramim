@@ -1183,6 +1183,17 @@ function nutritionPlanKey(plan: NutritionPlan, index: number): string {
     : `nutrition-plan-${index}-${typeof plan?.date === "string" ? plan.date : "sem-data"}`;
 }
 
+function normalizeNutritionText(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/\r\n/g, "\n").trim();
+}
+
+function getCheckInMetricTone(value: number): "good" | "moderate" | "alert" {
+  if (value >= 4) return "good";
+  if (value === 3) return "moderate";
+  return "alert";
+}
+
 function NutritionWorkspace({
   persona,
   tab,
@@ -1207,6 +1218,8 @@ function NutritionWorkspace({
   const [aiApplied, setAiApplied] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "success" | "error">("idle");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [nutritionTab, setNutritionTab] = useState<"novo" | "historico">("novo");
+  const [expandedPlans, setExpandedPlans] = useState<Record<string, boolean>>({});
   const [aiHighlighted, setAiHighlighted] = useState(false);
   const aiBlockRef = useRef<HTMLDivElement | null>(null);
   const aiHighlightTimer = useRef<number | null>(null);
@@ -1642,6 +1655,28 @@ function NutritionWorkspace({
               )}
             </div>
           </section>
+          <div className="nutrition-page-tabs" role="tablist" aria-label="Seções da nutrição">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={nutritionTab === "novo"}
+              className={`nutrition-page-tab${nutritionTab === "novo" ? " is-active" : ""}`}
+              onClick={() => setNutritionTab("novo")}
+            >
+              <span>Novo atendimento</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={nutritionTab === "historico"}
+              className={`nutrition-page-tab${nutritionTab === "historico" ? " is-active" : ""}`}
+              onClick={() => setNutritionTab("historico")}
+            >
+              <span>Histórico de atendimentos</span>
+              <span className="nutrition-page-tab-badge">{nutritionPlans.length}</span>
+            </button>
+          </div>
+          {nutritionTab === "novo" ? (
           <div className="nutrition-workspace">
             <div className="nutrition-session-column">
               <section className="panel nutrition-session-form">
@@ -1835,80 +1870,23 @@ function NutritionWorkspace({
                   </Button>
                 </form>
               </section>
-              <section className="panel nutrition-history" aria-labelledby="nutrition-plans-title">
-                <div className="nutrition-section-heading">
-                  <div>
-                    <span className="nutrition-eyebrow">Prontuário</span>
-                    <h2 id="nutrition-plans-title">Atendimentos anteriores</h2>
-                  </div>
-                  <span className="nutrition-history-count">{nutritionPlans.length}</span>
-                </div>
-                {nutritionPlans.length ? (
-                  [...nutritionPlans].reverse().map((plan: NutritionPlan, index) => {
-                    const hydrationVolume = formatStoredVolume(plan?.hydrationVolumeMl);
-                    const athleteQuestion =
-                      typeof plan?.athleteQuestion === "string" ? plan.athleteQuestion.trim() : "";
-                    const hydrationNote =
-                      typeof plan?.hydrationNote === "string" ? plan.hydrationNote.trim() : "";
-                    const aiSuggestion =
-                      typeof plan?.aiSuggestion === "string" ? plan.aiSuggestion.trim() : "";
-                    const authorName =
-                      typeof plan?.authorName === "string" && plan.authorName.trim()
-                        ? plan.authorName
-                        : "Nut. Sofia Ribeiro";
-                    return (
-                      <article className="nutrition-plan" key={nutritionPlanKey(plan, index)}>
-                        <time>{formatStoredDate(plan?.date)}</time>
-                        <strong>
-                          {typeof plan?.title === "string" && plan.title.trim()
-                            ? plan.title
-                            : "Atendimento nutricional"}
-                        </strong>
-                        <p>{typeof plan?.plan === "string" ? plan.plan : ""}</p>
-                        {athleteQuestion && (
-                          <p className="nutrition-plan-question">
-                            <span>Dúvida/relato</span>
-                            {athleteQuestion}
-                          </p>
-                        )}
-                        {hydrationVolume && (
-                          <p className="nutrition-plan-hydration">
-                            <span>Hidratação</span>
-                            {hydrationVolume} ml
-                            {hydrationNote ? ` · ${hydrationNote}` : ""}
-                          </p>
-                        )}
-                        {aiSuggestion && (
-                          <p className="nutrition-plan-ai">
-                            <span>Sugestão da IA aplicada</span>
-                            {aiSuggestion}
-                          </p>
-                        )}
-                        <small>{authorName}</small>
-                      </article>
-                    );
-                  })
-                ) : (
-                  <p className="nutrition-history-empty">
-                    Nenhum atendimento registrado para esta atleta.
-                  </p>
-                )}
-              </section>
+
             </div>
             <aside className="nutrition-context-column">
               <section
                 className="panel nutrition-checkins-section"
                 aria-labelledby="nutrition-checkins-title"
               >
-                <div className="nutrition-section-heading">
+                <div className="nutrition-section-heading nutrition-checkins-heading">
                   <div>
-                    <span className="nutrition-eyebrow">Relato da atleta</span>
+                    <span className="nutrition-eyebrow nutrition-eyebrow-checkins">Relato da atleta</span>
                     <h2 id="nutrition-checkins-title">Check-ins</h2>
                   </div>
                   {nutritionCheckIns.length > 4 && (
                     <Button
                       type="button"
                       variant="outline"
+                      className="nutrition-checkins-toggle"
                       onClick={() => setShowAllNutritionCheckIns((visible) => !visible)}
                     >
                       {showAllNutritionCheckIns ? "Menos" : "Todos"}
@@ -1917,38 +1895,54 @@ function NutritionWorkspace({
                 </div>
                 {visibleNutritionCheckIns.length ? (
                   <div className="nutrition-checkins-list">
-                    {visibleNutritionCheckIns.map((check) => (
-                      <article className="nutrition-checkin" key={check.id}>
-                        <div className="nutrition-checkin-date">
-                          <strong>{check.day}</strong>
-                          {check.hydrationMl !== undefined && (
-                            <span>
-                              <Droplets size={14} />
-                              {check.hydrationMl} ml
-                            </span>
+                    {visibleNutritionCheckIns.map((check) => {
+                      const energyTone = getCheckInMetricTone(check.energy);
+                      const recoveryTone = getCheckInMetricTone(check.recovery);
+                      const energyPct = `${(check.energy / 5) * 100}%`;
+                      const recoveryPct = `${(check.recovery / 5) * 100}%`;
+                      return (
+                        <article className="nutrition-checkin" key={check.id}>
+                          <div className="nutrition-checkin-date">
+                            <span className="nutrition-checkin-date-badge">{check.day}</span>
+                            {check.hydrationMl !== undefined && (
+                              <span className="nutrition-checkin-sleep">
+                                <Droplets size={14} />
+                                {check.hydrationMl} ml
+                              </span>
+                            )}
+                          </div>
+                          <div className="nutrition-checkin-metrics">
+                            <div className={`nutrition-checkin-metric is-${energyTone}`}>
+                              <div className="nutrition-checkin-metric-head">
+                                <small>Disposição</small>
+                                <strong className="nutrition-metric-pill">{check.energy}/5</strong>
+                              </div>
+                              <div className="nutrition-metric-bar" aria-hidden="true">
+                                <span style={{ width: energyPct }} />
+                              </div>
+                            </div>
+                            <div className={`nutrition-checkin-metric is-${recoveryTone}`}>
+                              <div className="nutrition-checkin-metric-head">
+                                <small>Recuperação</small>
+                                <strong className="nutrition-metric-pill">{check.recovery}/5</strong>
+                              </div>
+                              <div className="nutrition-metric-bar" aria-hidden="true">
+                                <span style={{ width: recoveryPct }} />
+                              </div>
+                            </div>
+                          </div>
+                          {check.nutritionQuestion && (
+                            <p className="nutrition-checkin-question">
+                              <Utensils size={15} />
+                              <span>{check.nutritionQuestion}</span>
+                            </p>
                           )}
-                        </div>
-                        <div className="nutrition-checkin-metrics">
-                          <span>
-                            <small>Disposição</small>
-                            <strong>{check.energy}/5</strong>
-                          </span>
-                          <span>
-                            <small>Recuperação</small>
-                            <strong>{check.recovery}/5</strong>
-                          </span>
-                        </div>
-                        {check.nutritionQuestion && (
-                          <p className="nutrition-checkin-question">
-                            <Utensils size={15} />
-                            <span>{check.nutritionQuestion}</span>
-                          </p>
-                        )}
-                        {check.cycle && cycleGranted && (
-                          <p className="health-checkin-cycle">Ciclo compartilhado: {check.cycle}</p>
-                        )}
-                      </article>
-                    ))}
+                          {check.cycle && cycleGranted && (
+                            <p className="health-checkin-cycle">Ciclo compartilhado: {check.cycle}</p>
+                          )}
+                        </article>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="nutrition-history-empty">Ainda sem check-ins.</p>
@@ -1999,6 +1993,122 @@ function NutritionWorkspace({
               />
             </aside>
           </div>
+          ) : (
+            <section className="panel nutrition-history nutrition-history-tab" aria-labelledby="nutrition-plans-title">
+              <div className="nutrition-section-heading">
+                <div>
+                  <span className="nutrition-eyebrow">Prontuário</span>
+                  <h2 id="nutrition-plans-title">Atendimentos anteriores</h2>
+                </div>
+                <span className="nutrition-history-count">{nutritionPlans.length}</span>
+              </div>
+              {nutritionPlans.length ? (
+                <div className="nutrition-history-list">
+                  {[...nutritionPlans].reverse().map((plan: NutritionPlan, index) => {
+                    const planKey = nutritionPlanKey(plan, index);
+                    const hydrationVolume = formatStoredVolume(plan?.hydrationVolumeMl);
+                    const athleteQuestion = normalizeNutritionText(plan?.athleteQuestion);
+                    const hydrationNote = normalizeNutritionText(plan?.hydrationNote);
+                    const aiSuggestion = normalizeNutritionText(plan?.aiSuggestion);
+                    const planTextValue = normalizeNutritionText(plan?.plan);
+                    const authorName =
+                      typeof plan?.authorName === "string" && plan.authorName.trim()
+                        ? plan.authorName
+                        : "Nut. Sofia Ribeiro";
+                    const title =
+                      typeof plan?.title === "string" && plan.title.trim()
+                        ? plan.title
+                        : "Atendimento nutricional";
+                    const isSameAsAi =
+                      Boolean(aiSuggestion) &&
+                      Boolean(planTextValue) &&
+                      aiSuggestion === planTextValue;
+                    const showAiBlock = Boolean(aiSuggestion) && !isSameAsAi;
+                    const mainText = planTextValue || aiSuggestion;
+                    const hasDetails =
+                      mainText.length > 220 ||
+                      athleteQuestion.length > 0 ||
+                      Boolean(hydrationVolume) ||
+                      showAiBlock;
+                    const expanded = Boolean(expandedPlans[planKey]) || !hasDetails;
+                    const previewText =
+                      mainText.length > 220 ? `${mainText.slice(0, 220).trimEnd()}...` : mainText;
+
+                    return (
+                      <article className="nutrition-plan" key={planKey}>
+                        <div className="nutrition-plan-top">
+                          <div className="nutrition-plan-meta">
+                            <time>{formatStoredDate(plan?.date)}</time>
+                            <strong>{title}</strong>
+                            <small>{authorName}</small>
+                          </div>
+                          <div className="nutrition-plan-badges">
+                            {aiSuggestion ? (
+                              <span className="nutrition-plan-ai-badge">Sugestão da IA aplicada</span>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {athleteQuestion && (
+                          <p className="nutrition-plan-question">
+                            <span>Dúvida/relato</span>
+                            {athleteQuestion}
+                          </p>
+                        )}
+
+                        {mainText ? (
+                          <div className="nutrition-plan-content">
+                            <span className="nutrition-plan-content-label">
+                              {isSameAsAi ? "Plano nutricional" : "Orientações e combinados"}
+                            </span>
+                            {expanded ? (
+                              <NutritionAiDraftPreview text={mainText} />
+                            ) : (
+                              <p className="nutrition-plan-preview">{previewText}</p>
+                            )}
+                          </div>
+                        ) : null}
+
+                        {showAiBlock && expanded ? (
+                          <div className="nutrition-plan-content">
+                            <span className="nutrition-plan-content-label">Sugestão da IA aplicada</span>
+                            <NutritionAiDraftPreview text={aiSuggestion} />
+                          </div>
+                        ) : null}
+
+                        {expanded && hydrationVolume && (
+                          <p className="nutrition-plan-hydration">
+                            <span>Hidratação</span>
+                            {hydrationVolume} ml
+                            {hydrationNote ? ` · ${hydrationNote}` : ""}
+                          </p>
+                        )}
+
+                        {hasDetails ? (
+                          <button
+                            type="button"
+                            className="nutrition-plan-toggle"
+                            onClick={() =>
+                              setExpandedPlans((current) => ({
+                                ...current,
+                                [planKey]: !current[planKey],
+                              }))
+                            }
+                          >
+                            {expanded ? "Recolher" : "Ver plano completo"}
+                          </button>
+                        ) : null}
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="nutrition-history-empty">
+                  Nenhum atendimento registrado para esta atleta.
+                </p>
+              )}
+            </section>
+          )}
           {cycleGranted ? (
             <section className="panel nutrition-cycle-note">
               <LockKeyhole size={17} />
