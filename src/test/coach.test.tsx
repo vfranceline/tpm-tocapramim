@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSeed } from "@/data/demo";
 import { CoachWorkspace } from "@/features/tpm/coach";
@@ -93,6 +93,87 @@ describe("CoachWorkspace", () => {
     expect(
       stored.accessLog?.some(
         (entry) => entry.athleteId === "dandara" && entry.viewer.includes("Marcos Lima"),
+      ),
+    ).toBe(true);
+  });
+
+  it("switches chart parameters and announces the filtered roster count", () => {
+    render(
+      <DemoProvider>
+        <CoachWorkspace />
+      </DemoProvider>,
+    );
+
+    expect(
+      screen.getByRole("region", { name: "Parâmetros funcionais do elenco" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Carga da semana \(%\) · Exibindo 4 de 4 atletas/)).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Status funcional" }));
+    expect(screen.getByText(/Status funcional · Exibindo 4 de 4 atletas/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Disponibilidade esportiva" }));
+    expect(
+      screen.getByText(/Disponibilidade esportiva · Exibindo 4 de 4 atletas/),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), {
+      target: { value: "Atenção" },
+    });
+    expect(screen.getByText(/Exibindo 1 de 4 atletas/)).toBeInTheDocument();
+  });
+
+  it("shows filtered chart summary, handles an empty filter, and audits table drill-down", () => {
+    const seed = createSeed();
+    const customState = {
+      ...seed,
+      athletes: seed.athletes.map((athlete) => ({ ...athlete, status: "Estável" as const })),
+    };
+    localStorage.setItem("tpm-demo-v1", JSON.stringify(customState));
+
+    render(
+      <DemoProvider>
+        <CoachWorkspace />
+      </DemoProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver resumo em tabela" }));
+    expect(
+      screen.getByRole("table", { name: "Resumo da carga da semana por atleta" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("table", { name: "Resumo da carga da semana por atleta" })).getByText(
+        `${seed.athletes[0]!.load}%`,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), {
+      target: { value: "Atenção" },
+    });
+    expect(
+      within(screen.getByRole("region", { name: "Parâmetros funcionais do elenco" })).getByText(
+        "Nenhuma atleta com este status.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Exibindo 0 de 4 atletas/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), {
+      target: { value: "all" },
+    });
+
+    fireEvent.click(
+      within(screen.getByRole("table", { name: "Resumo da carga da semana por atleta" })).getByRole(
+        "button",
+        { name: new RegExp(seed.athletes[0]!.name) },
+      ),
+    );
+    expect(screen.getByText("Um olhar para a atleta")).toBeInTheDocument();
+
+    const stored = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
+      accessLog?: { athleteId: string; event: string }[];
+    };
+    expect(
+      stored.accessLog?.some(
+        (entry) => entry.athleteId === seed.athletes[0]!.id && entry.event === "viewed",
       ),
     ).toBe(true);
   });

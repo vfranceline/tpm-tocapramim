@@ -24,6 +24,7 @@ import {
   CareNote,
 } from "./shared";
 import { selectForProfile, type Athlete, type Status } from "@/data/demo";
+import { SquadParametersChart } from "./squad-chart";
 const statuses: Status[] = ["Estável", "Atenção", "Em acompanhamento", "Avaliação necessária"];
 
 function getLoadWidthPercent(load: number): number {
@@ -38,6 +39,25 @@ export function CoachWorkspace() {
   const [selected, setSelected] = useState<Athlete | null>(null);
   const roster = view.athletes.filter((a) => filter === "all" || a.status === filter);
   const current = view.athletes.find((a) => a.id === selected?.id);
+
+  function openAthleteDetail(
+    athlete: Pick<
+      Athlete,
+      "id" | "name" | "initials" | "number" | "position" | "status" | "availability" | "load"
+    >,
+  ) {
+    const fullAthlete = view.athletes.find((item) => item.id === athlete.id);
+    if (!fullAthlete) return;
+    setSelected(fullAthlete);
+    logAccess(
+      {
+        viewer: "Marcos Lima · Comissão técnica",
+        dataViewed: `Status funcional, disponibilidade e recomendações de ${athlete.name}`,
+        event: "viewed",
+      },
+      fullAthlete.id,
+    );
+  }
 
   function exportTeamSummary() {
     const rows = [
@@ -125,6 +145,22 @@ export function CoachWorkspace() {
               <Download /> Exportar resumo funcional
             </Button>
           </section>
+          <SquadParametersChart
+            athletes={roster.map(
+              ({ id, name, initials, number, position, status, availability, load }) => ({
+                id,
+                name,
+                initials,
+                number,
+                position,
+                status,
+                availability,
+                load,
+              }),
+            )}
+            totalAthletes={view.athletes.length}
+            onSelectAthlete={openAthleteDetail}
+          />
           <section className="panel table-panel">
             <div className="table-header">
               <div className="flex items-center gap-3">
@@ -216,17 +252,7 @@ export function CoachWorkspace() {
                             variant="quiet"
                             size="icon"
                             aria-label={`Ver ${a.name}`}
-                            onClick={() => {
-                              setSelected(a);
-                              logAccess(
-                                {
-                                  viewer: "Marcos Lima · Comissão técnica",
-                                  dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
-                                  event: "viewed",
-                                },
-                                a.id,
-                              );
-                            }}
+                            onClick={() => openAthleteDetail(a)}
                           >
                             <ArrowRight />
                           </Button>
