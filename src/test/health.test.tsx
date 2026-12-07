@@ -89,7 +89,7 @@ describe("HealthWorkspace", () => {
       </DemoProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /^Atletas$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Elenco Clínico$/i }));
 
     const viewButtons = screen.getAllByRole("button", { name: /Ver ficha da atleta/i });
     fireEvent.click(viewButtons[1]!);
@@ -102,5 +102,82 @@ describe("HealthWorkspace", () => {
       accessLog?: { athleteId: string }[];
     };
     expect(stored.accessLog?.some((entry) => entry.athleteId === "beatriz")).toBe(true);
+  });
+
+  it("displays pain triage by region, ACWR badges, and enforces medicalPhysio cycle consent lock", () => {
+    const seed = createSeed();
+    const camilaLastCheck = seed.checkIns.filter((c) => c.athleteId === "camila").at(-1)!;
+    camilaLastCheck.cycle = "Fase lútea · cólica leve";
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(seed));
+
+    render(
+      <DemoProvider>
+        <HealthWorkspace initialSpecialty="medical" />
+      </DemoProvider>,
+    );
+
+    expect(screen.getByText("Triagem de dor por região")).toBeInTheDocument();
+    expect(screen.getByText(/1\.47/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Elenco Clínico$/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Ver ficha da atleta/i })[0]!);
+
+    expect(screen.getByText("Lesão muscular na coxa direita")).toBeInTheDocument();
+    expect(screen.getByText("Sem autorização da atleta")).toBeInTheDocument();
+    expect(screen.queryByText("Fase lútea · cólica leve")).not.toBeInTheDocument();
+
+    cleanup();
+
+    const consentedSeed = createSeed();
+    consentedSeed.checkIns.filter((c) => c.athleteId === "camila").at(-1)!.cycle =
+      "Fase lútea · cólica leve";
+    consentedSeed.consents = consentedSeed.consents.map((c) =>
+      c.athleteId === "camila" ? { ...c, cycle: { ...c.cycle, medicalPhysio: true } } : c,
+    );
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(consentedSeed));
+
+    render(
+      <DemoProvider>
+        <HealthWorkspace initialSpecialty="physio" />
+      </DemoProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Elenco Clínico$/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Ver ficha da atleta/i })[0]!);
+
+    expect(screen.queryByText("Sem autorização da atleta")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Fase lútea · cólica leve").length).toBeGreaterThan(0);
+  });
+
+  it("opens load report from Relatórios de Carga and shows accessible alert when popup is blocked", () => {
+    const writeSpy = vi.fn();
+    const closeSpy = vi.fn();
+    const openSpy = vi
+      .spyOn(window, "open")
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce({
+        opener: {},
+        document: { write: writeSpy, close: closeSpy },
+      } as unknown as Window);
+
+    render(
+      <DemoProvider>
+        <HealthWorkspace />
+      </DemoProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Relatórios de Carga$/i }));
+    const reportButtons = screen.getAllByRole("button", { name: /Abrir relatório em nova aba/i });
+
+    fireEvent.click(reportButtons[0]!);
+    expect(screen.getByRole("alert")).toHaveTextContent(/bloqueada pelo navegador/i);
+
+    fireEvent.click(reportButtons[0]!);
+    expect(writeSpy).toHaveBeenCalledTimes(1);
+    expect(writeSpy.mock.calls[0]?.[0]).toContain("Histórico de lesões");
+    expect(writeSpy.mock.calls[0]?.[0]).toContain("ACWR (Aguda / Crônica)");
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+
+    openSpy.mockRestore();
   });
 });
