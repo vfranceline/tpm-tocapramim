@@ -564,11 +564,13 @@ export function PsychologyView({
                     </label>
                   </fieldset>
 
-                  {feedback && (
-                    <p className="psych-feedback" role="status">
-                      {feedback}
-                    </p>
-                  )}
+                  <div aria-live="polite" aria-atomic="true">
+                    {feedback && (
+                      <p className="psych-feedback" role="status">
+                        {feedback}
+                      </p>
+                    )}
+                  </div>
 
                   <Button type="submit">Salvar atendimento</Button>
                 </form>

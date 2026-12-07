@@ -222,6 +222,7 @@ export function AthleteApp() {
   const [cycleSymptoms, setCycleSymptoms] = useState<string[]>([]);
   const [cycleIntensity, setCycleIntensity] = useState(1);
   const [cycleOther, setCycleOther] = useState("");
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const athlete = view.athletes[0];
   const athleteId = athlete?.id;
   const checks = view.checkIns ?? [];
@@ -348,6 +349,7 @@ export function AthleteApp() {
     });
     resetCheckInForm();
     setSent(true);
+    setLiveAnnouncement("Check-in registrado com sucesso.");
   }
   function toggleRegion(region: string) {
     setRegions((selected) => {
@@ -368,14 +370,14 @@ export function AthleteApp() {
   return (
     <>
       <Header profile="athlete" />
-      <main className="athlete-stage">
+      <main id="main-content" tabIndex={-1} className="athlete-stage">
         <div className="stage-label flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <Footprints size={14} />
             Seu espaço de cuidado
           </span>
           <select
-            className="input h-7 min-w-36 px-2 py-0 text-xs"
+            className="input min-h-11 min-w-36 px-2 py-0 text-xs"
             aria-label="Selecionar atleta da demonstração"
             value={activeAthleteId}
             onChange={(e) => setActiveAthleteId(e.target.value)}
@@ -488,7 +490,7 @@ export function AthleteApp() {
             )}
             {tab === "checkin" &&
               (sent ? (
-                <div className="checkin-success fade-in">
+                <div className="checkin-success fade-in" role="status" aria-live="polite">
                   <span className="success-icon">
                     <Check />
                   </span>
@@ -1017,6 +1019,9 @@ export function AthleteApp() {
             {tab === "privacy" && <PrivacyTab onBack={() => setTab("identity")} />}
             {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}
           </div>
+          <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            {liveAnnouncement}
+          </p>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
             {nav.map((n) => (
               <Button
@@ -1028,6 +1033,7 @@ export function AthleteApp() {
                 onClick={() => {
                   if (n.key === "checkin") openCheckIn();
                   else setTab(n.key);
+                  setLiveAnnouncement(`Aba ${n.label} selecionada.`);
                 }}
                 aria-current={
                   tab === n.key || (tab === "privacy" && n.key === "identity") ? "page" : undefined
@@ -1092,6 +1098,7 @@ export function NutritionTab() {
     sendNutritionQuestion,
   } = useDemo();
   const [nutritionQuestion, setNutritionQuestion] = useState("");
+  const [questionAnnouncement, setQuestionAnnouncement] = useState("");
   const view = selectForProfile(state, "athlete", activeAthleteId);
   const athlete = view.athletes[0];
   if (!athlete) return null;
@@ -1359,6 +1366,7 @@ export function NutritionTab() {
             event.preventDefault();
             sendNutritionQuestion(nutritionQuestion, activeAthleteId);
             setNutritionQuestion("");
+            setQuestionAnnouncement("Dúvida enviada para a nutricionista.");
           }}
         >
           <label className="field">
@@ -1376,6 +1384,9 @@ export function NutritionTab() {
             Enviar para a nutricionista
           </Button>
         </form>
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {questionAnnouncement}
+        </p>
         {nutritionQuestions.length > 0 && (
           <div className="athlete-nutrition-question-history" aria-live="polite">
             {nutritionQuestions.map((question) => (
@@ -1442,6 +1453,7 @@ function IdentityTab({
   const [validity, setValidity] = useState<30 | 90>(30);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [successUntil, setSuccessUntil] = useState<string | null>(null);
+  const [shareAnnouncement, setShareAnnouncement] = useState("");
   const athlete = view.athletes[0];
   const injuries = view.injuries;
   const guidance = view.functional;
@@ -1475,6 +1487,9 @@ function IdentityTab({
       activeAthleteId,
     );
     setSuccessUntil(expiresAt.toISOString());
+    setShareAnnouncement(
+      `Acesso concedido para Atlântico FC até ${formatDate(expiresAt.toISOString())}.`,
+    );
     setWizardOpen(false);
     setPreviewId(null);
   }
@@ -1676,7 +1691,7 @@ function IdentityTab({
       </Button>
 
       {successUntil && (
-        <div className="success identity-success" role="status">
+        <div className="success identity-success" role="status" aria-live="polite">
           <CircleCheck />
           <div>
             <strong>Acesso concedido até {formatDate(successUntil)}</strong>
@@ -1684,6 +1699,9 @@ function IdentityTab({
           </div>
         </div>
       )}
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {shareAnnouncement}
+      </p>
 
       {wizardOpen && (
         <section className="panel share-wizard">
@@ -1869,7 +1887,14 @@ function IdentityTab({
                     {previewId === share.id ? "Fechar prévia" : "Pré-visualizar como o novo clube"}
                   </Button>
                   {active && (
-                    <Button variant="quiet" size="sm" onClick={() => revokeShare(share.id)}>
+                    <Button
+                      variant="quiet"
+                      size="sm"
+                      onClick={() => {
+                        revokeShare(share.id);
+                        setShareAnnouncement(`Acesso de ${share.club} revogado.`);
+                      }}
+                    >
                       <EyeOff />
                       Revogar
                     </Button>
@@ -2318,7 +2343,7 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
             </article>
           ))}
         </div>
-        <p className="sr-only" role="status" aria-live="polite">
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
           {consentAnnouncement}
         </p>
       </section>
