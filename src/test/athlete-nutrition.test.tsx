@@ -226,6 +226,13 @@ describe("AthleteApp nutrition tab", () => {
     renderAthlete();
     fireEvent.click(screen.getByRole("button", { name: "Alimentação" }));
 
+    expect(screen.getByRole("button", { name: "Uvas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Torrada" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Granola" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suco de laranja" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bebida isotônica" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suco de uva" })).toBeInTheDocument();
+
     const banana = screen.getByRole("button", { name: "Banana" });
     expect(banana).toHaveAttribute("aria-pressed", "false");
     expect(banana.className).toContain("min-h-[44px]");
@@ -248,6 +255,12 @@ describe("AthleteApp nutrition tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pós-treino" }));
     fireEvent.change(screen.getByLabelText("Buscar alimento"), { target: { value: "" } });
     expect(screen.getByRole("heading", { name: "Leite e derivados" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Banana" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Arroz" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Frango" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tofu" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bebida isotônica" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suco de uva" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Iogurte" }));
     fireEvent.click(screen.getByRole("button", { name: "Aveia" }));
     fireEvent.change(screen.getByLabelText("Quantidade de Aveia (g)"), {
@@ -259,6 +272,8 @@ describe("AthleteApp nutrition tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refeições do dia" }));
     expect(screen.getByRole("heading", { name: "Leguminosas" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Feijão" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bebida isotônica" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suco de uva" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Proteínas" })).not.toBeInTheDocument();
 
     await waitFor(() => {
@@ -317,6 +332,12 @@ describe("AthleteApp nutrition tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refeições do dia" }));
 
     const meals = screen.getByRole("group", { name: "Refeição do dia" });
+    expect(screen.getByRole("button", { name: "Pão francês" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Batata-doce" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lentilha" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Grão-de-bico" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Peixe" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suco de laranja" })).toBeInTheDocument();
     for (const mealName of ["Café da manhã", "Almoço", "Lanche", "Jantar", "Ceia"]) {
       expect(within(meals).getByRole("button", { name: mealName })).toBeInTheDocument();
     }
