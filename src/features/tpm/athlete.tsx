@@ -37,6 +37,7 @@ import {
   QrCode,
   Droplets,
   Phone,
+  Search,
   Stethoscope,
   Trash2,
   Utensils,
@@ -1280,13 +1281,19 @@ export function NutritionTab() {
         className="panel athlete-nutrition-recovery"
         aria-labelledby="nutrition-recovery-title"
       >
-        <div>
-          <h2 id="nutrition-recovery-title">Recuperação</h2>
-          <p>Pequenos combinados ajudam a cuidar da sua energia, no seu ritmo.</p>
+        <div className="athlete-nutrition-recovery-copy">
+          <span className="athlete-nutrition-recovery-icon" aria-hidden="true">
+            <HeartPulse size={18} />
+          </span>
+          <div>
+            <h2 id="nutrition-recovery-title">Recuperação</h2>
+            <p>Pequenos combinados ajudam a cuidar da sua energia, no seu ritmo.</p>
+          </div>
         </div>
         <Button
           type="button"
           variant={recoveryAdherence?.completed ? "default" : "outline"}
+          className="min-h-[48px] athlete-nutrition-recovery-action"
           aria-pressed={recoveryAdherence?.completed ?? false}
           onClick={() => toggleMealAdherence("recovery", activeAthleteId)}
         >
@@ -1300,9 +1307,15 @@ export function NutritionTab() {
         className="panel athlete-nutrition-food-log"
         aria-labelledby="nutrition-food-log-title"
       >
-        <div>
-          <h2 id="nutrition-food-log-title">O que você comeu hoje?</h2>
-          <p>Registre o que fez parte do seu dia, sem certo ou errado.</p>
+        <div className="athlete-nutrition-food-heading">
+          <span className="athlete-nutrition-food-heading-icon" aria-hidden="true">
+            <Utensils size={18} />
+          </span>
+          <div>
+            <span className="athlete-nutrition-eyebrow">Seu registro alimentar</span>
+            <h2 id="nutrition-food-log-title">O que você comeu hoje?</h2>
+            <p>Registre o que fez parte do seu dia, sem certo ou errado.</p>
+          </div>
         </div>
         <div className="athlete-nutrition-food-windows" aria-label="Período da alimentação">
           {(Object.keys(FOOD_WINDOW_LABELS) as FoodWindow[]).map((window) => (
@@ -1310,7 +1323,7 @@ export function NutritionTab() {
               key={window}
               type="button"
               variant={foodWindow === window ? "default" : "outline"}
-              className="min-h-[44px]"
+              className="min-h-[44px] athlete-nutrition-food-window"
               aria-pressed={foodWindow === window}
               onClick={() => setFoodWindow(window)}
             >
@@ -1327,7 +1340,7 @@ export function NutritionTab() {
                   key={meal.id}
                   type="button"
                   variant={dailyMealSlot === meal.id ? "default" : "outline"}
-                  className="min-h-[44px]"
+                  className="min-h-[44px] athlete-nutrition-food-meal"
                   aria-pressed={dailyMealSlot === meal.id}
                   onClick={() => setDailyMealSlot(meal.id)}
                 >
@@ -1339,14 +1352,17 @@ export function NutritionTab() {
         )}
         <label className="athlete-nutrition-food-search" htmlFor="nutrition-food-search">
           <span>Buscar alimento</span>
-          <input
-            id="nutrition-food-search"
-            className="input"
-            type="search"
-            value={foodSearch}
-            onChange={(event) => setFoodSearch(event.target.value)}
-            placeholder="Ex.: fruta, pão, iogurte"
-          />
+          <span className="athlete-nutrition-food-search-control">
+            <Search size={17} aria-hidden="true" />
+            <input
+              id="nutrition-food-search"
+              className="input"
+              type="search"
+              value={foodSearch}
+              onChange={(event) => setFoodSearch(event.target.value)}
+              placeholder="Ex.: fruta, pão, iogurte"
+            />
+          </span>
         </label>
         <div className="athlete-nutrition-food-options" aria-label="Alimentos disponíveis">
           {visibleFoodGroups.length ? (
@@ -1362,7 +1378,7 @@ export function NutritionTab() {
                         key={food.id}
                         type="button"
                         variant={isSelected ? "default" : "outline"}
-                        className="min-h-[44px]"
+                        className="min-h-[44px] athlete-nutrition-food-chip"
                         aria-pressed={isSelected}
                         onClick={() => {
                           toggleAthleteFood(
@@ -1428,7 +1444,10 @@ export function NutritionTab() {
           </div>
         )}
         <div className="athlete-nutrition-food-summary">
-          <strong>Seu registro de hoje</strong>
+          <div className="athlete-nutrition-food-summary-heading">
+            <CircleCheck size={17} aria-hidden="true" />
+            <strong>Seu registro de hoje</strong>
+          </div>
           {todayFoodSummary.length ? (
             <ul className="athlete-nutrition-food-summary-list">
               {todayFoodSummary.map((food) => (

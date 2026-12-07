@@ -248,7 +248,9 @@ describe("AthleteApp nutrition tab", () => {
       target: { value: "maçã" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Maçã" }));
-    const foodSummary = screen.getByText("Seu registro de hoje").parentElement!;
+    const foodSummary = screen
+      .getByText("Seu registro de hoje")
+      .closest(".athlete-nutrition-food-summary")!;
     expect(within(foodSummary).getByText("Banana")).toBeInTheDocument();
     expect(within(foodSummary).getByText("Maçã")).toBeInTheDocument();
 
@@ -314,7 +316,9 @@ describe("AthleteApp nutrition tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pré-treino" }));
     expect(screen.getByRole("button", { name: "Banana" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Maçã" })).toHaveAttribute("aria-pressed", "true");
-    const summaryAfterReload = screen.getByText("Seu registro de hoje").parentElement!;
+    const summaryAfterReload = screen
+      .getByText("Seu registro de hoje")
+      .closest(".athlete-nutrition-food-summary")!;
     expect(within(summaryAfterReload).getByText("Banana")).toBeInTheDocument();
     expect(within(summaryAfterReload).getByText("Maçã")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Banana" }));
