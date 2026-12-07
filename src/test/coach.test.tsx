@@ -107,22 +107,22 @@ describe("CoachWorkspace", () => {
     expect(
       screen.getByRole("region", { name: "Parâmetros funcionais do elenco" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Carga da semana \(%\) · Exibindo 4 de 4 atletas/)).toHaveAttribute(
+    expect(screen.getByText(/Carga da semana \(%\) · Exibindo 15 de 15 atletas/)).toHaveAttribute(
       "aria-live",
       "polite",
     );
     fireEvent.click(screen.getByRole("button", { name: "Status funcional" }));
-    expect(screen.getByText(/Status funcional · Exibindo 4 de 4 atletas/)).toBeInTheDocument();
+    expect(screen.getByText(/Status funcional · Exibindo 15 de 15 atletas/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ver resumo em tabela" }));
     const statusTable = screen.getByRole("table", {
       name: "Status funcional no elenco exibido",
     });
     const attentionRow = within(statusTable).getByRole("row", { name: /Atenção/ });
-    expect(within(attentionRow).getByText("25%")).toBeInTheDocument();
+    expect(within(attentionRow).getByText("20%")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Disponibilidade esportiva" }));
     expect(
-      screen.getByText(/Disponibilidade esportiva · Exibindo 4 de 4 atletas/),
+      screen.getByText(/Disponibilidade esportiva · Exibindo 15 de 15 atletas/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("table", { name: "Disponibilidade esportiva no elenco exibido" }),
@@ -130,7 +130,7 @@ describe("CoachWorkspace", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por status" }), {
       target: { value: "Atenção" },
     });
-    expect(screen.getByText(/Exibindo 1 de 4 atletas/)).toBeInTheDocument();
+    expect(screen.getByText(/Exibindo 3 de 15 atletas/)).toBeInTheDocument();
   });
 
   it("shows filtered chart summary, handles an empty filter, and audits table drill-down", () => {
@@ -180,7 +180,7 @@ describe("CoachWorkspace", () => {
         "Nenhuma atleta com este status.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Exibindo 0 de 4 atletas/)).toBeInTheDocument();
+    expect(screen.getByText(/Exibindo 0 de 15 atletas/)).toBeInTheDocument();
   });
 
   it("opens drawer with athlete name when clicking status badge in roster", () => {
