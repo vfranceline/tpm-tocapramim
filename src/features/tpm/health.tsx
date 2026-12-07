@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  ArrowRight,
   Bell,
-  Check,
   Droplets,
   FileText,
   HeartPulse,
@@ -14,7 +12,18 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "./store";
-import { Workspace, PageHeading, LockedCycle, type WorkspaceUser } from "./shared";
+import {
+  Workspace,
+  PageHeading,
+  LockedCycle,
+  HealthAthleteRoster,
+  HealthAthleteSummary,
+  HealthLiveRegion,
+  HealthMetricTile,
+  HealthPageTabs,
+  HealthSectionHeading,
+  type WorkspaceUser,
+} from "./shared";
 import {
   evaluatePsychologySignals,
   hasNutritionCycleConsent,
@@ -398,6 +407,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [nutritionTab, setNutritionTab] = useState<"novo" | "historico">("novo");
   const [expandedPlans, setExpandedPlans] = useState<Record<string, boolean>>({});
+  const [athleteAnnouncement, setAthleteAnnouncement] = useState("");
   const [aiHighlighted, setAiHighlighted] = useState(false);
   const aiBlockRef = useRef<HTMLDivElement | null>(null);
   const aiHighlightTimer = useRef<number | null>(null);
@@ -592,70 +602,71 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
   }
 
   const rosterSection = (
-    <section className="nutrition-roster" aria-labelledby="nutrition-roster-title">
-      <div className="nutrition-roster-heading">
-        <h2 id="nutrition-roster-title">Selecione uma atleta</h2>
-      </div>
-      {view.athletes.length > 0 ? (
-        <div className="nutrition-roster-list">
-          {view.athletes.map((athlete) => (
-            <Button
-              key={athlete.id}
-              type="button"
-              variant="outline"
-              className={`nutrition-athlete-option ${athlete.id === athleteId ? "selected" : ""}`}
-              aria-pressed={athlete.id === athleteId}
-              onClick={() => {
-                setSelectedNutritionAthleteId(athlete.id);
-                setShowAllNutritionCheckIns(false);
-                setAiDraft(null);
-                setAiError(null);
-                setIsEditingDraft(false);
-                setAiApplied(false);
-                setSaveStatus("idle");
-                setSaveMessage(null);
-                logAccess(
-                  {
-                    viewer: viewerStamp,
-                    dataViewed: `Prontuário nutricional de ${athlete.name}`,
-                    event: "viewed",
-                  },
-                  athlete.id,
-                );
-                if (
-                  view.consents.some(
-                    (consent) => consent.athleteId === athlete.id && consent.cycle.nutrition,
-                  )
-                ) {
-                  logAccess(
-                    {
-                      viewer: viewerStamp,
-                      dataViewed: `Registro do ciclo de ${athlete.name}`,
-                      event: "viewed",
-                    },
-                    athlete.id,
-                  );
-                }
-              }}
-            >
-              <span className="nutrition-athlete-avatar">{athlete.initials}</span>
-              <span className="nutrition-athlete-option-copy">
-                <strong>{athlete.name}</strong>
-                <small>
-                  #{athlete.number} · {athlete.position}
-                </small>
-              </span>
-              <ArrowRight size={16} />
-            </Button>
-          ))}
-        </div>
-      ) : (
-        <div className="nutrition-history-empty">
-          Nenhuma atleta disponível para acompanhamento.
-        </div>
-      )}
-    </section>
+    <>
+      <HealthAthleteRoster
+        athletes={view.athletes}
+        selectedId={athleteId}
+        titleId="nutrition-roster-title"
+        onSelect={(athlete) => {
+          setSelectedNutritionAthleteId(athlete.id);
+          setShowAllNutritionCheckIns(false);
+          setAiDraft(null);
+          setAiError(null);
+          setIsEditingDraft(false);
+          setAiApplied(false);
+          setSaveStatus("idle");
+          setSaveMessage(null);
+          setAthleteAnnouncement(`Atleta selecionada: ${athlete.name}.`);
+          logAccess(
+            {
+              viewer: viewerStamp,
+              dataViewed: `Prontuário nutricional de ${athlete.name}`,
+              event: "viewed",
+            },
+            athlete.id,
+          );
+          if (
+            view.consents.some(
+              (consent) => consent.athleteId === athlete.id && consent.cycle.nutrition,
+            )
+          ) {
+            logAccess(
+              {
+                viewer: viewerStamp,
+                dataViewed: `Registro do ciclo de ${athlete.name}`,
+                event: "viewed",
+              },
+              athlete.id,
+            );
+          }
+        }}
+      />
+      <HealthLiveRegion message={athleteAnnouncement} />
+    </>
   );
+
+  const athleteSummaryBanner =
+    selectedNutritionAthlete && athleteId ? (
+      <HealthAthleteSummary
+        initials={selectedNutritionAthlete.initials}
+        name={selectedNutritionAthlete.name}
+        eyebrow="Acompanhamento nutricional"
+        subtitle={`#${selectedNutritionAthlete.number} · ${selectedNutritionAthlete.position}`}
+        meta={
+          <div className="health-athlete-last-checkin">
+            <span>Último check-in</span>
+            {latestCheckIn ? (
+              <strong>
+                {latestCheckIn.day} · disposição {latestCheckIn.energy}/5 · recuperação{" "}
+                {latestCheckIn.recovery}/5
+              </strong>
+            ) : (
+              <strong>Ainda sem check-ins registrados</strong>
+            )}
+          </div>
+        }
+      />
+    ) : null;
 
   if (tab === "hydration") {
     return (
@@ -667,86 +678,81 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
         {rosterSection}
         {selectedNutritionAthlete && athleteId ? (
           <>
-            <section className="panel nutrition-athlete-summary">
-              <span className="nutrition-athlete-avatar large">
-                {selectedNutritionAthlete.initials}
-              </span>
-              <div>
-                <h2>{selectedNutritionAthlete.name}</h2>
-                <p>
-                  #{selectedNutritionAthlete.number} · {selectedNutritionAthlete.position}
-                </p>
-              </div>
-              <div className="nutrition-athlete-last-checkin">
-                <span>Último check-in</span>
-                {latestCheckIn ? (
-                  <strong>
-                    {latestCheckIn.day} · disposição {latestCheckIn.energy}/5 · recuperação{" "}
-                    {latestCheckIn.recovery}/5
-                  </strong>
-                ) : (
-                  <strong>Ainda sem check-ins registrados</strong>
-                )}
-              </div>
-            </section>
-            <div className="nutrition-workspace">
+            {athleteSummaryBanner}
+            <div className="health-workspace">
               <section
-                className="panel nutrition-checkins-section"
+                className="panel health-accent-panel nutrition-checkins-section"
                 aria-labelledby="nutrition-hydration-checkins-title"
               >
-                <div className="nutrition-section-heading">
-                  <h2 id="nutrition-hydration-checkins-title">Check-ins</h2>
-                </div>
+                <HealthSectionHeading
+                  eyebrow="Monitoramento recente"
+                  eyebrowAccent
+                  title="Check-ins"
+                  titleId="nutrition-hydration-checkins-title"
+                />
                 {nutritionCheckIns.length ? (
-                  <div className="nutrition-checkins-list">
-                    {nutritionCheckIns.map((check) => (
-                      <article className="nutrition-checkin" key={check.id}>
-                        <div className="nutrition-checkin-date">
-                          <strong>{check.day}</strong>
-                          {check.hydrationMl !== undefined && (
-                            <span>
-                              <Droplets size={14} />
-                              {check.hydrationMl} ml
-                            </span>
+                  <div className="health-checkins-list">
+                    {nutritionCheckIns.map((check) => {
+                      const energyTone = getCheckInMetricTone(check.energy);
+                      const recoveryTone = getCheckInMetricTone(check.recovery);
+                      return (
+                        <article className="nutrition-checkin" key={check.id}>
+                          <div className="nutrition-checkin-date">
+                            <span className="health-date-badge">{check.day}</span>
+                            {check.hydrationMl !== undefined && (
+                              <span className="nutrition-checkin-sleep">
+                                <Droplets size={14} aria-hidden="true" />
+                                {check.hydrationMl} ml
+                              </span>
+                            )}
+                          </div>
+                          <div className="health-metrics-grid">
+                            <HealthMetricTile
+                              label="Disposição"
+                              value={`${check.energy}/5`}
+                              tone={energyTone}
+                              percent={(check.energy / 5) * 100}
+                            />
+                            <HealthMetricTile
+                              label="Recuperação"
+                              value={`${check.recovery}/5`}
+                              tone={recoveryTone}
+                              percent={(check.recovery / 5) * 100}
+                            />
+                          </div>
+                          {check.nutritionQuestion && (
+                            <p className="nutrition-checkin-question">
+                              <Utensils size={15} aria-hidden="true" />
+                              <span>{check.nutritionQuestion}</span>
+                            </p>
                           )}
-                        </div>
-                        <div className="nutrition-checkin-metrics">
-                          <span>
-                            <small>Disposição</small>
-                            <strong>{check.energy}/5</strong>
-                          </span>
-                          <span>
-                            <small>Recuperação</small>
-                            <strong>{check.recovery}/5</strong>
-                          </span>
-                        </div>
-                        {check.nutritionQuestion && (
-                          <p className="nutrition-checkin-question">
-                            <Utensils size={15} />
-                            <span>{check.nutritionQuestion}</span>
-                          </p>
-                        )}
-                        {check.cycle && cycleGranted && (
-                          <p className="health-checkin-cycle">Ciclo compartilhado: {check.cycle}</p>
-                        )}
-                      </article>
-                    ))}
+                          {check.cycle && cycleGranted && (
+                            <p className="health-checkin-cycle">
+                              Ciclo compartilhado: {check.cycle}
+                            </p>
+                          )}
+                        </article>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="nutrition-history-empty">Ainda sem check-ins.</p>
+                  <p className="health-empty-inline">Ainda sem check-ins.</p>
                 )}
               </section>
               <section className="panel nutrition-history" aria-labelledby="hydration-only-title">
-                <div className="nutrition-section-heading">
-                  <h2 id="hydration-only-title">Hidratação registrada</h2>
-                  <Droplets size={18} />
-                </div>
+                <HealthSectionHeading
+                  eyebrow="Histórico hídrico"
+                  eyebrowAccent
+                  title="Hidratação registrada"
+                  titleId="hydration-only-title"
+                  icon={Droplets}
+                />
                 {hydrationLogs.length ? (
                   <ul className="hydration-history-list">
                     {[...hydrationLogs].reverse().map((log) => (
                       <li key={log.id}>
                         <span>
-                          <Droplets size={15} />
+                          <Droplets size={15} aria-hidden="true" />
                           {formatStoredVolume(log.amountMl) ?? "0"} ml
                         </span>
                         <div>
@@ -760,7 +766,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                     ))}
                   </ul>
                 ) : (
-                  <p className="nutrition-history-empty">Nenhum volume registrado.</p>
+                  <p className="health-empty-inline">Nenhum volume registrado.</p>
                 )}
               </section>
             </div>
@@ -770,8 +776,8 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               adherence={nutritionAdherence}
             />
             {cycleGranted ? (
-              <section className="panel nutrition-cycle-note">
-                <LockKeyhole size={17} />
+              <section className="panel health-cycle-note">
+                <LockKeyhole size={17} aria-hidden="true" />
                 <p>
                   Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
                   Use somente como contexto da conversa nutricional.
@@ -795,64 +801,40 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
       {rosterSection}
       {selectedNutritionAthlete && athleteId ? (
         <>
-          <section className="panel nutrition-athlete-summary">
-            <span className="nutrition-athlete-avatar large">
-              {selectedNutritionAthlete.initials}
-            </span>
-            <div>
-              <h2>{selectedNutritionAthlete.name}</h2>
-              <p>
-                #{selectedNutritionAthlete.number} · {selectedNutritionAthlete.position}
-              </p>
-            </div>
-            <div className="nutrition-athlete-last-checkin">
-              <span>Último check-in</span>
-              {latestCheckIn ? (
-                <strong>
-                  {latestCheckIn.day} · disposição {latestCheckIn.energy}/5 · recuperação{" "}
-                  {latestCheckIn.recovery}/5
-                </strong>
-              ) : (
-                <strong>Ainda sem check-ins registrados</strong>
-              )}
-            </div>
-          </section>
-          <div className="nutrition-page-tabs" role="tablist" aria-label="Seções da nutrição">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={nutritionTab === "novo"}
-              className={`nutrition-page-tab${nutritionTab === "novo" ? " is-active" : ""}`}
-              onClick={() => setNutritionTab("novo")}
-            >
-              <span>Novo atendimento</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={nutritionTab === "historico"}
-              className={`nutrition-page-tab${nutritionTab === "historico" ? " is-active" : ""}`}
-              onClick={() => setNutritionTab("historico")}
-            >
-              <span>Histórico de atendimentos</span>
-              <span className="nutrition-page-tab-badge">{nutritionPlans.length}</span>
-            </button>
-          </div>
+          {athleteSummaryBanner}
+          <HealthPageTabs
+            idPrefix="nutrition-subtab"
+            ariaLabel="Seções da nutrição"
+            activeTab={nutritionTab}
+            onChange={setNutritionTab}
+            tabs={[
+              { id: "novo", label: "Novo atendimento" },
+              {
+                id: "historico",
+                label: "Histórico de atendimentos",
+                count: nutritionPlans.length,
+              },
+            ]}
+          />
           {nutritionTab === "novo" ? (
-            <div className="nutrition-workspace">
-              <div className="nutrition-session-column">
-                <section className="panel nutrition-session-form">
-                  <div className="nutrition-section-heading nutrition-session-heading">
-                    <h2>Registrar atendimento</h2>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="nutrition-ai-shortcut"
-                      onClick={focusAiSuggestionCard}
-                    >
-                      ✨ Sugestão de prontuário com IA
-                    </Button>
-                  </div>
+            <div className="health-workspace">
+              <div className="health-main-column">
+                <section className="panel health-accent-panel nutrition-session-form">
+                  <HealthSectionHeading
+                    eyebrow="Prontuário individual"
+                    eyebrowAccent
+                    title="Registrar atendimento"
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="nutrition-ai-shortcut"
+                        onClick={focusAiSuggestionCard}
+                      >
+                        ✨ Sugestão de prontuário com IA
+                      </Button>
+                    }
+                  />
                   <form
                     noValidate
                     onChange={() => {
@@ -1036,69 +1018,62 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   </form>
                 </section>
               </div>
-              <aside className="nutrition-context-column">
+              <aside className="health-context-column">
                 <section
-                  className="panel nutrition-checkins-section"
+                  className="panel health-accent-panel nutrition-checkins-section"
                   aria-labelledby="nutrition-checkins-title"
                 >
-                  <div className="nutrition-section-heading nutrition-checkins-heading">
-                    <h2 id="nutrition-checkins-title">Check-ins</h2>
-                    {nutritionCheckIns.length > 4 && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="nutrition-checkins-toggle"
-                        onClick={() => setShowAllNutritionCheckIns((visible) => !visible)}
-                      >
-                        {showAllNutritionCheckIns ? "Menos" : "Todos"}
-                      </Button>
-                    )}
-                  </div>
+                  <HealthSectionHeading
+                    eyebrow="Relatos recentes"
+                    eyebrowAccent
+                    title="Check-ins"
+                    titleId="nutrition-checkins-title"
+                    action={
+                      nutritionCheckIns.length > 4 ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="nutrition-checkins-toggle"
+                          onClick={() => setShowAllNutritionCheckIns((visible) => !visible)}
+                        >
+                          {showAllNutritionCheckIns ? "Menos" : "Todos"}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                   {visibleNutritionCheckIns.length ? (
-                    <div className="nutrition-checkins-list">
+                    <div className="health-checkins-list">
                       {visibleNutritionCheckIns.map((check) => {
                         const energyTone = getCheckInMetricTone(check.energy);
                         const recoveryTone = getCheckInMetricTone(check.recovery);
-                        const energyPct = `${(check.energy / 5) * 100}%`;
-                        const recoveryPct = `${(check.recovery / 5) * 100}%`;
                         return (
                           <article className="nutrition-checkin" key={check.id}>
                             <div className="nutrition-checkin-date">
-                              <span className="nutrition-checkin-date-badge">{check.day}</span>
+                              <span className="health-date-badge">{check.day}</span>
                               {check.hydrationMl !== undefined && (
                                 <span className="nutrition-checkin-sleep">
-                                  <Droplets size={14} />
+                                  <Droplets size={14} aria-hidden="true" />
                                   {check.hydrationMl} ml
                                 </span>
                               )}
                             </div>
-                            <div className="nutrition-checkin-metrics">
-                              <div className={`nutrition-checkin-metric is-${energyTone}`}>
-                                <div className="nutrition-checkin-metric-head">
-                                  <small>Disposição</small>
-                                  <strong className="nutrition-metric-pill">
-                                    {check.energy}/5
-                                  </strong>
-                                </div>
-                                <div className="nutrition-metric-bar" aria-hidden="true">
-                                  <span style={{ width: energyPct }} />
-                                </div>
-                              </div>
-                              <div className={`nutrition-checkin-metric is-${recoveryTone}`}>
-                                <div className="nutrition-checkin-metric-head">
-                                  <small>Recuperação</small>
-                                  <strong className="nutrition-metric-pill">
-                                    {check.recovery}/5
-                                  </strong>
-                                </div>
-                                <div className="nutrition-metric-bar" aria-hidden="true">
-                                  <span style={{ width: recoveryPct }} />
-                                </div>
-                              </div>
+                            <div className="health-metrics-grid">
+                              <HealthMetricTile
+                                label="Disposição"
+                                value={`${check.energy}/5`}
+                                tone={energyTone}
+                                percent={(check.energy / 5) * 100}
+                              />
+                              <HealthMetricTile
+                                label="Recuperação"
+                                value={`${check.recovery}/5`}
+                                tone={recoveryTone}
+                                percent={(check.recovery / 5) * 100}
+                              />
                             </div>
                             {check.nutritionQuestion && (
                               <p className="nutrition-checkin-question">
-                                <Utensils size={15} />
+                                <Utensils size={15} aria-hidden="true" />
                                 <span>{check.nutritionQuestion}</span>
                               </p>
                             )}
@@ -1112,17 +1087,20 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                       })}
                     </div>
                   ) : (
-                    <p className="nutrition-history-empty">Ainda sem check-ins.</p>
+                    <p className="health-empty-inline">Ainda sem check-ins.</p>
                   )}
                 </section>
                 <section
                   className="panel nutrition-history"
                   aria-labelledby="hydration-history-title"
                 >
-                  <div className="nutrition-section-heading">
-                    <h2 id="hydration-history-title">Hidratação recente</h2>
-                    <Droplets size={18} />
-                  </div>
+                  <HealthSectionHeading
+                    eyebrow="Consumo hídrico"
+                    eyebrowAccent
+                    title="Hidratação recente"
+                    titleId="hydration-history-title"
+                    icon={Droplets}
+                  />
                   {hydrationLogs.length ? (
                     <ul className="hydration-history-list">
                       {[...hydrationLogs]
@@ -1131,7 +1109,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                         .map((log) => (
                           <li key={log.id}>
                             <span>
-                              <Droplets size={15} />
+                              <Droplets size={15} aria-hidden="true" />
                               {formatStoredVolume(log.amountMl) ?? "0"} ml
                             </span>
                             <div>
@@ -1145,7 +1123,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                         ))}
                     </ul>
                   ) : (
-                    <p className="nutrition-history-empty">Nenhum volume registrado.</p>
+                    <p className="health-empty-inline">Nenhum volume registrado.</p>
                   )}
                 </section>
                 <NutritionAthleteActivity
@@ -1160,10 +1138,13 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               className="panel nutrition-history nutrition-history-tab"
               aria-labelledby="nutrition-plans-title"
             >
-              <div className="nutrition-section-heading">
-                <h2 id="nutrition-plans-title">Atendimentos anteriores</h2>
-                <span className="nutrition-history-count">{nutritionPlans.length}</span>
-              </div>
+              <HealthSectionHeading
+                eyebrow="Prontuário nutricional"
+                eyebrowAccent
+                title="Atendimentos anteriores"
+                titleId="nutrition-plans-title"
+                count={nutritionPlans.length}
+              />
               {nutritionPlans.length ? (
                 <div className="nutrition-history-list">
                   {[...nutritionPlans].reverse().map((plan: NutritionPlan, index) => {
@@ -1269,15 +1250,15 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   })}
                 </div>
               ) : (
-                <p className="nutrition-history-empty">
+                <p className="health-empty-inline">
                   Nenhum atendimento registrado para esta atleta.
                 </p>
               )}
             </section>
           )}
           {cycleGranted ? (
-            <section className="panel nutrition-cycle-note">
-              <LockKeyhole size={17} />
+            <section className="panel health-cycle-note">
+              <LockKeyhole size={17} aria-hidden="true" />
               <p>
                 Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
                 Use somente como contexto da conversa nutricional.
@@ -1311,9 +1292,11 @@ function NutritionAthleteActivity({
 
   return (
     <section className="panel nutrition-athlete-activity">
-      <div className="nutrition-section-heading">
-        <h2>Adesão e dúvidas da atleta</h2>
-      </div>
+      <HealthSectionHeading
+        eyebrow="Retorno da atleta"
+        eyebrowAccent
+        title="Adesão e dúvidas da atleta"
+      />
       <div className="nutrition-athlete-adherence">
         <h3>Janelas de recuperação</h3>
         {adherence.length ? (
@@ -1325,7 +1308,7 @@ function NutritionAthleteActivity({
             </p>
           ))
         ) : (
-          <p className="nutrition-history-empty">Ainda sem registros de adesão.</p>
+          <p className="health-empty-inline">Ainda sem registros de adesão.</p>
         )}
       </div>
       <div className="nutrition-athlete-questions">
@@ -1372,7 +1355,7 @@ function NutritionAthleteActivity({
             </article>
           ))
         ) : (
-          <p className="nutrition-history-empty">Ainda não há dúvidas enviadas.</p>
+          <p className="health-empty-inline">Ainda não há dúvidas enviadas.</p>
         )}
       </div>
     </section>

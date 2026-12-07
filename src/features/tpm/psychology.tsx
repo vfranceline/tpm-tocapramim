@@ -18,10 +18,23 @@ import {
   sleepLabel,
   type AthleteIdentity,
 } from "@/data/demo";
-import { CareNote, EvolutionChart, LockedCycle, PageHeading, type WorkspaceUser } from "./shared";
+import {
+  CareNote,
+  EvolutionChart,
+  HealthAthleteSummary,
+  HealthAvatar,
+  HealthLiveRegion,
+  HealthMetricTile,
+  HealthPageTabs,
+  HealthSectionHeading,
+  LockedCycle,
+  PageHeading,
+  type HealthMetricTone,
+  type WorkspaceUser,
+} from "./shared";
 import { useDemo } from "./store";
 
-type MetricTone = "good" | "moderate" | "alert";
+type MetricTone = HealthMetricTone;
 type PsychFilter = "all" | "signal" | "calm";
 
 function getSleepTone(hours: number): MetricTone {
@@ -54,6 +67,7 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
   const [sanitizedGuidance, setSanitizedGuidance] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [athleteFilter, setAthleteFilter] = useState<PsychFilter>("all");
+  const [athleteAnnouncement, setAthleteAnnouncement] = useState("");
 
   const view = selectForProfile(state, "health", {
     specialty: "psychology",
@@ -108,6 +122,7 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
   function openAthleteDrawer(athlete: AthleteIdentity) {
     setSelectedAthleteId(athlete.id);
     setFeedback(null);
+    setAthleteAnnouncement(`Prontuário sigiloso de ${athlete.name} aberto.`);
     logAccess(
       {
         viewer: viewerStamp,
@@ -171,12 +186,13 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
 
   return (
     <>
+      <HealthLiveRegion message={athleteAnnouncement} />
       <div className="panel psych-confidentiality-banner" role="status">
         <span className="psych-entry-icon">
           <LockKeyhole size={18} aria-hidden="true" />
         </span>
         <div>
-          <span className="psych-eyebrow">Proteção de sigilo · Psicologia Esportiva</span>
+          <span className="health-eyebrow">Proteção de sigilo · Psicologia Esportiva</span>
           <strong>
             Sigilo profissional ativo: notas de acolhimento ficam restritas à Psicologia Esportiva.
           </strong>
@@ -192,21 +208,24 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
             description="Alertas explicáveis de sono, disposição, fadiga mental e estresse pré-jogo."
           />
 
-          <div className="psych-summary-grid" aria-label="Panorama psicossocial do elenco">
+          <div
+            className="health-summary-grid is-3-cols"
+            aria-label="Panorama psicossocial do elenco"
+          >
             <article
-              className={`panel psych-kpi-card ${signals.length > 0 ? "is-alert" : "is-good"}`}
+              className={`panel health-kpi-card ${signals.length > 0 ? "is-alert" : "is-good"}`}
             >
-              <div className="psych-kpi-head">
-                <span className="psych-eyebrow">Monitoramento</span>
-                <span className={`psych-kpi-icon ${signals.length > 0 ? "is-alert" : "is-good"}`}>
+              <div className="health-kpi-head">
+                <span className="health-eyebrow">Monitoramento</span>
+                <span className={`health-kpi-icon ${signals.length > 0 ? "is-alert" : "is-good"}`}>
                   <HeartPulse size={15} aria-hidden="true" />
                 </span>
               </div>
-              <span className="psych-kpi-label">Sinais que pedem escuta</span>
-              <div className="psych-kpi-value-row">
+              <span className="health-kpi-label">Sinais que pedem escuta</span>
+              <div className="health-kpi-value-row">
                 <strong>{String(signals.length).padStart(2, "0")}</strong>
                 <span
-                  className={`psych-metric-pill ${signals.length > 0 ? "is-alert" : "is-good"}`}
+                  className={`health-metric-pill ${signals.length > 0 ? "is-alert" : "is-good"}`}
                 >
                   {signals.length > 0 ? "Escuta ativa" : "Estável"}
                 </span>
@@ -214,17 +233,17 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
               <small>{signals.length === 1 ? "atleta" : "atletas"}</small>
             </article>
 
-            <article className={`panel psych-kpi-card is-${teamSleepTone}`}>
-              <div className="psych-kpi-head">
-                <span className="psych-eyebrow">Recuperação</span>
-                <span className={`psych-kpi-icon is-${teamSleepTone}`}>
+            <article className={`panel health-kpi-card is-${teamSleepTone}`}>
+              <div className="health-kpi-head">
+                <span className="health-eyebrow">Recuperação</span>
+                <span className={`health-kpi-icon is-${teamSleepTone}`}>
                   <Moon size={15} aria-hidden="true" />
                 </span>
               </div>
-              <span className="psych-kpi-label">Sono médio recente</span>
-              <div className="psych-kpi-value-row">
+              <span className="health-kpi-label">Sono médio recente</span>
+              <div className="health-kpi-value-row">
                 <strong>{recentTeamSleep > 0 ? sleepLabel(recentTeamSleep) : "—"}</strong>
-                <span className={`psych-metric-pill is-${teamSleepTone}`}>
+                <span className={`health-metric-pill is-${teamSleepTone}`}>
                   {teamSleepTone === "good"
                     ? "Adequado"
                     : teamSleepTone === "moderate"
@@ -235,35 +254,34 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
               <small>elenco</small>
             </article>
 
-            <article className="panel psych-kpi-card is-data">
-              <div className="psych-kpi-head">
-                <span className="psych-eyebrow">Prontuário</span>
-                <span className="psych-kpi-icon is-data">
+            <article className="panel health-kpi-card is-data">
+              <div className="health-kpi-head">
+                <span className="health-eyebrow">Prontuário</span>
+                <span className="health-kpi-icon is-data">
                   <Sparkles size={15} aria-hidden="true" />
                 </span>
               </div>
-              <span className="psych-kpi-label">Acolhimentos recentes</span>
-              <div className="psych-kpi-value-row">
+              <span className="health-kpi-label">Acolhimentos recentes</span>
+              <div className="health-kpi-value-row">
                 <strong>{String(view.psychologyRecords.length).padStart(2, "0")}</strong>
-                <span className="psych-metric-pill is-moderate">Sigiloso</span>
+                <span className="health-metric-pill is-moderate">Sigiloso</span>
               </div>
               <small>atendimentos</small>
             </article>
           </div>
 
-          <div className="psych-workspace">
-            <div className="psych-main-column">
+          <div className="health-workspace">
+            <div className="health-main-column">
               <section
-                className={`panel psych-accent-panel ${signals.length > 0 ? "is-alert" : ""}`}
+                className={`panel health-accent-panel ${signals.length > 0 ? "is-alert" : ""}`}
                 aria-label="Sinais psicossociais"
               >
-                <div className="psych-section-heading">
-                  <div>
-                    <span className="psych-eyebrow psych-eyebrow-data">Escuta preventiva</span>
-                    <h2>Sinais psicossociais</h2>
-                  </div>
-                  <span className="psych-history-count">{signals.length}</span>
-                </div>
+                <HealthSectionHeading
+                  eyebrow="Escuta preventiva"
+                  eyebrowAccent
+                  title="Sinais psicossociais"
+                  count={signals.length}
+                />
 
                 {signals.length > 0 ? (
                   <div className="psych-signals-list">
@@ -274,9 +292,9 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                         <article className="psych-signal-card" key={athlete.id}>
                           <div className="psych-signal-card-head">
                             <div className="athlete-cell">
-                              <span className="psych-avatar">{athlete.initials}</span>
+                              <HealthAvatar initials={athlete.initials} />
                               <div>
-                                <strong>{athlete.name}</strong>
+                                <h3 className="psych-signal-athlete-name">{athlete.name}</h3>
                                 <span>
                                   #{athlete.number} · {athlete.position}
                                 </span>
@@ -301,38 +319,19 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                             </ul>
                           </div>
 
-                          <div className="psych-metrics-row">
-                            <div className={`psych-metric-tile is-${sleepTone}`}>
-                              <div className="psych-metric-tile-head">
-                                <small>Sono médio</small>
-                                <strong className="psych-metric-pill">
-                                  {sleepLabel(signal.sleepAverage)}
-                                </strong>
-                              </div>
-                              <div className="psych-metric-bar" aria-hidden="true">
-                                <span
-                                  style={{
-                                    width: `${Math.min(100, Math.round((signal.sleepAverage / 9) * 100))}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
-
-                            <div className={`psych-metric-tile is-${energyTone}`}>
-                              <div className="psych-metric-tile-head">
-                                <small>Disposição</small>
-                                <strong className="psych-metric-pill">
-                                  {signal.energyAverage.toFixed(1).replace(".", ",")}/5
-                                </strong>
-                              </div>
-                              <div className="psych-metric-bar" aria-hidden="true">
-                                <span
-                                  style={{
-                                    width: `${Math.min(100, Math.round((signal.energyAverage / 5) * 100))}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
+                          <div className="health-metrics-grid">
+                            <HealthMetricTile
+                              label="Sono médio"
+                              value={sleepLabel(signal.sleepAverage)}
+                              tone={sleepTone}
+                              percent={(signal.sleepAverage / 9) * 100}
+                            />
+                            <HealthMetricTile
+                              label="Disposição"
+                              value={`${signal.energyAverage.toFixed(1).replace(".", ",")}/5`}
+                              tone={energyTone}
+                              percent={(signal.energyAverage / 5) * 100}
+                            />
                           </div>
 
                           {signal.latestEmotionalState && (
@@ -342,8 +341,8 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                             </p>
                           )}
 
-                          <div className="psych-card-footer">
-                            <span className="psych-footer-meta">
+                          <div className="health-card-footer">
+                            <span className="health-footer-meta">
                               Sono médio {sleepLabel(signal.sleepAverage)} · Disposição{" "}
                               {signal.energyAverage.toFixed(1).replace(".", ",")}/5
                             </span>
@@ -357,7 +356,7 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                     })}
                   </div>
                 ) : (
-                  <div className="psych-empty-state">
+                  <div className="health-empty-state">
                     <HeartPulse size={34} />
                     <h3>Nenhum sinal psicossocial ativo.</h3>
                     <p>O elenco segue em acompanhamento.</p>
@@ -366,13 +365,11 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
               </section>
 
               <section className="panel" aria-label="Focos de cuidado da semana">
-                <div className="psych-section-heading">
-                  <div>
-                    <span className="psych-eyebrow">Estratégia semanal</span>
-                    <h2>Focos de cuidado da semana</h2>
-                  </div>
-                  <Activity size={18} aria-hidden="true" />
-                </div>
+                <HealthSectionHeading
+                  eyebrow="Estratégia semanal"
+                  title="Focos de cuidado da semana"
+                  icon={Activity}
+                />
                 <div className="psych-focus-grid">
                   <article className="psych-focus-card">
                     <span className="psych-criteria-label">Pré-jogo</span>
@@ -402,18 +399,17 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
               </section>
             </div>
 
-            <aside className="psych-context-column">
+            <aside className="health-context-column">
               <section
-                className="panel psych-recent-records psych-accent-panel"
+                className="panel psych-recent-records health-accent-panel"
                 aria-label="Escutas e combinados recentes"
               >
-                <div className="psych-section-heading">
-                  <div>
-                    <span className="psych-eyebrow psych-eyebrow-data">Prontuário sigiloso</span>
-                    <h2>Escutas e combinados recentes</h2>
-                  </div>
-                  <LockKeyhole size={18} aria-hidden="true" />
-                </div>
+                <HealthSectionHeading
+                  eyebrow="Prontuário sigiloso"
+                  eyebrowAccent
+                  title="Escutas e combinados recentes"
+                  icon={LockKeyhole}
+                />
 
                 {view.psychologyRecords.length > 0 ? (
                   <div className="psych-recent-list">
@@ -425,10 +421,10 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                         return (
                           <article className="psych-recent-item" key={record.id}>
                             <div className="psych-recent-item-head">
-                              <span className="psych-date-badge">{record.date}</span>
+                              <span className="health-date-badge">{record.date}</span>
                               {record.preGameStress !== undefined && (
                                 <span
-                                  className={`psych-metric-pill is-${getStressTone(record.preGameStress)}`}
+                                  className={`health-metric-pill is-${getStressTone(record.preGameStress)}`}
                                 >
                                   Estresse {record.preGameStress}/5
                                 </span>
@@ -461,7 +457,7 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                       })}
                   </div>
                 ) : (
-                  <p className="small-muted">
+                  <p className="health-empty-inline">
                     Nenhum atendimento registrado ainda. Abra uma atleta para iniciar o
                     acompanhamento.
                   </p>
@@ -479,41 +475,29 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
             description="Sono, bem-estar emocional e diário sigiloso."
           />
 
-          <div className="psych-page-tabs" role="tablist" aria-label="Filtro de atletas">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={athleteFilter === "all"}
-              className={`psych-page-tab${athleteFilter === "all" ? " is-active" : ""}`}
-              onClick={() => setAthleteFilter("all")}
-            >
-              <span>Todas as atletas</span>
-              <span className="psych-page-tab-badge">{view.athletes.length}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={athleteFilter === "signal"}
-              className={`psych-page-tab${athleteFilter === "signal" ? " is-active" : ""}`}
-              onClick={() => setAthleteFilter("signal")}
-            >
-              <span>Escuta sugerida</span>
-              <span className="psych-page-tab-badge">{signals.length}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={athleteFilter === "calm"}
-              className={`psych-page-tab${athleteFilter === "calm" ? " is-active" : ""}`}
-              onClick={() => setAthleteFilter("calm")}
-            >
-              <span>Estáveis</span>
-              <span className="psych-page-tab-badge">{view.athletes.length - signals.length}</span>
-            </button>
-          </div>
+          <HealthPageTabs
+            idPrefix="psych-roster-filter"
+            ariaLabel="Filtro de atletas"
+            activeTab={athleteFilter}
+            onChange={(next) => {
+              setAthleteFilter(next);
+              const label =
+                next === "all"
+                  ? "Todas as atletas"
+                  : next === "signal"
+                    ? "Escuta sugerida"
+                    : "Estáveis";
+              setAthleteAnnouncement(`Filtro aplicado: ${label}.`);
+            }}
+            tabs={[
+              { id: "all", label: "Todas as atletas", count: view.athletes.length },
+              { id: "signal", label: "Escuta sugerida", count: signals.length },
+              { id: "calm", label: "Estáveis", count: view.athletes.length - signals.length },
+            ]}
+          />
 
           {filteredAthletes.length === 0 ? (
-            <div className="panel psych-empty-state">
+            <div className="panel health-empty-state">
               <Users size={34} />
               <h3>Nenhuma atleta neste filtro.</h3>
               <p>Altere o filtro acima para visualizar todo o elenco na Psicologia Esportiva.</p>
@@ -522,7 +506,7 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
               </Button>
             </div>
           ) : (
-            <section className="psych-athlete-grid" aria-label="Elenco na Psicologia Esportiva">
+            <section className="health-athletes-grid" aria-label="Elenco na Psicologia Esportiva">
               {filteredAthletes.map((athlete) => {
                 const checks = view.checkIns.filter((check) => check.athleteId === athlete.id);
                 const latest = checks.at(-1);
@@ -538,17 +522,17 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
 
                 return (
                   <article
-                    className={`panel psych-athlete-card ${
-                      signal ? "psych-accent-panel is-alert" : ""
+                    className={`panel health-athlete-card ${
+                      signal ? "health-accent-panel is-alert" : ""
                     }`}
                     key={athlete.id}
                   >
-                    <div className="psych-signal-card-head">
+                    <div className="health-athlete-card-top">
                       <div className="athlete-cell">
-                        <span className="psych-avatar">{athlete.initials}</span>
+                        <HealthAvatar initials={athlete.initials} />
                         <div>
-                          <strong>{athlete.name}</strong>
-                          <span>
+                          <h2>{athlete.name}</h2>
+                          <span className="health-athlete-sub">
                             #{athlete.number} · {athlete.position}
                           </span>
                         </div>
@@ -558,82 +542,43 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                       </span>
                     </div>
 
-                    <div className="psych-metrics-row">
-                      <div className={`psych-metric-tile is-${sleepTone}`}>
-                        <div className="psych-metric-tile-head">
-                          <small>Sono</small>
-                          <strong className="psych-metric-pill">
-                            {latest ? sleepLabel(latest.sleep) : "—"}
-                          </strong>
-                        </div>
-                        <div className="psych-metric-bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${latest ? Math.min(100, Math.round((latest.sleep / 9) * 100)) : 20}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className={`psych-metric-tile is-${energyTone}`}>
-                        <div className="psych-metric-tile-head">
-                          <small>Disposição</small>
-                          <strong className="psych-metric-pill">
-                            {latest ? `${latest.energy}/5` : "—"}
-                          </strong>
-                        </div>
-                        <div className="psych-metric-bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${latest ? Math.round((latest.energy / 5) * 100) : 20}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className={`psych-metric-tile is-${mentalTone}`}>
-                        <div className="psych-metric-tile-head">
-                          <small>Fadiga mental</small>
-                          <strong className="psych-metric-pill">
-                            {latest?.mentalFatigue !== undefined
-                              ? `${latest.mentalFatigue}/5`
-                              : "—"}
-                          </strong>
-                        </div>
-                        <div className="psych-metric-bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${
-                                latest?.mentalFatigue !== undefined
-                                  ? Math.round((latest.mentalFatigue / 5) * 100)
-                                  : 20
-                              }%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className={`psych-metric-tile is-${stressTone}`}>
-                        <div className="psych-metric-tile-head">
-                          <small>Estresse pré-jogo</small>
-                          <strong className="psych-metric-pill">
-                            {latest?.preGameStress !== undefined
-                              ? `${latest.preGameStress}/5`
-                              : "—"}
-                          </strong>
-                        </div>
-                        <div className="psych-metric-bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${
-                                latest?.preGameStress !== undefined
-                                  ? Math.round((latest.preGameStress / 5) * 100)
-                                  : 20
-                              }%`,
-                            }}
-                          />
-                        </div>
-                      </div>
+                    <div className="health-metrics-grid">
+                      <HealthMetricTile
+                        label="Sono"
+                        value={latest ? sleepLabel(latest.sleep) : "—"}
+                        tone={sleepTone}
+                        percent={latest ? (latest.sleep / 9) * 100 : 20}
+                      />
+                      <HealthMetricTile
+                        label="Disposição"
+                        value={latest ? `${latest.energy}/5` : "—"}
+                        tone={energyTone}
+                        percent={latest ? (latest.energy / 5) * 100 : 20}
+                      />
+                      <HealthMetricTile
+                        label="Fadiga mental"
+                        value={
+                          latest?.mentalFatigue !== undefined ? `${latest.mentalFatigue}/5` : "—"
+                        }
+                        tone={mentalTone}
+                        percent={
+                          latest?.mentalFatigue !== undefined
+                            ? (latest.mentalFatigue / 5) * 100
+                            : 20
+                        }
+                      />
+                      <HealthMetricTile
+                        label="Estresse pré-jogo"
+                        value={
+                          latest?.preGameStress !== undefined ? `${latest.preGameStress}/5` : "—"
+                        }
+                        tone={stressTone}
+                        percent={
+                          latest?.preGameStress !== undefined
+                            ? (latest.preGameStress / 5) * 100
+                            : 20
+                        }
+                      />
                     </div>
 
                     {latest?.emotionalState && (
@@ -643,8 +588,8 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                       </p>
                     )}
 
-                    <div className="psych-card-footer">
-                      <span className="psych-footer-meta">
+                    <div className="health-card-footer">
+                      <span className="health-footer-meta">
                         {recordCount} {recordCount === 1 ? "atendimento" : "atendimentos"}
                       </span>
                       <Button variant="outline" onClick={() => openAthleteDrawer(athlete)}>
@@ -674,49 +619,43 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                 #{activeAthlete.number} · {activeAthlete.position} · Psicologia Esportiva
               </SheetDescription>
 
-              <div className="psych-drawer-stack">
-                <div className="psych-drawer-profile">
-                  <span className="psych-avatar large">{activeAthlete.initials}</span>
-                  <div>
-                    <span className="psych-eyebrow psych-eyebrow-data">
-                      Prontuário sigiloso · Psicologia Esportiva
-                    </span>
-                    <h2>{activeAthlete.name}</h2>
-                    <p>
-                      #{activeAthlete.number} · {activeAthlete.position}
-                    </p>
-                  </div>
-                </div>
+              <div className="health-drawer-stack">
+                <HealthAthleteSummary
+                  initials={activeAthlete.initials}
+                  name={activeAthlete.name}
+                  titleAs="p"
+                  eyebrow="Prontuário sigiloso · Psicologia Esportiva"
+                  subtitle={`#${activeAthlete.number} · ${activeAthlete.position}`}
+                  className="health-drawer-profile"
+                />
 
-                <section className="psych-drawer-card">
-                  <div className="psych-section-heading">
-                    <div>
-                      <span className="psych-eyebrow psych-eyebrow-data">Tendência recente</span>
-                      <h3>Evolução de sono, disposição e estresse</h3>
-                    </div>
-                    <TrendingUp size={18} aria-hidden="true" />
-                  </div>
+                <section className="health-drawer-card">
+                  <HealthSectionHeading
+                    eyebrow="Tendência recente"
+                    eyebrowAccent
+                    title="Evolução de sono, disposição e estresse"
+                    headingLevel="h3"
+                    icon={TrendingUp}
+                  />
                   {athleteChecks.length > 0 ? (
                     <EvolutionChart mode="psychology" checks={athleteChecks} />
                   ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="health-empty-inline">
                       Sem registros recentes de sono ou bem-estar para esta atleta.
                     </p>
                   )}
                 </section>
 
-                <section className="psych-drawer-card">
+                <section className="health-drawer-card">
                   {cycleGranted ? (
                     <div>
-                      <div className="psych-section-heading">
-                        <div>
-                          <span className="psych-eyebrow psych-eyebrow-data">
-                            Compartilhamento autorizado
-                          </span>
-                          <h3>Registro do ciclo autorizado</h3>
-                        </div>
-                        <LockKeyhole size={17} aria-hidden="true" />
-                      </div>
+                      <HealthSectionHeading
+                        eyebrow="Compartilhamento autorizado"
+                        eyebrowAccent
+                        title="Registro do ciclo autorizado"
+                        headingLevel="h3"
+                        icon={LockKeyhole}
+                      />
                       <p className="text-sm text-muted-foreground">
                         Informação compartilhada voluntariamente pela atleta com a Psicologia
                         Esportiva. Não determina diagnóstico nem risco de lesão.
@@ -727,14 +666,14 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                   )}
                 </section>
 
-                <section className="psych-drawer-card psych-accent-panel">
-                  <div className="psych-section-heading">
-                    <div>
-                      <span className="psych-eyebrow psych-eyebrow-data">Sigilo profissional</span>
-                      <h3>Diário confidencial de acolhimento</h3>
-                    </div>
-                    <span className="psych-history-count">{athleteRecords.length}</span>
-                  </div>
+                <section className="health-drawer-card health-accent-panel">
+                  <HealthSectionHeading
+                    eyebrow="Sigilo profissional"
+                    eyebrowAccent
+                    title="Diário confidencial de acolhimento"
+                    headingLevel="h3"
+                    count={athleteRecords.length}
+                  />
                   {athleteRecords.length > 0 ? (
                     <div className="psych-recent-list">
                       {athleteRecords
@@ -743,10 +682,10 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                         .map((record) => (
                           <article className="psych-recent-item" key={record.id}>
                             <div className="psych-recent-item-head">
-                              <span className="psych-date-badge">{record.date}</span>
+                              <span className="health-date-badge">{record.date}</span>
                               {record.preGameStress !== undefined && (
                                 <span
-                                  className={`psych-metric-pill is-${getStressTone(record.preGameStress)}`}
+                                  className={`health-metric-pill is-${getStressTone(record.preGameStress)}`}
                                 >
                                   Estresse pré-jogo {record.preGameStress}/5
                                 </span>
@@ -764,22 +703,20 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                         ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="health-empty-inline">
                       Nenhum registro confidencial salvo ainda para esta atleta.
                     </p>
                   )}
                 </section>
 
-                <section className="psych-drawer-card">
-                  <div className="psych-section-heading">
-                    <div>
-                      <span className="psych-eyebrow psych-eyebrow-data">
-                        Atendimento individual
-                      </span>
-                      <h3>Registrar acolhimento e orientação</h3>
-                    </div>
-                    <HeartPulse size={18} aria-hidden="true" />
-                  </div>
+                <section className="health-drawer-card">
+                  <HealthSectionHeading
+                    eyebrow="Atendimento individual"
+                    eyebrowAccent
+                    title="Registrar acolhimento e orientação"
+                    headingLevel="h3"
+                    icon={HeartPulse}
+                  />
                   <form className="psych-drawer-form" onSubmit={handleSaveSession}>
                     <fieldset className="psych-fieldset psych-fieldset-private">
                       <legend>
