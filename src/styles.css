@@ -1603,6 +1603,7 @@ textarea.input {
   margin-bottom: 18px;
 }
 .phone {
+  position: relative;
   width: 420px;
   max-width: 100%;
   height: min(820px, calc(100svh - 194px));
