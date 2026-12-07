@@ -188,6 +188,42 @@
             gap: 12px
         }
         
+        .icon-sample {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .icon-example {
+            min-height: 112px;
+            border: .5px solid var(--ln);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--sf);
+            color: var(--ink);
+        }
+        
+        .icon-sample svg {
+            width: 24px;
+            height: 24px
+        }
+        
+        .icon-example span {
+            color: var(--mut);
+            font-size: 11px;
+            line-height: 1.2;
+            text-align: center
+        }
+        
+        .card>svg[width="330"] {
+            display: none
+        }
+        
         .dark {
             background: #0F172A;
             color: #F5F1EA;
@@ -208,6 +244,60 @@
             color: var(--mut);
             border-radius: 14px;
             margin-bottom: 8px
+        }
+        
+        .misuse-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px
+        }
+        
+        .misuse-example {
+            min-height: 150px;
+            border: .5px solid var(--ln);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--sf);
+            overflow: hidden
+        }
+        
+        .misuse-example svg {
+            width: 78px;
+            height: 78px
+        }
+        
+        .misuse-example .x-mark {
+            color: var(--ro);
+            font-size: 20px;
+            line-height: 1
+        }
+        
+        .misuse-example .x-label {
+            max-width: 16ch;
+            color: var(--mut);
+            font-size: 11px;
+            line-height: 1.35;
+            text-align: center
+        }
+        
+        .misuse-example.stretched svg {
+            transform: scaleX(1.38)
+        }
+        
+        .misuse-example.rotated svg {
+            transform: rotate(-14deg)
+        }
+        
+        .misuse-example.low-contrast {
+            background: #F3E6D3
+        }
+        
+        .misuse-example.low-contrast svg {
+            opacity: .42
         }
         
         .phone {
@@ -429,6 +519,8 @@
 </symbol>
 
 <symbol id="emb" viewBox="0 0 100 100"><clipPath id="ec"><circle cx="50" cy="50" r="44"/></clipPath><circle cx="50" cy="50" r="44" fill="#18181B"/><circle cx="50" cy="50" r="47.5" fill="none" stroke="#C84673" stroke-width="1.5"/><use href="#sp" x="28.5" y="13" width="9" height="9" style="color:#C84673"/><use href="#sp" x="44" y="8" width="12" height="12" style="color:#1D7A5F"/><use href="#sp" x="62.5" y="13" width="9" height="9" style="color:#2E7DA6"/><use href="#fl" x="26" y="30" width="48" height="48" style="color:#C84673;--bg:#18181B"/></symbol>
+<symbol id="emb-white" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#FFFFFF"/><circle cx="50" cy="50" r="47.5" fill="none" stroke="#C84673" stroke-width="1.5"/><use href="#sp" x="28.5" y="13" width="9" height="9" style="color:#C84673"/><use href="#sp" x="44" y="8" width="12" height="12" style="color:#1D7A5F"/><use href="#sp" x="62.5" y="13" width="9" height="9" style="color:#2E7DA6"/><use href="#fl" x="26" y="30" width="48" height="48" style="color:#C84673;--bg:#FFFFFF"/></symbol>
+<symbol id="emb-cream" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#FAF8F5"/><circle cx="50" cy="50" r="47.5" fill="none" stroke="#C84673" stroke-width="1.5"/><use href="#sp" x="28.5" y="13" width="9" height="9" style="color:#C84673"/><use href="#sp" x="44" y="8" width="12" height="12" style="color:#1D7A5F"/><use href="#sp" x="62.5" y="13" width="9" height="9" style="color:#2E7DA6"/><use href="#fl" x="26" y="30" width="48" height="48" style="color:#C84673;--bg:#FAF8F5"/></symbol>
 </defs></svg>
 
     <!-- CAPA -->
@@ -437,7 +529,7 @@
             <div class="lab">Brandbook · Vol. 01 · 2026</div>
             <div>
                 <div class="lab" style="color:var(--ro);margin-bottom:46px">Hackathon BTX 2026 — Elas em Campo</div>
-                <div class="wm"><span style="color:var(--ro)">TPM</span><br><span style="color:var(--ve);font-size:.42em;">Toca Pra Mim</span></div>
+                <div class="wm"><span style="color:var(--ro)">T</span><span style="color:var(--ve)">P</span><span style="color:var(--az)">M</span><br><span style="color:var(--ro);font-size:.42em;">Toca</span> <span style="color:var(--ve);font-size:.42em;">Pra</span>                    <span style="color:var(--az);font-size:.42em;">Mim</span></div>
                 <p style="margin-top:24px">Ciência do esporte feminino, ciclo e prontidão, com a elegância da Baía de Todos-os-Santos.</p>
             </div>
             <div class="mono">UNEB — THE POWERPUFF GIRLS<br>Salvador, Bahia · Legado Copa Feminina 2027</div>
@@ -457,9 +549,9 @@
             <div class="lab">Conceito</div>
         </div>
         <div>
-            <h2>Manifesto da <em>TPM</em></h2>
-            <p>A TPM não pede licença: sobe, recua e volta. O corpo da atleta também. Toca Pra Mim traduz ciclo menstrual, carga de treino e prevenção de lesões como a de LCA em uma linguagem de cuidado, não de controle. Pra a base e a várzea, onde a ciência
-                raramente chega, a marca entrega evidência com sotaque baiano elegante, sem caricatura.</p>
+            <h2>Manifesto da <em><span style="color:var(--ro)">T</span><span style="color:var(--ve)">P</span><span style="color:var(--az)">M</span></em></h2>
+            <p>TPM transforma sinais do corpo, rotina de treino e acompanhamento em cuidado compartilhado. A plataforma conecta atletas, comissão técnica e profissionais de saúde para enxergar a prontidão, prevenir lesões e tomar decisões mais responsáveis,
+                com privacidade e respeito ao ritmo de cada atleta.</p>
             <div class="grid">
                 <div class="card">
                     <h3 style="color:var(--ro);font-size:30px">Florzinha</h3>
@@ -474,7 +566,7 @@
                     <p>Azul · ciclo, calma e dados.</p>
                 </div>
             </div>
-            <p class="mono" style="margin-top:24px">O trio aparece só como três faíscas e três cores funcionais: homenagem adulta, nunca personagem.</p>
+            <p class="mono" style="margin-top:24px">O trio aparece só como três faíscas e três cores funcionais</p>
         </div>
     </section>
 
@@ -488,31 +580,53 @@
             <h2>Selos &amp; <em>assinatura</em></h2>
             <div class="grid">
                 <div class="card" style="text-align:center;border-radius:200px 200px 24px 24px;padding-top:48px"><svg width="84" viewBox="0 0 100 100"><use href="#emb"/></svg>
-                    <div class="wm" style="font-size:54px;margin-top:10px"><span style="color:var(--ro)">TPM</span><br><span style="color:var(--ve);font-size:.6em">Toca Pra Mim</span></div>
+                    <div class="wm" style="font-size:54px;margin-top:10px"><span style="color:var(--ro)">T</span><span style="color:var(--ve)">P</span><span style="color:var(--az)">M</span><br><span style="color:var(--ro);font-size:.6em">Toca</span> <span style="color:var(--ve);font-size:.6em">Pra</span>                        <span style="color:var(--az);font-size:.6em">Mim</span></div>
                     <div class="lab" style="margin-top:12px">Principal</div>
                 </div>
                 <div class="dark" style="border-radius:200px 200px 24px 24px;padding-top:48px"><svg width="84" viewBox="0 0 100 100"><use href="#emb"/></svg>
-                    <div class="wm" style="font-size:54px;margin-top:10px"><span style="color:#F5F1EA">TPM</span><br><span style="color:#F43F5E;font-size:.6em">Toca Pra Mim</span></div>
+                    <div class="wm" style="font-size:54px;margin-top:10px"><span style="color:#C84673">T</span><span style="color:#1D7A5F">P</span><span style="color:#2E7DA6">M</span><br><span style="color:#C84673;font-size:.6em">Toca</span> <span style="color:#1D7A5F;font-size:.6em">Pra</span> <span style="color:#2E7DA6;font-size:.6em">Mim</span></div>
                     <div class="lab" style="margin-top:12px">Negativa</div>
+                </div>
+                <div class="card" style="text-align:center;padding-top:48px"><svg width="84" viewBox="0 0 100 100"><use href="#emb-white"/></svg>
+                    <div class="wm" style="font-size:54px;margin-top:10px"><span style="color:var(--ro)">T</span><span style="color:var(--ve)">P</span><span style="color:var(--az)">M</span><br><span style="color:var(--ro);font-size:.6em">Toca</span> <span style="color:var(--ve);font-size:.6em">Pra</span>                        <span style="color:var(--az);font-size:.6em">Mim</span></div>
+                    <div class="lab" style="margin-top:12px">Fundo branco · #FFFFFF</div>
+                </div>
+                <div class="card" style="text-align:center;padding-top:48px"><svg width="84" viewBox="0 0 100 100"><use href="#emb-cream"/></svg>
+                    <div class="wm" style="font-size:54px;margin-top:10px"><span style="color:var(--ro)">T</span><span style="color:var(--ve)">P</span><span style="color:var(--az)">M</span><br><span style="color:var(--ro);font-size:.6em">Toca</span> <span style="color:var(--ve);font-size:.6em">Pra</span>                        <span style="color:var(--az);font-size:.6em">Mim</span></div>
+                    <div class="lab" style="margin-top:12px">Fundo claro · #FAF8F5</div>
                 </div>
                 <div class="card" style="text-align:center"><svg width="150" viewBox="0 0 200 200"><path id="c" d="M100 100m-72 0a72 72 0 1 1 144 0a72 72 0 1 1-144 0" fill="none"/><text font-family="Fraunces,serif" font-weight="900" font-size="17" fill="#C84673" letter-spacing="3"><textPath href="#c">TOCA PARA MIM ✦ CIÊNCIA E CICLO ✦</textPath></text><use href="#fl" x="60" y="60" width="80" height="80" style="color:#C84673"/></svg>
                     <div class="lab">Selo circular</div>
                 </div>
-                <div class="card" style="text-align:center"><svg width="120" viewBox="0 0 120 120"><rect x="6" y="6" width="108" height="108" rx="30" fill="#18181B"/><text x="60" y="84" text-anchor="middle" font-family="Fraunces,serif" font-weight="900" font-size="48" fill="#C84673">TPM</text><use href="#sp" x="78" y="20" width="22" height="22" style="color:#1D7A5F"/></svg>
+                <div class="card" style="text-align:center"><svg width="120" viewBox="0 0 120 120"><rect x="6" y="6" width="108" height="108" rx="30" fill="#18181B"/><text x="60" y="84" text-anchor="middle" font-family="Fraunces,serif" font-weight="900" font-size="48"><tspan fill="#C84673">T</tspan><tspan fill="#1D7A5F">P</tspan><tspan fill="#2E7DA6">M</tspan></text><use href="#sp" x="78" y="20" width="22" height="22" style="color:#1D7A5F"/></svg>
                     <div class="lab" style="margin-top:8px">Monograma · ícone de app</div>
                 </div>
             </div>
             <div class="grid">
                 <div class="card">
-                    <div class="lab">Área de proteção</div><svg viewBox="0 0 220 120" width="100%"><rect x="6" y="6" width="208" height="108" rx="14" fill="none" stroke="var(--ro)" stroke-dasharray="3 3"/><svg x="28" y="20" width="80" height="80" viewBox="0 0 100 100"><use href="#emb"/></svg>
-                    <text x="116" y="62" font-family="Fraunces,serif" font-weight="900" font-size="30" fill="#C84673">TPM</text><text x="116" y="86" font-family="Fraunces,serif" font-weight="900" font-size="20" fill="#1D7A5F">Toca Pra Mim</text></svg>
-                    <p>Margem mínima = altura de uma faísca (x).</p>
-                </div>
-                <div class="card">
                     <div class="lab" style="margin-bottom:12px">Usos incorretos</div>
-                    <div class="x">✕ Esticar ou rotacionar o selo</div>
-                    <div class="x">✕ Unir as três faíscas numa só cor</div>
-                    <div class="x">✕ Aplicar sobre foto sem contraste</div>
+                    <div class="misuse-grid">
+                        <div class="misuse-example stretched">
+                            <span class="x-mark">✕</span>
+                            <svg viewBox="0 0 100 100"><use href="#emb"/></svg>
+                            <span class="x-label">Esticar o selo</span>
+                        </div>
+                        <div class="misuse-example rotated">
+                            <span class="x-mark">✕</span>
+                            <svg viewBox="0 0 100 100"><use href="#emb"/></svg>
+                            <span class="x-label">Rotacionar o selo</span>
+                        </div>
+                        <div class="misuse-example">
+                            <span class="x-mark">✕</span>
+                            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#18181B"/><circle cx="50" cy="50" r="47.5" fill="none" stroke="#C84673" stroke-width="1.5"/><use href="#sp" x="28.5" y="13" width="9" height="9" style="color:#C84673"/><use href="#sp" x="44" y="8" width="12" height="12" style="color:#C84673"/><use href="#sp" x="62.5" y="13" width="9" height="9" style="color:#C84673"/><use href="#fl" x="26" y="30" width="48" height="48" style="color:#C84673;--bg:#18181B"/></svg>
+                            <span class="x-label">Unir as faíscas numa só cor</span>
+                        </div>
+                        <div class="misuse-example low-contrast">
+                            <span class="x-mark">✕</span>
+                            <svg viewBox="0 0 100 100"><use href="#emb"/></svg>
+                            <span class="x-label">Usar sem contraste suficiente</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -541,7 +655,7 @@
                 <div class="card">
                     <div class="sw" style="background:#2E7DA6" onclick="copyHex('#2E7DA6')">Azul</div>
                     <div class="mono">#2E7DA6 · RGB 46 125 166</div>
-                    <p>Ciclo, Modo Maré e dados. Dark #38BDF8.</p>
+                    <p>Ciclo, Modo TPM e dados. Dark #38BDF8.</p>
                 </div>
             </div>
             <div class="grid">
@@ -575,7 +689,7 @@
             <h2>Serifa <em>macia</em>, texto limpo</h2>
             <div class="card">
                 <div class="row"><span class="mono">H1 · Fraunces 900 Soft</span><span class="f" style="font-size:60px;color:var(--ro)">Prontidão</span></div>
-                <div class="row"><span class="mono">H2 · Fraunces 900 itálico</span><span class="f" style="font-size:36px;font-style:italic">Modo Maré ativo</span></div>
+                <div class="row"><span class="mono">H2 · Fraunces 900 itálico</span><span class="f" style="font-size:36px;font-style:italic">Modo TPM ativo</span></div>
                 <div class="row"><span class="mono">Corpo · DM Sans 400</span><span>Sua carga desta semana está dentro da faixa segura.</span></div>
                 <div class="row"><span class="mono">Legenda · DM Sans caixa-alta</span><span class="lab">Fase folicular · Dia 9</span></div>
                 <div class="row"><span class="mono">Métrica · JetBrains Mono</span><span class="mono" style="font-size:22px;color:var(--ve)">87% · #1D7A5F</span></div>
@@ -588,78 +702,36 @@
     <section>
         <div>
             <div class="num">05</div>
-            <div class="lab">Ilustração</div>
+            <div class="lab">Iconografia</div>
         </div>
         <div>
-            <h2>Formas cheias, <em>movimento</em></h2>
-            <div class="grid">
-                <div class="card" style="background:#F6E4EB"><svg viewBox="0 0 320 400" style="max-height:330px;margin:auto;display:block;--bg:#F6E4EB"><use href="#fig"/></svg>
-                    <p style="color:#18181B">Atleta em movimento, cabelo como onda.</p>
-                </div>
-                <div class="card"><svg viewBox="0 0 300 220" width="100%"><use href="#lf" x="60" y="60" width="90" height="90" style="color:#1D7A5F"/><use href="#lf" x="150" y="40" width="90" height="90" style="color:#1D7A5F;transform:scaleX(-1);transform-origin:195px 0"/><use href="#fl" x="80" y="20" width="110" height="110" style="color:#C84673"/><use href="#fl" x="190" y="110" width="70" height="70" style="color:#2E7DA6"/><use href="#fl" x="30" y="130" width="60" height="60" style="color:#1D7A5F"/><use href="#sp" x="230" y="20" width="26" height="26" style="color:#C84673"/><use href="#sp" x="30" y="40" width="18" height="18" style="color:#2E7DA6"/></svg>
-                    <p>Flora baiana: flores, folhas e faíscas.</p>
-                </div>
-                <div class="card"><svg viewBox="0 0 300 220" width="100%"><use href="#wv" x="0" y="40" width="300" height="60" style="color:#2E7DA6"/><use href="#wv" x="0" y="80" width="300" height="60" style="color:#1D7A5F"/><use href="#wv" x="0" y="120" width="300" height="60" style="color:#C84673"/></svg>
-                    <p>Ondas em camadas: Modo Maré.</p>
-                </div>
-                <div class="card"><svg viewBox="0 0 300 220" width="100%"><circle cx="150" cy="110" r="84" fill="none" stroke="#1D7A5F" stroke-width="4"/><path d="M66 110h168M150 26v168" stroke="#1D7A5F" stroke-width="2"/><circle cx="150" cy="110" r="22" fill="none" stroke="#1D7A5F" stroke-width="4"/><use href="#sp" x="30" y="10" width="30" height="30" style="color:#C84673"/><use href="#sp" x="64" y="10" width="30" height="30" style="color:#1D7A5F"/><use href="#sp" x="98" y="10" width="30" height="30" style="color:#2E7DA6"/></svg>
-                    <p>Linhas de campo e o trio de faíscas.</p>
-                </div>
-            </div>
+            <h2>Lucide, <em>traço fino</em></h2>
+            <p>Ícones de 24 px, traço 2 px e pontas redondas. Usar uma única cor funcional por contexto.</p>
             <div class="card" style="margin-top:20px">
-                <div class="lab">Iconografia · traço 2px, pontas redondas</div>
-                <svg viewBox="0 0 330 56" width="330" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:12px"><circle cx="28" cy="28" r="18" stroke="#1D7A5F"/><path d="M28 14l10 7-4 12H22l-4-12Z" stroke="#1D7A5F"/><path d="M84 32c8-14 14-14 22 0s14 14 22 0" stroke="#2E7DA6"/><path d="M180 44V12l24 16Z" stroke="#C84673"/><path d="M250 16c-14 4-18 22-4 28 14-4 20-22 4-28Z" stroke="#1D7A5F"/><circle cx="302" cy="28" r="18" stroke="#2E7DA6"/><path d="M302 18v11l7 5" stroke="#2E7DA6"/></svg></div>
-        </div>
-    </section>
-
-    <!-- 06 -->
-    <section>
-        <div>
-            <div class="num">06</div>
-            <div class="lab">Aplicações</div>
-        </div>
-        <div>
-            <h2>Maré em <em>uso</em></h2>
-            <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-                <div class="phone"><svg width="64" viewBox="0 0 100 100" style="margin:12px auto 0;display:block"><use href="#emb"/></svg>
-                    <div class="wm" style="text-align:center;font-size:48px"><span style="color:var(--ro)">maré</span><br><span style="color:var(--ve);font-size:.6em">em campo</span></div>
-                    <p style="text-align:center;font-size:13px;margin:0 auto">Seu corpo tem ritmo. O campo também.</p>
-                    <div style="flex:1"></div>
-                    <button class="btn">Entrar como Atleta</button><button class="btn o">Entrar como Comissão Técnica</button></div>
-                <div class="phone" style="gap:14px">
-                    <div class="lab">Olá, atleta · Dia 9</div>
-                    <div style="display:flex;gap:14px;align-items:center"><svg width="76" viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="none" stroke="var(--ln)" stroke-width="8"/><circle cx="40" cy="40" r="32" fill="none" stroke="var(--ve)" stroke-width="8" stroke-dasharray="175 201" stroke-linecap="round" transform="rotate(-90 40 40)"/></svg>
-                        <div>
-                            <div class="f" style="color:var(--ve);font-size:34px">87%</div>
-                            <div class="lab">Prontidão física</div>
-                        </div>
-                    </div>
-                    <div class="card" style="padding:14px;border-radius:18px">
-                        <div class="lab" style="color:var(--az)">Modo Maré · Folicular</div><svg viewBox="0 0 200 40" width="100%"><use href="#wv" x="0" y="8" width="200" height="32" style="color:var(--az)"/><circle cx="62" cy="14" r="5" fill="var(--ro)"/></svg></div>
-                    <div class="card" style="padding:14px;border-radius:18px">
-                        <div class="lab">Termômetro Dendê · carga invisível</div>
-                        <div class="bar" style="margin:8px 0"><i style="width:68%"></i></div>
-                        <div class="mono">68 / 100 · atenção LCA</div>
-                    </div>
-                    <div class="card" style="padding:14px;border-radius:18px;background:var(--ro);color:#fff;border:0">
-                        <div class="lab" style="color:#fff">Passaporte da Cria</div>
-                        <div class="f" style="font-size:24px;margin-top:4px">Sub-17 · Salvador ✦✦✦</div>
-                    </div>
+                <div class="icon-sample" aria-label="Amostra de ícones Lucide">
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#C84673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 14.06 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 6.06-2.74 7.33"/></svg><span>Bell · Alertas</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#1D7A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Activity · Prontidão</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#C84673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9l1.5-3 3 6 1.5-3h5.78"/></svg><span>HeartPulse · Saúde</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7DA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Target · Objetivos</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7DA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg><span>Calendar · Agenda</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#1D7A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg><span>TrendingUp · Evolução</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7DA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users · Elenco</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7DA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search · Busca</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#1D7A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg><span>Plus · Adicionar</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#C84673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>CircleCheck · Concluído</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7DA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.5-2-5l-5-7-5 7c-1 1.5-2 3-2 5a7 7 0 0 0 7 7Z"/><path d="M12 17v1"/></svg><span>Droplets · Hidratação</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#C84673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Info · Informação</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#1D7A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg><span>LayoutDashboard · Visão</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#2E7DA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/></svg><span>Stethoscope · Saúde</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#C84673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 17V7l9 5Z"/></svg><span>BookOpen · Conteúdo</span></div>
+                    <div class="icon-example"><svg viewBox="0 0 24 24" fill="none" stroke="#1D7A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Clock · Tempo</span></div>
                 </div>
-            </div>
-            <div class="lab" style="margin:40px 0 12px">Slide 16:9 · Demo Day</div>
-            <div class="slide">
-                <div>
-                    <div class="lab" style="color:var(--ro)">Hackathon BTX 2026</div>
-                    <h3 style="margin-top:1.4cqw">Cuidar da <span style="color:var(--az)">maré</span><br>é vencer o <span style="color:var(--ro)">jogo.</span></h3>
-                    <p style="font-size:1.4cqw;margin-top:2cqw">Prontidão, ciclo e carreira em um só ecossistema para a base do futebol feminino.</p>
-                    <div class="mono" style="font-size:1.2cqw;margin-top:2cqw">UNEB — THE POWERPUFF GIRLS</div>
-                </div><svg viewBox="0 0 320 400" style="max-height:100%"><use href="#fig"/></svg></div>
+                <svg viewBox="0 0 330 56" width="330" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:12px"><circle cx="28" cy="28" r="18" stroke="#1D7A5F"/><path d="M28 14l10 7-4 12H22l-4-12Z" stroke="#1D7A5F"/><path d("M84 32c8-14 14-14 22 0s14 14 22 0") stroke="#2E7DA6"/><path d("M180 44V12l24 16Z") stroke="#C84673"/><path d("M250 16c-14 4-18 22-4 28 14-4 20-22 4-28Z") stroke="#1D7A5F"/><circle cx("302") cy("28") r("18") stroke("#2E7DA6")/><path d("M302 ₁₈v₁₁l₇ ₅") stroke("#₂E₇DA6")/></svg></div>
         </div>
     </section>
 
     <section style="display:block;text-align:center"><svg width="56" viewBox="0 0 100 100"><use href="#emb"/></svg>
-        <p class="mono" style="margin:12px auto">MARÉ EM CAMPO · BRANDBOOK 2026 · PDF: Export → PDF</p>
+        <p class="mono" style="margin:12px auto">TPM EM CAMPO · BRANDBOOK 2026 · PDF: Export → PDF</p>
     </section>
 
     <script>
