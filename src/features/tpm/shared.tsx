@@ -83,9 +83,15 @@ export function pageHead(title: string, description: string) {
     ],
   };
 }
-export function Brand() {
-  return (
-    <Link to="/" className="brand" aria-label="TPM — Toca Pra Mim — início">
+export function Brand({
+  onClick,
+  ariaLabel = "TPM — Toca Pra Mim — início",
+}: {
+  onClick?: () => void;
+  ariaLabel?: string;
+}) {
+  const content = (
+    <>
       <span className="brand-icon">
         <svg
           className="brand-mark"
@@ -130,6 +136,18 @@ export function Brand() {
           <span className="brand-letter-blue">Mim</span>
         </span>
       </span>
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className="brand" onClick={onClick} aria-label={ariaLabel}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link to="/" className="brand" aria-label={ariaLabel}>
+      {content}
     </Link>
   );
 }

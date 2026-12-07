@@ -399,7 +399,13 @@ export function AthleteApp() {
             </span>
           </div>
           <div className="phone-toolbar">
-            <Brand />
+            <Brand
+              onClick={() => {
+                setTab("home");
+                setLiveAnnouncement("Aba Início selecionada.");
+              }}
+              ariaLabel="Voltar ao início da atleta"
+            />
             <div className="flex items-center gap-2">
               <AccessibilityMenu compact />
               <span className="avatar">{athlete.initials}</span>
