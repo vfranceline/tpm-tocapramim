@@ -402,7 +402,25 @@ export function AthleteApp() {
             <Brand />
             <div className="flex items-center gap-2">
               <AccessibilityMenu compact />
-              <span className="avatar">{athlete.initials}</span>
+              <button
+                type="button"
+                className="avatar"
+                aria-label={`Abrir perfil de ${athlete.name}`}
+                aria-current={tab === "identity" ? "page" : undefined}
+                onClick={() => {
+                  setTab("identity");
+                  setLiveAnnouncement("Aba Identidade selecionada.");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setTab("identity");
+                    setLiveAnnouncement("Aba Identidade selecionada.");
+                  }
+                }}
+              >
+                {athlete.initials}
+              </button>
             </div>
           </div>
           <div className="phone-content" key={tab}>
