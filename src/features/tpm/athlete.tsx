@@ -1046,7 +1046,10 @@ export function AthleteApp() {
   );
 }
 
-const CYCLE_NUTRITION_GUIDANCE: Record<string, { title: string; tip: string }> = {
+const CYCLE_NUTRITION_GUIDANCE: Record<
+  "Menstrual" | "Folicular" | "Ovulatória" | "Lútea",
+  { title: string; tip: string }
+> = {
   Menstrual: {
     title: "Fase menstrual",
     tip: "Capriche em alimentos ricos em ferro (feijões, folhas escuras, carnes ou leguminosas) combinados com vitamina C, além de magnésio e hidratação regular para apoiar seu conforto e energia.",
@@ -1069,11 +1072,11 @@ const DAILY_HYDRATION_GOAL_ML = 2500;
 
 function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
   const normalized = `${cyclePhase ?? ""} ${cycleLabel ?? ""}`.toLowerCase();
-  if (normalized.includes("menstrual")) return CYCLE_NUTRITION_GUIDANCE.Menstrual;
-  if (normalized.includes("folicular")) return CYCLE_NUTRITION_GUIDANCE.Folicular;
-  if (normalized.includes("ovulat")) return CYCLE_NUTRITION_GUIDANCE.Ovulatória;
+  if (normalized.includes("menstrual")) return CYCLE_NUTRITION_GUIDANCE["Menstrual"];
+  if (normalized.includes("folicular")) return CYCLE_NUTRITION_GUIDANCE["Folicular"];
+  if (normalized.includes("ovulat")) return CYCLE_NUTRITION_GUIDANCE["Ovulatória"];
   if (normalized.includes("lútea") || normalized.includes("lutea"))
-    return CYCLE_NUTRITION_GUIDANCE.Lútea;
+    return CYCLE_NUTRITION_GUIDANCE["Lútea"];
   return {
     title: "Escuta do corpo ao longo do ciclo",
     tip: "Suas necessidades de energia disponível e hidratação variam naturalmente ao longo do mês. Se quiser, registre a fase no check-in para receber dicas alinhadas ao seu momento.",
@@ -1081,26 +1084,44 @@ function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
 }
 
 export function NutritionTab() {
-  const { state, activeAthleteId } = useDemo();
+  const {
+    state,
+    activeAthleteId,
+    logAthleteHydration,
+    toggleMealAdherence,
+    sendNutritionQuestion,
+  } = useDemo();
+  const [nutritionQuestion, setNutritionQuestion] = useState("");
   const view = selectForProfile(state, "athlete", activeAthleteId);
   const athlete = view.athletes[0];
   if (!athlete) return null;
 
+  const todayKey = new Date().toISOString().slice(0, 10);
   const latestHydrationLog = view.hydrationLogs.at(-1);
+  const todayHydrationLogs = view.hydrationLogs.filter(
+    (log) => log.date.slice(0, 10) === todayKey,
+  );
   const latestCheckInHydration = [...view.checkIns]
     .reverse()
     .find((item) => typeof item.hydrationMl === "number" && item.hydrationMl > 0)?.hydrationMl;
-  const dayKey = latestHydrationLog ? latestHydrationLog.date.slice(0, 10) : null;
+  const dayKey = todayHydrationLogs.length
+    ? todayKey
+    : (latestHydrationLog?.date.slice(0, 10) ?? null);
   const loggedHydrationMl = dayKey
     ? view.hydrationLogs
         .filter((log) => log.date.slice(0, 10) === dayKey)
-        .reduce((sum, log) => sum + log.amountMl, 0)
+        .reduce((sum, log) => sum + log.amountMl + (log.baselineMl ?? 0), 0)
     : 0;
   const hasHydrationRecord = loggedHydrationMl > 0 || typeof latestCheckInHydration === "number";
   const hydrationMl = loggedHydrationMl > 0 ? loggedHydrationMl : (latestCheckInHydration ?? 1800);
-  const hydrationLiters = (hydrationMl / 1000).toFixed(1);
+  const hydrationLiters = (Math.round(hydrationMl / 100) / 10).toFixed(1);
   const hydrationGoalLiters = (DAILY_HYDRATION_GOAL_ML / 1000).toFixed(1);
   const hydrationPercent = Math.min(100, Math.round((hydrationMl / DAILY_HYDRATION_GOAL_ML) * 100));
+  const recoveryAdherence = view.nutritionAdherence.find(
+    (item) =>
+      item.date === todayKey && item.window === "recovery" && item.athleteId === activeAthleteId,
+  );
+  const nutritionQuestions = [...view.nutritionQuestions].reverse();
 
   const highLoadWeek = athlete.load >= 115;
   const weeklyFocusTitle = highLoadWeek
@@ -1146,7 +1167,11 @@ export function NutritionTab() {
               </small>
             </div>
           </div>
-          <strong className="athlete-nutrition-hydration-value">
+          <strong
+            className="athlete-nutrition-hydration-value"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {hydrationLiters}L / {hydrationGoalLiters}L
           </strong>
         </div>
@@ -1163,6 +1188,25 @@ export function NutritionTab() {
             style={{ "--hydration-width": `${hydrationPercent}%` } as CSSProperties}
           />
         </div>
+        <div className="flex flex-wrap gap-2 mt-3" aria-label="Registrar hidratação">
+          {[250, 500].map((amountMl) => (
+            <Button
+              key={amountMl}
+              type="button"
+              variant="outline"
+              className="min-h-[44px] min-w-[44px]"
+              onClick={() =>
+                logAthleteHydration(
+                  amountMl,
+                  activeAthleteId,
+                  todayHydrationLogs.length > 0 ? 0 : hydrationMl,
+                )
+              }
+            >
+              +{amountMl}ml
+            </Button>
+          ))}
+        </div>
         <div className="athlete-nutrition-focus">
           <div className="athlete-nutrition-focus-badge">
             <BatteryCharging size={16} />
@@ -1170,6 +1214,26 @@ export function NutritionTab() {
           </div>
           <p>{weeklyFocusNote}</p>
         </div>
+      </section>
+
+      <section
+        className="panel athlete-nutrition-recovery"
+        aria-labelledby="nutrition-recovery-title"
+      >
+        <div>
+          <h2 id="nutrition-recovery-title">Recuperação</h2>
+          <p>Pequenos combinados ajudam a cuidar da sua energia, no seu ritmo.</p>
+        </div>
+        <Button
+          type="button"
+          variant={recoveryAdherence?.completed ? "default" : "outline"}
+          aria-pressed={recoveryAdherence?.completed ?? false}
+          onClick={() => toggleMealAdherence("recovery", activeAthleteId)}
+        >
+          {recoveryAdherence?.completed
+            ? "Reposição pós-treino registrada"
+            : "Fiz minha reposição pós-treino"}
+        </Button>
       </section>
 
       <section className="athlete-nutrition-section" aria-labelledby="nutrition-windows-title">
@@ -1281,6 +1345,54 @@ export function NutritionTab() {
               </li>
             </ul>
           </article>
+        )}
+      </section>
+
+      <section
+        className="panel athlete-nutrition-question-panel"
+        aria-labelledby="nutrition-question-title"
+      >
+        <h2 id="nutrition-question-title">Converse com a Nutrição</h2>
+        <p>Você pode perguntar ou contar como está se sentindo com o plano.</p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            sendNutritionQuestion(nutritionQuestion, activeAthleteId);
+            setNutritionQuestion("");
+          }}
+        >
+          <label className="field">
+            <span>Alguma dúvida ou desconforto com o plano de hoje?</span>
+            <input
+              className="input"
+              value={nutritionQuestion}
+              onChange={(event) => setNutritionQuestion(event.target.value)}
+              placeholder="Escreva sua dúvida ou percepção"
+              maxLength={280}
+              required
+            />
+          </label>
+          <Button type="submit" disabled={!nutritionQuestion.trim()}>
+            Enviar para a nutricionista
+          </Button>
+        </form>
+        {nutritionQuestions.length > 0 && (
+          <div className="athlete-nutrition-question-history" aria-live="polite">
+            {nutritionQuestions.map((question) => (
+              <article key={question.id}>
+                <p>
+                  <MessageCircle size={14} />
+                  <span>{question.message}</span>
+                </p>
+                {question.reply && (
+                  <p className="athlete-nutrition-reply">
+                    <strong>{question.responderName ?? "Nut. Sofia Ribeiro"} respondeu:</strong>
+                    <span>{question.reply}</span>
+                  </p>
+                )}
+              </article>
+            ))}
+          </div>
         )}
       </section>
 

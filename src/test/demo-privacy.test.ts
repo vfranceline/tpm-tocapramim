@@ -7,7 +7,11 @@ import {
   evaluatePsychologySignals,
   migrateDemoState,
   addHydrationLog,
+  logAthleteHydration,
   saveNutritionPlan,
+  sendNutritionQuestion,
+  replyToNutritionQuestion,
+  toggleMealAdherence,
   savePsychologyGuidance,
   savePsychologyRecord,
   saveClinicalRecord,
@@ -277,6 +281,85 @@ describe("athlete privacy controls", () => {
     const psychologyConsent = updateCycleConsent(nutritionConsent, "camila", "psychology", true);
     expect(selectForProfile(psychologyConsent, "psychology").checkIns[0]?.cycle).toBe("Cólicas");
     expect(selectForProfile(psychologyConsent, "medical-physio").checkIns[0]?.cycle).toBe("");
+  });
+
+  it("records athlete hydration, recovery adherence, and nutrition questions for the selected athlete", () => {
+    const seed = createSeed();
+    const hydrated = logAthleteHydration(seed, {
+      id: "hydration-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06T12:00:00.000Z",
+      amountMl: 250,
+    });
+    const completed = toggleMealAdherence(hydrated, {
+      id: "recovery-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06",
+      window: "recovery",
+    });
+    const unchecked = toggleMealAdherence(completed, {
+      id: "recovery-toggle",
+      athleteId: "beatriz",
+      date: "2026-12-06",
+      window: "recovery",
+    });
+    const asked = sendNutritionQuestion(completed, {
+      id: "question-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06T12:05:00.000Z",
+      message: "Senti desconforto leve após o lanche.",
+    });
+    const answered = replyToNutritionQuestion(
+      asked,
+      "question-beatriz",
+      "beatriz",
+      "Obrigada por contar. Vamos conversar sobre uma opção mais confortável.",
+      "2026-12-06T12:10:00.000Z",
+      "Nut. Sofia Ribeiro",
+    );
+
+    expect(hydrated.hydrationLogs.at(-1)).toMatchObject({
+      athleteId: "beatriz",
+      amountMl: 250,
+    });
+    expect(completed.nutritionAdherence).toContainEqual(
+      expect.objectContaining({ athleteId: "beatriz", completed: true }),
+    );
+    expect(unchecked.nutritionAdherence).toContainEqual(
+      expect.objectContaining({ athleteId: "beatriz", completed: false }),
+    );
+    expect(selectForProfile(answered, "athlete", "beatriz").nutritionQuestions[0]?.reply).toContain(
+      "Vamos conversar",
+    );
+    expect(selectForProfile(answered, "nutrition").nutritionQuestions[0]?.message).toContain(
+      "desconforto leve",
+    );
+  });
+
+  it("keeps athlete nutrition questions and adherence private from coaches and psychology", () => {
+    const state = sendNutritionQuestion(createSeed(), {
+      id: "private-nutrition-question",
+      athleteId: "camila",
+      date: "2026-12-06T12:00:00.000Z",
+      message: "PRIVATE_NUTRITION_GI_NOTE",
+    });
+    state.nutritionAdherence.push({
+      id: "private-nutrition-adherence",
+      athleteId: "camila",
+      date: "2026-12-06",
+      window: "recovery",
+      completed: true,
+    });
+
+    const coach = selectForProfile(state, "coach");
+    const psychology = selectForProfile(state, "health", { specialty: "psychology" });
+
+    for (const profile of [coach, psychology]) {
+      expect(JSON.stringify(profile)).not.toContain("PRIVATE_NUTRITION_GI_NOTE");
+      expect("nutritionQuestions" in profile).toBe(false);
+      expect("nutritionAdherence" in profile).toBe(false);
+      expect("hydrationLogs" in profile).toBe(false);
+    }
   });
 
   it("keeps psychology notes confidential from every other profile", () => {

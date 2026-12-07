@@ -46,7 +46,9 @@ import {
   sleepLabel,
   type Athlete,
   type HealthSpecialtyKey,
+  type NutritionAdherence,
   type NutritionPlan,
+  type NutritionQuestion,
   type Status,
 } from "@/data/demo";
 import { PsychologyView } from "./psychology";
@@ -1082,6 +1084,10 @@ function NutritionWorkspace({
     .reverse();
   const nutritionPlans = view.nutritionPlans.filter((plan) => plan.athleteId === athleteId);
   const hydrationLogs = view.hydrationLogs.filter((log) => log.athleteId === athleteId);
+  const nutritionQuestions = view.nutritionQuestions.filter(
+    (question) => question.athleteId === athleteId,
+  );
+  const nutritionAdherence = view.nutritionAdherence.filter((item) => item.athleteId === athleteId);
   const cycleGranted = view.consents.some(
     (consent) => consent.athleteId === athleteId && consent.cycle.nutrition,
   );
@@ -1255,6 +1261,9 @@ function NutritionWorkspace({
                             {new Date(log.date).toLocaleString("pt-BR")}
                           </time>
                           {log.note && <small>{log.note}</small>}
+                          {log.baselineMl ? (
+                            <small>Referência inicial: {log.baselineMl} ml</small>
+                          ) : null}
                         </div>
                       </li>
                     ))}
@@ -1264,6 +1273,11 @@ function NutritionWorkspace({
                 )}
               </section>
             </div>
+            <NutritionAthleteActivity
+              athleteId={athleteId}
+              questions={nutritionQuestions}
+              adherence={nutritionAdherence}
+            />
             {cycleGranted ? (
               <section className="panel nutrition-cycle-note">
                 <LockKeyhole size={17} />
@@ -1544,6 +1558,9 @@ function NutritionWorkspace({
                               {new Date(log.date).toLocaleString("pt-BR")}
                             </time>
                             {log.note && <small>{log.note}</small>}
+                            {log.baselineMl ? (
+                              <small>Referência inicial: {log.baselineMl} ml</small>
+                            ) : null}
                           </div>
                         </li>
                       ))}
@@ -1552,6 +1569,11 @@ function NutritionWorkspace({
                   <p className="nutrition-history-empty">Nenhum volume registrado.</p>
                 )}
               </section>
+              <NutritionAthleteActivity
+                athleteId={athleteId}
+                questions={nutritionQuestions}
+                adherence={nutritionAdherence}
+              />
             </aside>
           </div>
           {cycleGranted ? (
@@ -1568,6 +1590,98 @@ function NutritionWorkspace({
         </>
       ) : null}
     </>
+  );
+}
+
+function NutritionAthleteActivity({
+  athleteId,
+  questions,
+  adherence,
+}: {
+  athleteId: string;
+  questions: NutritionQuestion[];
+  adherence: NutritionAdherence[];
+}) {
+  const { replyNutritionQuestion } = useDemo();
+  const [replies, setReplies] = useState<Record<string, string>>({});
+  const adherenceLabels: Record<NutritionAdherence["window"], string> = {
+    recovery: "Reposição pós-treino",
+    "pre-training": "Refeição pré-treino",
+    "post-training": "Refeição pós-treino",
+  };
+
+  return (
+    <section className="panel nutrition-athlete-activity">
+      <div className="nutrition-section-heading">
+        <div>
+          <span className="nutrition-eyebrow">Acompanhamento</span>
+          <h2>Adesão e dúvidas da atleta</h2>
+        </div>
+      </div>
+      <div className="nutrition-athlete-adherence">
+        <h3>Janelas de recuperação</h3>
+        {adherence.length ? (
+          [...adherence].reverse().map((item) => (
+            <p key={item.id}>
+              <span>{adherenceLabels[item.window]}</span>
+              <strong>{item.completed ? "Concluída" : "Não marcada"}</strong>
+              <time dateTime={item.date}>{item.date}</time>
+            </p>
+          ))
+        ) : (
+          <p className="nutrition-history-empty">Ainda sem registros de adesão.</p>
+        )}
+      </div>
+      <div className="nutrition-athlete-questions">
+        <h3>Dúvidas e percepções</h3>
+        {questions.length ? (
+          [...questions].reverse().map((question) => (
+            <article key={question.id}>
+              <time dateTime={question.date}>
+                {new Date(question.date).toLocaleString("pt-BR")}
+              </time>
+              <p>{question.message}</p>
+              {question.reply ? (
+                <p className="nutrition-athlete-answer">
+                  <strong>{question.responderName ?? "Nut. Sofia Ribeiro"}:</strong>{" "}
+                  {question.reply}
+                </p>
+              ) : (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    replyNutritionQuestion(question.id, replies[question.id] ?? "", athleteId);
+                    setReplies((current) => ({ ...current, [question.id]: "" }));
+                  }}
+                >
+                  <label className="field" htmlFor={`nutrition-reply-${question.id}`}>
+                    <span>Resposta para a atleta</span>
+                    <input
+                      id={`nutrition-reply-${question.id}`}
+                      className="input"
+                      value={replies[question.id] ?? ""}
+                      onChange={(event) =>
+                        setReplies((current) => ({
+                          ...current,
+                          [question.id]: event.target.value,
+                        }))
+                      }
+                      placeholder="Escreva uma orientação acolhedora"
+                      required
+                    />
+                  </label>
+                  <Button type="submit" disabled={!(replies[question.id] ?? "").trim()}>
+                    Enviar resposta
+                  </Button>
+                </form>
+              )}
+            </article>
+          ))
+        ) : (
+          <p className="nutrition-history-empty">Ainda não há dúvidas enviadas.</p>
+        )}
+      </div>
+    </section>
   );
 }
 
