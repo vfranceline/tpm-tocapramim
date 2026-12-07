@@ -71,6 +71,12 @@ export const profiles = [
     description: "Triagem de sinais, prontuário e orientação de cuidado.",
   },
 ];
+type VisualProfile = "athlete" | "coach" | "health";
+function toVisualProfile(profile?: Profile): VisualProfile | undefined {
+  if (profile === "medical-physio") return "health";
+  if (profile === "athlete" || profile === "coach") return profile;
+  return undefined;
+}
 export function pageHead(title: string, description: string) {
   return {
     meta: [
@@ -159,25 +165,27 @@ export function DemoLabel() {
     </span>
   );
 }
-export function SkipLink() {
+export function SkipLink({ profile }: { profile?: Profile }) {
   return (
-    <a href="#main-content" className="skip-link">
+    <a href="#main-content" className="skip-link" data-profile={toVisualProfile(profile)}>
       Pular para o conteúdo principal
     </a>
   );
 }
 export function Header({ profile, profileLabel }: { profile?: Profile; profileLabel?: string }) {
   const selected = profiles.find((p) => p.key === profile);
+  const ProfileIcon = selected?.icon;
   return (
     <>
-      <SkipLink />
-      <header className="app-header">
+      <SkipLink profile={profile} />
+      <header className="app-header" data-profile={toVisualProfile(profile)}>
         <div className="header-left">
           <Brand />
           {profile && (
             <>
               <span className="header-divider" />
               <span className="header-context text-sm text-muted-foreground">
+                {ProfileIcon && <ProfileIcon className="header-profile-icon" aria-hidden="true" />}
                 {profileLabel ?? selected?.label}
               </span>
             </>
@@ -375,6 +383,7 @@ export function Workspace({
       ];
   const tabs = customTabs ?? defaultTabs;
   const resolvedProfileLabel = profileLabel ?? (health ? resolvedUser.role : undefined);
+  const ProfileIcon = profiles.find((item) => item.key === profile)?.icon;
   const [tabAnnouncement, setTabAnnouncement] = useState("");
   return (
     <>
@@ -382,9 +391,10 @@ export function Workspace({
         profile={profile}
         {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})}
       />
-      <div className="workspace">
+      <div className="workspace" data-profile={toVisualProfile(profile)}>
         <aside className="sidebar">
           <p className="sidebar-label">
+            {ProfileIcon && <ProfileIcon aria-hidden="true" />}
             {sidebarLabel ?? (health ? "Cuidado e acompanhamento" : "Gestão do elenco")}
           </p>
           <nav aria-label="Navegação principal">

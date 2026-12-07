@@ -404,7 +404,7 @@ export function AthleteApp() {
   return (
     <>
       <Header profile="athlete" />
-      <main id="main-content" tabIndex={-1} className="athlete-stage">
+      <main id="main-content" tabIndex={-1} className="athlete-stage" data-profile="athlete">
         <div className="stage-label flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <Footprints size={14} />
