@@ -53,11 +53,16 @@ describe("nutrition workspace", () => {
       );
     });
 
-    expect(await screen.findByText("Consulta de retorno")).toBeInTheDocument();
     expect(screen.getByText("Atendimento salvo com sucesso.")).toBeInTheDocument();
     expect(screen.getByLabelText("Foco do atendimento")).toHaveValue("");
     expect(screen.getByLabelText("Orientações e combinados")).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("tab", { name: /Histórico de atendimentos/ }));
+    expect(await screen.findByText("Consulta de retorno")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Novo atendimento/ }));
     fireEvent.click(screen.getByRole("button", { name: /Camila S\./ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Histórico de atendimentos/ }));
     expect(screen.queryByText("Consulta de retorno")).not.toBeInTheDocument();
   });
 
@@ -101,8 +106,9 @@ describe("nutrition workspace", () => {
         screen.getByRole("button", { name: "Salvar atendimento" }).closest("form")!,
       );
 
-      expect(await screen.findByText("Atendimento sem randomUUID")).toBeInTheDocument();
       expect(screen.getByText("Atendimento salvo com sucesso.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("tab", { name: /Histórico de atendimentos/ }));
+      expect(await screen.findByText("Atendimento sem randomUUID")).toBeInTheDocument();
 
       const state = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as {
         nutritionPlans: Array<{ id: string; title: string }>;
