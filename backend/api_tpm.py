@@ -1,6 +1,7 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).with_name(".env"))
 import json
 import joblib
 import pandas as pd
@@ -11,17 +12,25 @@ from google import genai
 
 app = FastAPI(title="TPM - Motor Preventivo e Nutricional")
 
-# Permite que o seu protótipo (React/Vite/HTML) acesse a API localmente
+frontend_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "FRONTEND_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://tpm-toca-pra-mim.lovable.app",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=frontend_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Carrega o modelo Random Forest treinado
-artefato = joblib.load("modelo_tpm.joblib")
+artefato = joblib.load(Path(__file__).with_name("modelo_tpm.joblib"))
 modelo = artefato["modelo"]
 colunas_treino = artefato["colunas"]
 mapa_risco = {0: "Baixo", 1: "Atenção", 2: "Alto"}

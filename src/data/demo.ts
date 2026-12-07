@@ -164,6 +164,7 @@ export type NutritionalRisk = {
 };
 export type NutritionDraft = {
   id: string;
+  backendId?: number;
   athleteId: string;
   atleta_nome?: string;
   nome_atleta?: string;
