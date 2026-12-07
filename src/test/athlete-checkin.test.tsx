@@ -191,8 +191,59 @@ describe("AthleteApp check-in stepper", () => {
       expect(latest?.cyclePhase).toBe("");
       expect(latest?.cycleSymptoms).toEqual([]);
       expect(latest?.cycleIntensity).toBeUndefined();
+      expect(latest?.hormonalFatigueImpact).toBeUndefined();
       expect(latest?.cycleOther).toBe("");
     });
+  });
+
+  it("records optional hormonal fatigue impact with aria-pressed and aria-live announcements", async () => {
+    renderAthlete();
+    openCheckInFlow();
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /continuar/i }));
+
+    const moderateBtn = screen.getByRole("button", { name: "Moderado" });
+    const noneBtn = screen.getByRole("button", { name: "Nenhum" });
+    expect(moderateBtn).toHaveAttribute("aria-pressed", "false");
+    expect(noneBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(moderateBtn);
+    expect(moderateBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Impacto do ciclo na fadiga: Moderado.")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+
+    // Clicking again clears optional selection
+    fireEvent.click(moderateBtn);
+    expect(moderateBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Seleção de impacto do ciclo removida.")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
+
+    // Select Intenso and submit
+    const intenseBtn = screen.getByRole("button", { name: "Intenso" });
+    fireEvent.click(intenseBtn);
+    expect(intenseBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /^enviar check-in$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Check-in registrado." }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("tpm-demo-v2") ?? "{}") as DemoState;
+      const latest = saved.checkIns.at(-1);
+      expect(latest?.hormonalFatigueImpact).toBe(3);
+      expect(latest?.cycle).toContain("Impacto na fadiga: Intenso");
+    });
+
+    // After check-in, Camila (who has sustained high fatigue in seed) now sees the care card
+    fireEvent.click(screen.getByRole("button", { name: /^Voltar ao início$/ }));
+    expect(
+      screen.getByRole("article", { name: "Cuidado com fadiga no ciclo" }),
+    ).toBeInTheDocument();
   });
 
   it("resets all check-in fields, steps, and observations for a clean second check-in", () => {

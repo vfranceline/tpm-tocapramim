@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -48,7 +48,15 @@ import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
-import { sleepLabel, selectForProfile, type Athlete, type ClubShareSections } from "@/data/demo";
+import {
+  HORMONAL_FATIGUE_IMPACT_LABELS,
+  sleepLabel,
+  selectForProfile,
+  type Athlete,
+  type ClubShareSections,
+  type HormonalFatigueImpact,
+  type HormonalFatigueSignal,
+} from "@/data/demo";
 type Tab = "home" | "checkin" | "nutrition" | "history" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
 
@@ -222,10 +230,18 @@ export function AthleteApp() {
   const [cycleSymptoms, setCycleSymptoms] = useState<string[]>([]);
   const [cycleIntensity, setCycleIntensity] = useState(1);
   const [cycleOther, setCycleOther] = useState("");
+  const [hormonalFatigueImpact, setHormonalFatigueImpact] = useState<
+    HormonalFatigueImpact | undefined
+  >(undefined);
+  const [privacyReturnTab, setPrivacyReturnTab] = useState<"home" | "history" | "identity">(
+    "identity",
+  );
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const phoneContentRef = useRef<HTMLDivElement | null>(null);
   const athlete = view.athletes[0];
   const athleteId = athlete?.id;
   const checks = view.checkIns ?? [];
+  const activeHormonalSignal = view.hormonalFatigueSignals[0] ?? null;
   const guidance = view.functional.slice().reverse();
   if (!athlete) return null;
   const firstName = athlete.name.split(" ")[0] ?? athlete.name;
@@ -264,6 +280,12 @@ export function AthleteApp() {
     setCycleSymptoms([]);
     setCycleIntensity(1);
     setCycleOther("");
+    setHormonalFatigueImpact(undefined);
+  }
+  function openPrivacyFrom(source: "home" | "history" | "identity") {
+    setPrivacyReturnTab(source);
+    setTab("privacy");
+    setLiveAnnouncement("Aba Privacidade selecionada.");
   }
   function openCheckIn() {
     if (sent) resetCheckInForm();
@@ -277,6 +299,7 @@ export function AthleteApp() {
       if (recoveryObservation.trim()) setShowRecoveryObs(true);
     }
     setStep(nextStep);
+    phoneContentRef.current?.scrollTo?.({ top: 0 });
   }
   function handleHoursChange(nextHours: string) {
     setHours(nextHours);
@@ -313,6 +336,9 @@ export function AthleteApp() {
           cyclePhase ? `Fase: ${cyclePhase}` : "",
           cycleSymptoms.length ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
           cycleSymptoms.length ? `Intensidade: ${cycleIntensity}/5` : "",
+          hormonalFatigueImpact !== undefined
+            ? `Impacto na fadiga: ${HORMONAL_FATIGUE_IMPACT_LABELS[hormonalFatigueImpact]}`
+            : "",
           trimmedCycleOther ? `Outro: ${trimmedCycleOther}` : "",
         ]
           .filter(Boolean)
@@ -339,6 +365,7 @@ export function AthleteApp() {
             ...(cyclePhase ? { cyclePhase } : {}),
             ...(cycleSymptoms.length ? { cycleSymptoms } : {}),
             ...(cycleSymptoms.length ? { cycleIntensity } : {}),
+            ...(hormonalFatigueImpact !== undefined ? { hormonalFatigueImpact } : {}),
             ...(trimmedCycleOther ? { cycleOther: trimmedCycleOther } : {}),
           }
         : {
@@ -350,6 +377,7 @@ export function AthleteApp() {
     resetCheckInForm();
     setSent(true);
     setLiveAnnouncement("Check-in registrado com sucesso.");
+    phoneContentRef.current?.scrollTo?.({ top: 0 });
   }
   function toggleRegion(region: string) {
     setRegions((selected) => {
@@ -411,7 +439,7 @@ export function AthleteApp() {
               <span className="avatar">{athlete.initials}</span>
             </div>
           </div>
-          <div className="phone-content" key={tab}>
+          <div className="phone-content" key={tab} ref={phoneContentRef}>
             {tab === "home" && (
               <div className="fade-in">
                 <div className="flex items-center justify-between">
@@ -460,6 +488,12 @@ export function AthleteApp() {
                   Fazer check-in de hoje
                   <ArrowRight className="ml-auto" />
                 </Button>
+                {activeHormonalSignal && (
+                  <HormonalFatigueCareCard
+                    signal={activeHormonalSignal}
+                    onOpenPrivacy={() => openPrivacyFrom("home")}
+                  />
+                )}
                 <h2 className="phone-section-title">
                   <HeartPulse />
                   Quem cuida de você
@@ -903,6 +937,44 @@ export function AthleteApp() {
                               />
                             </label>
                           )}
+                          <div className="hormonal-impact-group">
+                            <span id="hormonal-impact-label" className="field-label">
+                              Impacto do ciclo na fadiga/disposição (opcional)
+                            </span>
+                            <p className="hormonal-impact-hint">
+                              Se preferir, deixe sem seleção ou pule esta etapa.
+                            </p>
+                            <div
+                              className="hormonal-impact-options"
+                              role="group"
+                              aria-labelledby="hormonal-impact-label"
+                            >
+                              {([0, 1, 2, 3] as const).map((level) => {
+                                const label = HORMONAL_FATIGUE_IMPACT_LABELS[level];
+                                const selected = hormonalFatigueImpact === level;
+                                return (
+                                  <Button
+                                    key={level}
+                                    type="button"
+                                    variant="outline"
+                                    className={`hormonal-impact-button ${selected ? "selected" : ""}`}
+                                    aria-pressed={selected}
+                                    onClick={() => {
+                                      const next = selected ? undefined : level;
+                                      setHormonalFatigueImpact(next);
+                                      setLiveAnnouncement(
+                                        next !== undefined
+                                          ? `Impacto do ciclo na fadiga: ${label}.`
+                                          : "Seleção de impacto do ciclo removida.",
+                                      );
+                                    }}
+                                  >
+                                    {label}
+                                  </Button>
+                                );
+                              })}
+                            </div>
+                          </div>
                         </div>
                         <div className="checkin-final-actions">
                           <Button type="submit" size="lg" className="w-full">
@@ -997,16 +1069,33 @@ export function AthleteApp() {
                   </div>
                   <p>Último registro do ciclo: {checks.at(-1)?.cycle || "Não informado"}.</p>
                 </div>
+                {activeHormonalSignal && (
+                  <HormonalFatigueCareCard
+                    signal={activeHormonalSignal}
+                    onOpenPrivacy={() => openPrivacyFrom("history")}
+                  />
+                )}
                 <CareNote className="phone-care-note" />
               </div>
             )}
             {tab === "identity" && (
               <IdentityTab
                 onOpenWallet={() => setTab("wallet")}
-                onOpenPrivacy={() => setTab("privacy")}
+                onOpenPrivacy={() => openPrivacyFrom("identity")}
               />
             )}
-            {tab === "privacy" && <PrivacyTab onBack={() => setTab("identity")} />}
+            {tab === "privacy" && (
+              <PrivacyTab
+                onBack={() => setTab(privacyReturnTab)}
+                backLabel={
+                  privacyReturnTab === "home"
+                    ? "Voltar ao início"
+                    : privacyReturnTab === "history"
+                      ? "Voltar ao histórico"
+                      : "Voltar à identidade"
+                }
+              />
+            )}
             {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}
           </div>
           <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -1095,9 +1184,7 @@ export function NutritionTab() {
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const latestHydrationLog = view.hydrationLogs.at(-1);
-  const todayHydrationLogs = view.hydrationLogs.filter(
-    (log) => log.date.slice(0, 10) === todayKey,
-  );
+  const todayHydrationLogs = view.hydrationLogs.filter((log) => log.date.slice(0, 10) === todayKey);
   const latestCheckInHydration = [...view.checkIns]
     .reverse()
     .find((item) => typeof item.hydrationMl === "number" && item.hydrationMl > 0)?.hydrationMl;
@@ -2105,7 +2192,52 @@ function WalletTab({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function PrivacyTab({ onBack }: { onBack: () => void }) {
+function HormonalFatigueCareCard({
+  signal,
+  onOpenPrivacy,
+}: {
+  signal: HormonalFatigueSignal;
+  onOpenPrivacy: () => void;
+}) {
+  return (
+    <article className="panel hormonal-care-card" aria-label="Cuidado com fadiga no ciclo">
+      <div className="hormonal-care-head">
+        <span className="hormonal-care-eyebrow">
+          <HeartPulse size={15} aria-hidden="true" />
+          Cuidado com fadiga no ciclo
+        </span>
+        {signal.latestImpactLabel && (
+          <span className="hormonal-care-pill">Impacto {signal.latestImpactLabel}</span>
+        )}
+      </div>
+      <p className="hormonal-care-summary">{signal.summary}</p>
+      <ul className="hormonal-care-list">
+        {signal.recommendations.map((tip) => (
+          <li key={tip}>{tip}</li>
+        ))}
+      </ul>
+      <p className="hormonal-care-disclaimer">{signal.disclaimer}</p>
+      <Button
+        type="button"
+        variant="outline"
+        className="hormonal-care-privacy-btn"
+        onClick={onOpenPrivacy}
+      >
+        <ShieldCheck size={16} aria-hidden="true" />
+        <span>Revisar permissões em Privacidade e LGPD</span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Button>
+    </article>
+  );
+}
+
+export function PrivacyTab({
+  onBack,
+  backLabel = "Voltar à identidade",
+}: {
+  onBack: () => void;
+  backLabel?: string;
+}) {
   const { state, activeAthleteId, setCycleConsent, logAccess, reset } = useDemo();
   const [consentAnnouncement, setConsentAnnouncement] = useState("");
   const view = selectForProfile(state, "athlete", activeAthleteId);
@@ -2223,10 +2355,10 @@ export function PrivacyTab({ onBack }: { onBack: () => void }) {
         variant="ghost"
         className="privacy-back-button"
         onClick={onBack}
-        aria-label="Voltar à identidade"
+        aria-label={backLabel}
       >
         <ArrowLeft />
-        Voltar à identidade
+        {backLabel}
       </Button>
       <div className="identity-heading">
         <span className="identity-mark">
