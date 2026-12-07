@@ -2,6 +2,31 @@ export type Profile = "athlete" | "coach" | "medical-physio" | "psychology" | "n
 export type HealthSpecialtyKey = "physio" | "medical" | "psychology" | "nutrition";
 export type CycleSpecialty = "medicalPhysio" | "psychology" | "nutrition";
 export type CycleConsentMatrix = Record<CycleSpecialty, boolean>;
+export type HormonalFatigueImpact = 0 | 1 | 2 | 3;
+
+export const HORMONAL_FATIGUE_IMPACT_LABELS: Record<HormonalFatigueImpact, string> = {
+  0: "Nenhum",
+  1: "Leve",
+  2: "Moderado",
+  3: "Intenso",
+};
+
+export type HormonalFatigueSignal = {
+  athleteId: string;
+  occurrences: number;
+  windowSize: number;
+  fatigueAverage: number;
+  recoveryAverage: number;
+  sleepAverage: number;
+  latestPhase?: string;
+  latestImpact?: HormonalFatigueImpact;
+  latestImpactLabel?: string;
+  summary: string;
+  criteria: string[];
+  recommendations: string[];
+  disclaimer: string;
+};
+
 export type Status = "Estável" | "Atenção" | "Em acompanhamento" | "Avaliação necessária";
 export type Athlete = {
   id: string;
@@ -38,6 +63,7 @@ export type CheckIn = {
   cycleSymptoms?: string[];
   cycleIntensity?: number;
   cycleOther?: string;
+  hormonalFatigueImpact?: HormonalFatigueImpact;
   hydrationMl?: number;
   emotionalState?: string;
   mentalFatigue?: number;
@@ -529,7 +555,8 @@ export type ApprovedNutrition = {
 };
 
 export type RedsRiskLevel = "Baixo" | "Atenção" | "Alto";
-export type NutritionWeekPhase = "treino_regenerativo" | "carga_intensa" | "pre_jogo" | "jogo_pos_jogo";
+export type NutritionWeekPhase =
+  "treino_regenerativo" | "carga_intensa" | "pre_jogo" | "jogo_pos_jogo";
 export type CycleNutritionPhase = "menstrual" | "folicular" | "ovulatoria" | "lutea";
 
 export type NutritionPhasePlan = {
@@ -618,6 +645,7 @@ export type HealthProfileView = {
   providencias: Providencia[];
   consents: Consent[];
   nutritionPlans: NutritionPlan[];
+  hormonalFatigueSignals: HormonalFatigueSignal[];
 };
 export type MedicalPhysioCheckIn = Omit<
   CheckIn,
@@ -642,6 +670,7 @@ export type PsychologyCheckIn = Pick<
   | "cycleSymptoms"
   | "cycleIntensity"
   | "cycleOther"
+  | "hormonalFatigueImpact"
 >;
 export type PsychologySignal = {
   athleteId: string;
@@ -658,6 +687,7 @@ export type PsychologyProfileView = {
   checkIns: PsychologyCheckIn[];
   psychologyRecords: PsychologyRecord[];
   consents: Consent[];
+  hormonalFatigueSignals: HormonalFatigueSignal[];
 };
 export type NutritionCheckIn = Pick<
   CheckIn,
@@ -671,6 +701,7 @@ export type NutritionCheckIn = Pick<
   | "cycleSymptoms"
   | "cycleIntensity"
   | "cycleOther"
+  | "hormonalFatigueImpact"
   | "hydrationMl"
   | "nutritionQuestion"
 >;
@@ -683,6 +714,7 @@ export type NutritionProfileView = {
   foodLogs: FoodLog[];
   nutritionQuestions: NutritionQuestion[];
   consents: Consent[];
+  hormonalFatigueSignals: HormonalFatigueSignal[];
 };
 export type AthleteProfileView = {
   athletes: Athlete[];
@@ -699,6 +731,7 @@ export type AthleteProfileView = {
   nutritionAdherence: NutritionAdherence[];
   foodLogs: FoodLog[];
   nutritionQuestions: NutritionQuestion[];
+  hormonalFatigueSignals: HormonalFatigueSignal[];
 };
 
 const baseWeekPlans: NutritionPhasePlan[] = [
@@ -706,41 +739,71 @@ const baseWeekPlans: NutritionPhasePlan[] = [
     phase: "treino_regenerativo",
     label: "Treino regenerativo",
     foco: "Repor energia com regularidade e apoiar a recuperação muscular sem restrição.",
-    preTreino: "Lanche leve 60–90 min antes: fruta + fonte de carboidrato (pão, tapioca ou aveia) e água.",
-    posTreino: "Até 60 min após: carboidrato + proteína (ex.: iogurte com fruta, sanduíche natural) para recuperação.",
-    hidratacao: "Distribuir líquidos ao longo do dia; incluir água ou bebida com eletrólitos se houver suor.",
+    preTreino:
+      "Lanche leve 60–90 min antes: fruta + fonte de carboidrato (pão, tapioca ou aveia) e água.",
+    posTreino:
+      "Até 60 min após: carboidrato + proteína (ex.: iogurte com fruta, sanduíche natural) para recuperação.",
+    hidratacao:
+      "Distribuir líquidos ao longo do dia; incluir água ou bebida com eletrólitos se houver suor.",
   },
   {
     phase: "carga_intensa",
     label: "Carga intensa",
     foco: "Aumentar energia disponível antes e depois da sessão para proteger desempenho e recuperação.",
-    preTreino: "Refeição completa 2–3 h antes (carboidrato + proteína + cor). Reforço leve 30–45 min antes se necessário.",
-    posTreino: "Priorizar refeição de recuperação em até 1 h: carboidrato + proteína + alimento colorido.",
-    hidratacao: "Aumentar oferta de líquidos nas 24 h do treino; meta fracionada antes, durante e após.",
+    preTreino:
+      "Refeição completa 2–3 h antes (carboidrato + proteína + cor). Reforço leve 30–45 min antes se necessário.",
+    posTreino:
+      "Priorizar refeição de recuperação em até 1 h: carboidrato + proteína + alimento colorido.",
+    hidratacao:
+      "Aumentar oferta de líquidos nas 24 h do treino; meta fracionada antes, durante e após.",
   },
   {
     phase: "pre_jogo",
     label: "Pré-jogo",
     foco: "Garantir energia disponível e conforto gastrointestinal, com rotina alimentar conhecida.",
-    preTreino: "Refeição pré-jogo familiar 3–4 h antes; lanche simples 60 min antes (banana, pão, suco).",
+    preTreino:
+      "Refeição pré-jogo familiar 3–4 h antes; lanche simples 60 min antes (banana, pão, suco).",
     posTreino: "Recuperação imediata após o jogo: carboidrato fácil + proteína + líquidos.",
-    hidratacao: "Começar a hidratação no dia anterior; 500 ml nas 2 h antes e pequenos goles no aquecimento.",
+    hidratacao:
+      "Começar a hidratação no dia anterior; 500 ml nas 2 h antes e pequenos goles no aquecimento.",
   },
   {
     phase: "jogo_pos_jogo",
     label: "Jogo / Pós-jogo",
     foco: "Recuperação rápida: reposição de energia, proteína e líquidos após esforço de jogo.",
     preTreino: "Se houver treino leve, manter lanche com carboidrato e hidratação regular.",
-    posTreino: "Nos 30–60 min pós-jogo: refeição/lanches com carboidrato + proteína; jantar completo na sequência.",
-    hidratacao: "Repor líquidos gradualmente após o jogo; observar cor da urina e sede ao longo do dia.",
+    posTreino:
+      "Nos 30–60 min pós-jogo: refeição/lanches com carboidrato + proteína; jantar completo na sequência.",
+    hidratacao:
+      "Repor líquidos gradualmente após o jogo; observar cor da urina e sede ao longo do dia.",
   },
 ];
 
 const baseCycleGuidance: CycleNutritionGuidance[] = [
-  { phase: "menstrual", label: "Fase menstrual", guidance: "Priorizar energia disponível regular, ferro alimentar (feijão, carnes, folhas escuras) e vitamina C nas refeições. Respeitar fadiga com refeições menores e frequentes." },
-  { phase: "folicular", label: "Fase folicular", guidance: "Boa janela para variar refeições completas e carboidratos de qualidade ao redor do treino, mantendo proteína em todas as refeições." },
-  { phase: "ovulatoria", label: "Fase ovulatória", guidance: "Manter hidratação reforçada e refeições leves pré-treino; incluir fibras e cores no prato para suporte de recuperação." },
-  { phase: "lutea", label: "Fase lútea", guidance: "Aumentar atenção à energia disponível e carboidratos complexos; lanches planejados podem reduzir queda de energia e melhorar recuperação." },
+  {
+    phase: "menstrual",
+    label: "Fase menstrual",
+    guidance:
+      "Priorizar energia disponível regular, ferro alimentar (feijão, carnes, folhas escuras) e vitamina C nas refeições. Respeitar fadiga com refeições menores e frequentes.",
+  },
+  {
+    phase: "folicular",
+    label: "Fase folicular",
+    guidance:
+      "Boa janela para variar refeições completas e carboidratos de qualidade ao redor do treino, mantendo proteína em todas as refeições.",
+  },
+  {
+    phase: "ovulatoria",
+    label: "Fase ovulatória",
+    guidance:
+      "Manter hidratação reforçada e refeições leves pré-treino; incluir fibras e cores no prato para suporte de recuperação.",
+  },
+  {
+    phase: "lutea",
+    label: "Fase lútea",
+    guidance:
+      "Aumentar atenção à energia disponível e carboidratos complexos; lanches planejados podem reduzir queda de energia e melhorar recuperação.",
+  },
 ];
 
 export const NUTRITIONIST_NAME = "Nut. Sofia Ribeiro";
@@ -758,6 +821,10 @@ function createAthleteCheckIns(
     mentalFatigue?: number | number[];
     preGameStress?: number | number[];
     emotionalState?: string | ((index: number) => string);
+    cyclePhase?: string | ((index: number) => string);
+    cycleSymptoms?: string[] | ((index: number) => string[]);
+    hormonalFatigueImpact?:
+      HormonalFatigueImpact | ((index: number) => HormonalFatigueImpact | undefined);
   },
 ): CheckIn[] {
   return Array.from({ length: 14 }, (_, i) => {
@@ -777,6 +844,21 @@ function createAthleteCheckIns(
       typeof config.emotionalState === "function"
         ? config.emotionalState(i)
         : config.emotionalState;
+    const cyclePhase =
+      typeof config.cyclePhase === "function" ? config.cyclePhase(i) : config.cyclePhase;
+    const cycleSymptoms =
+      typeof config.cycleSymptoms === "function" ? config.cycleSymptoms(i) : config.cycleSymptoms;
+    const hormonalFatigueImpact =
+      typeof config.hormonalFatigueImpact === "function"
+        ? config.hormonalFatigueImpact(i)
+        : config.hormonalFatigueImpact;
+    const cycleParts = [
+      cyclePhase ? `Fase: ${cyclePhase}` : "",
+      cycleSymptoms && cycleSymptoms.length > 0 ? `Sintomas: ${cycleSymptoms.join(", ")}` : "",
+      hormonalFatigueImpact !== undefined
+        ? `Impacto na fadiga: ${HORMONAL_FATIGUE_IMPACT_LABELS[hormonalFatigueImpact]}`
+        : "",
+    ].filter(Boolean);
     return {
       id: `seed-${athleteId}-${i}`,
       athleteId,
@@ -787,10 +869,13 @@ function createAthleteCheckIns(
       sleep,
       region: config.region ? config.region(i) : "",
       pain: config.pain ? config.pain(i) : 0,
-      cycle: "",
+      cycle: cycleParts.join(" · "),
       ...(mentalFatigue !== undefined ? { mentalFatigue } : {}),
       ...(preGameStress !== undefined ? { preGameStress } : {}),
       ...(emotionalState ? { emotionalState } : {}),
+      ...(cyclePhase ? { cyclePhase } : {}),
+      ...(cycleSymptoms && cycleSymptoms.length > 0 ? { cycleSymptoms } : {}),
+      ...(hormonalFatigueImpact !== undefined ? { hormonalFatigueImpact } : {}),
     };
   });
 }
@@ -896,6 +981,9 @@ export function createSeed(): DemoState {
         preGameStress: [3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 4],
         emotionalState: (i) =>
           i >= 10 ? "Sobrecarga emocional e sono fragmentado" : "Oscilação de disposição",
+        cyclePhase: (i) => (i >= 11 ? "Lútea" : ""),
+        cycleSymptoms: (i) => (i >= 11 ? ["Cansaço"] : []),
+        hormonalFatigueImpact: (i) => (i >= 11 ? (i === 13 ? 3 : 2) : undefined),
       }),
     ],
     injuries: [
@@ -1012,7 +1100,8 @@ export function createSeed(): DemoState {
         hydrationTargetMl: 2800,
         hydrationAdherencePct: 62,
         redsRisk: "Atenção",
-        redsReason: "Energia disponível em atenção + fadiga alta recente + sono curto. Priorizar regularidade alimentar e recuperação.",
+        redsReason:
+          "Energia disponível em atenção + fadiga alta recente + sono curto. Priorizar regularidade alimentar e recuperação.",
         energyAvailability: "em atenção",
         activePhase: "carga_intensa",
         weekPlans: baseWeekPlans,
@@ -1034,7 +1123,8 @@ export function createSeed(): DemoState {
         hydrationTargetMl: 2500,
         hydrationAdherencePct: 74,
         redsRisk: "Atenção",
-        redsReason: "Retorno progressivo com energia oscilante; manter energia disponível e hidratação para apoiar recuperação.",
+        redsReason:
+          "Retorno progressivo com energia oscilante; manter energia disponível e hidratação para apoiar recuperação.",
         energyAvailability: "em atenção",
         activePhase: "pre_jogo",
         weekPlans: baseWeekPlans,
@@ -1045,7 +1135,8 @@ export function createSeed(): DemoState {
         hydrationTargetMl: 3000,
         hydrationAdherencePct: 48,
         redsRisk: "Alto",
-        redsReason: "Combinação de baixa energia disponível, fadiga alta e queda de recuperação. Reforçar oferta energética e hidratação (sinal preventivo de RED-S).",
+        redsReason:
+          "Combinação de baixa energia disponível, fadiga alta e queda de recuperação. Reforçar oferta energética e hidratação (sinal preventivo de RED-S).",
         energyAvailability: "baixa",
         activePhase: "jogo_pos_jogo",
         weekPlans: baseWeekPlans,
@@ -1295,20 +1386,42 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
 
   const seed = createSeed();
   const seedChecksById = new Map(seed.checkIns.map((item) => [item.id, item]));
+  const isValidImpact = (value: unknown): value is HormonalFatigueImpact =>
+    value === 0 || value === 1 || value === 2 || value === 3;
   const hydratedCheckIns = (legacy["checkIns"] as CheckIn[]).map((item) => {
-    const seedMatch = seedChecksById.get(item.id);
-    if (!seedMatch) return item;
+    const rawImpact = (item as Record<string, unknown>)["hormonalFatigueImpact"];
+    const sanitizedItem: CheckIn = isValidImpact(rawImpact)
+      ? item
+      : (() => {
+          const { hormonalFatigueImpact: _invalidImpact, ...rest } = item;
+          return rest;
+        })();
+    const seedMatch = seedChecksById.get(sanitizedItem.id);
+    if (!seedMatch) return sanitizedItem;
+    const hasCustomCycle =
+      Boolean(sanitizedItem.cycle) ||
+      Boolean(sanitizedItem.cyclePhase) ||
+      (sanitizedItem.cycleSymptoms?.length ?? 0) > 0 ||
+      sanitizedItem.hormonalFatigueImpact !== undefined;
     return {
-      ...item,
+      ...sanitizedItem,
       energy: seedMatch.energy,
-      ...(item.mentalFatigue === undefined && seedMatch.mentalFatigue !== undefined
+      ...(sanitizedItem.mentalFatigue === undefined && seedMatch.mentalFatigue !== undefined
         ? { mentalFatigue: seedMatch.mentalFatigue }
         : {}),
-      ...(item.preGameStress === undefined && seedMatch.preGameStress !== undefined
+      ...(sanitizedItem.preGameStress === undefined && seedMatch.preGameStress !== undefined
         ? { preGameStress: seedMatch.preGameStress }
         : {}),
-      ...(item.emotionalState === undefined && seedMatch.emotionalState
+      ...(sanitizedItem.emotionalState === undefined && seedMatch.emotionalState
         ? { emotionalState: seedMatch.emotionalState }
+        : {}),
+      ...(!hasCustomCycle && seedMatch.cycle ? { cycle: seedMatch.cycle } : {}),
+      ...(!hasCustomCycle && seedMatch.cyclePhase ? { cyclePhase: seedMatch.cyclePhase } : {}),
+      ...(!hasCustomCycle && seedMatch.cycleSymptoms
+        ? { cycleSymptoms: seedMatch.cycleSymptoms }
+        : {}),
+      ...(!hasCustomCycle && seedMatch.hormonalFatigueImpact !== undefined
+        ? { hormonalFatigueImpact: seedMatch.hormonalFatigueImpact }
         : {}),
     };
   });
@@ -1519,13 +1632,17 @@ export function evaluatePsychologySignals(
 
   const criteria: string[] = [];
   if (stressValues.length > 0 && preGameStressAverage >= 4) {
-    criteria.push(`Estresse pré-jogo elevado (${preGameStressAverage.toFixed(1).replace(".", ",")}/5)`);
+    criteria.push(
+      `Estresse pré-jogo elevado (${preGameStressAverage.toFixed(1).replace(".", ",")}/5)`,
+    );
   }
   if (sleepAverage < 6) {
     criteria.push(`Sono reduzido (${sleepLabel(sleepAverage)} · < 6h)`);
   }
   if (hasEnergyDrop) {
-    criteria.push(`Queda persistente de disposição (${energyAverage.toFixed(1).replace(".", ",")}/5)`);
+    criteria.push(
+      `Queda persistente de disposição (${energyAverage.toFixed(1).replace(".", ",")}/5)`,
+    );
   }
   if (mentalValues.length > 0 && mentalFatigueAverage >= 4) {
     criteria.push(`Fadiga mental elevada (${mentalFatigueAverage.toFixed(1).replace(".", ",")}/5)`);
@@ -1762,6 +1879,133 @@ export function saveClinicalRecord(
     ),
   };
 }
+
+export type HormonalFatigueCheckInInput = Pick<CheckIn, "athleteId" | "cycle"> &
+  Partial<
+    Pick<
+      CheckIn,
+      "fatigue" | "recovery" | "sleep" | "cyclePhase" | "cycleSymptoms" | "hormonalFatigueImpact"
+    >
+  >;
+
+/**
+ * Evaluates recurring non-diagnostic fatigue patterns associated with hormonal cycle context.
+ */
+export function evaluateHormonalFatigueSignal(
+  checkIns: HormonalFatigueCheckInInput[],
+  athleteId: string,
+): HormonalFatigueSignal | null {
+  const recent = checkIns.filter((check) => check.athleteId === athleteId).slice(-14);
+  if (recent.length === 0) return null;
+
+  const isFatigueOrLowRecovery = (check: HormonalFatigueCheckInInput) =>
+    (check.fatigue !== undefined && check.fatigue >= 4) ||
+    (check.recovery !== undefined && check.recovery <= 2);
+
+  const hasHormonalContext = (check: HormonalFatigueCheckInInput) => {
+    if (check.hormonalFatigueImpact === 0) return false;
+    const phaseText = `${check.cyclePhase ?? ""} ${check.cycle ?? ""}`.toLowerCase();
+    const isSensitivePhase =
+      phaseText.includes("menstrual") || phaseText.includes("lútea") || phaseText.includes("lutea");
+    const hasFatigueSymptom = (check.cycleSymptoms ?? []).some((symptom) =>
+      symptom.toLowerCase().includes("cansa"),
+    );
+    const hasStrongImpact =
+      check.hormonalFatigueImpact !== undefined && check.hormonalFatigueImpact >= 2;
+    return isSensitivePhase || hasFatigueSymptom || hasStrongImpact;
+  };
+
+  const matches = recent.filter(
+    (check) => isFatigueOrLowRecovery(check) && hasHormonalContext(check),
+  );
+  if (matches.length === 0) return null;
+
+  const lastThree = recent.slice(-3);
+  const sustainedRecentFatigue = lastThree.filter(isFatigueOrLowRecovery).length >= 2;
+  const recentStrongImpact = lastThree.some(
+    (check) =>
+      isFatigueOrLowRecovery(check) &&
+      check.hormonalFatigueImpact !== undefined &&
+      check.hormonalFatigueImpact >= 2,
+  );
+
+  if (matches.length < 2 && !(sustainedRecentFatigue && recentStrongImpact)) {
+    return null;
+  }
+
+  const avg = (values: number[]) =>
+    values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+
+  const fatigueValues = matches
+    .map((check) => check.fatigue)
+    .filter((value): value is number => value !== undefined);
+  const recoveryValues = matches
+    .map((check) => check.recovery)
+    .filter((value): value is number => value !== undefined);
+  const sleepValues = recent
+    .map((check) => check.sleep)
+    .filter((value): value is number => value !== undefined);
+
+  const fatigueAverage = avg(fatigueValues);
+  const recoveryAverage = avg(recoveryValues);
+  const sleepAverage = avg(sleepValues);
+
+  const latestPhase = [...matches]
+    .reverse()
+    .map((check) => check.cyclePhase?.trim())
+    .find((phase) => Boolean(phase) && !phase!.toLowerCase().includes("não"));
+  const latestImpact = [...matches]
+    .reverse()
+    .find((check) => check.hormonalFatigueImpact !== undefined)?.hormonalFatigueImpact;
+  const latestImpactLabel =
+    latestImpact !== undefined ? HORMONAL_FATIGUE_IMPACT_LABELS[latestImpact] : undefined;
+
+  const criteria: string[] = [
+    `${matches.length} ${matches.length === 1 ? "registro recente" : "registros recentes"} com cansaço elevado ou queda de recuperação em contexto do ciclo`,
+  ];
+  if (latestPhase) {
+    criteria.push(`Fase informada: ${latestPhase}`);
+  }
+  if (latestImpactLabel) {
+    criteria.push(`Impacto percebido do ciclo na fadiga: ${latestImpactLabel}`);
+  }
+  if (fatigueValues.length > 0) {
+    criteria.push(
+      `Cansaço médio nos registros associados: ${fatigueAverage.toFixed(1).replace(".", ",")}/5`,
+    );
+  }
+  if (recoveryValues.length > 0) {
+    criteria.push(
+      `Recuperação média nos registros associados: ${recoveryAverage.toFixed(1).replace(".", ",")}/5`,
+    );
+  }
+  if (sleepValues.length > 0 && sleepAverage < 6.5) {
+    criteria.push(`Sono médio recente de ${sleepLabel(sleepAverage)}`);
+  }
+
+  return {
+    athleteId,
+    occurrences: matches.length,
+    windowSize: recent.length,
+    fatigueAverage,
+    recoveryAverage,
+    sleepAverage,
+    ...(latestPhase ? { latestPhase } : {}),
+    ...(latestImpact !== undefined ? { latestImpact } : {}),
+    ...(latestImpactLabel ? { latestImpactLabel } : {}),
+    summary:
+      "Percebemos um padrão recente de cansaço ou menor recuperação associado ao seu ciclo hormonal.",
+    criteria,
+    recommendations: [
+      "Priorize descanso e higiene do sono (busque 7h ou mais quando possível) para apoiar a recuperação.",
+      "Reforce a hidratação e faça refeições regulares ao longo do dia, especialmente ao redor dos treinos.",
+      "Se desejar, converse com sua equipe de saúde autorizada para acolhimento e ajustes de rotina.",
+    ],
+    disclaimer:
+      "Este indicador apoia seu autocuidado e acompanhamento. Não constitui diagnóstico médico nem prediz lesões.",
+  };
+}
+
 export function selectForProfile(
   state: DemoState,
   profile: "coach",
@@ -1857,22 +2101,24 @@ export function selectForProfile(
     return { athletes, functional, alerts };
   }
 
+  const activeCycleSpecialty: CycleSpecialty | null =
+    profile === "medical-physio"
+      ? "medicalPhysio"
+      : profile === "psychology"
+        ? "psychology"
+        : profile === "nutrition"
+          ? "nutrition"
+          : null;
+
+  const hasSpecialtyCycleConsent = (targetAthleteId: string) =>
+    profile === "athlete" ||
+    (activeCycleSpecialty !== null &&
+      state.consents.some(
+        (item) => item.athleteId === targetAthleteId && item.cycle[activeCycleSpecialty],
+      ));
+
   const sanitizeCycle = (checkIn: CheckIn): CheckIn => {
-    const specialty: CycleSpecialty | null =
-      profile === "medical-physio"
-        ? "medicalPhysio"
-        : profile === "psychology"
-          ? "psychology"
-          : profile === "nutrition"
-            ? "nutrition"
-            : null;
-    const consented =
-      profile === "athlete" ||
-      (specialty !== null &&
-        state.consents.some(
-          (item) => item.athleteId === checkIn.athleteId && item.cycle[specialty],
-        ));
-    if (consented) return checkIn;
+    if (hasSpecialtyCycleConsent(checkIn.athleteId)) return checkIn;
 
     return {
       id: checkIn.id,
@@ -1904,6 +2150,17 @@ export function selectForProfile(
   const athleteChecks = state.checkIns
     .filter((c) => (profile === "athlete" ? c.athleteId === athleteId : true))
     .map(sanitizeCycle);
+  const hormonalFatigueSignals: HormonalFatigueSignal[] = (
+    profile === "athlete" ? athletes : state.athletes
+  )
+    .filter((item) => hasSpecialtyCycleConsent(item.id))
+    .map((item) =>
+      evaluateHormonalFatigueSignal(
+        state.checkIns.filter((check) => check.athleteId === item.id),
+        item.id,
+      ),
+    )
+    .filter((signal): signal is HormonalFatigueSignal => signal !== null);
   const consentForProfile = state.consents
     .filter((item) => profile === "athlete" || item.athleteId === athleteId)
     .map((item) => {
@@ -1945,6 +2202,7 @@ export function selectForProfile(
       clinicalRecords: state.clinicalRecords,
       providencias: state.providencias,
       consents: consentForProfile,
+      hormonalFatigueSignals,
     };
   }
   if (profile === "psychology") {
@@ -1963,6 +2221,9 @@ export function selectForProfile(
       ...(checkIn.cycleSymptoms ? { cycleSymptoms: checkIn.cycleSymptoms } : {}),
       ...(checkIn.cycleIntensity !== undefined ? { cycleIntensity: checkIn.cycleIntensity } : {}),
       ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
+      ...(checkIn.hormonalFatigueImpact !== undefined
+        ? { hormonalFatigueImpact: checkIn.hormonalFatigueImpact }
+        : {}),
     }));
     return {
       athletes: athletes.map(({ id, name, initials, number, position }) => ({
@@ -1975,6 +2236,7 @@ export function selectForProfile(
       checkIns,
       psychologyRecords: state.psychologyRecords,
       consents: consentForProfile,
+      hormonalFatigueSignals,
     };
   }
   if (profile === "nutrition") {
@@ -1989,6 +2251,9 @@ export function selectForProfile(
       ...(checkIn.cycleSymptoms ? { cycleSymptoms: checkIn.cycleSymptoms } : {}),
       ...(checkIn.cycleIntensity !== undefined ? { cycleIntensity: checkIn.cycleIntensity } : {}),
       ...(checkIn.cycleOther ? { cycleOther: checkIn.cycleOther } : {}),
+      ...(checkIn.hormonalFatigueImpact !== undefined
+        ? { hormonalFatigueImpact: checkIn.hormonalFatigueImpact }
+        : {}),
       ...(checkIn.hydrationMl !== undefined ? { hydrationMl: checkIn.hydrationMl } : {}),
       ...(checkIn.nutritionQuestion ? { nutritionQuestion: checkIn.nutritionQuestion } : {}),
     }));
@@ -2008,6 +2273,7 @@ export function selectForProfile(
       foodLogs: state.foodLogs,
       nutritionQuestions: state.nutritionQuestions,
       consents: consentForProfile,
+      hormonalFatigueSignals,
     };
   }
   return {
@@ -2020,11 +2286,14 @@ export function selectForProfile(
     consents: consentForProfile,
     psychologyRecords: state.psychologyRecords.filter((record) => record.athleteId === athleteId),
     nutritionPlans: state.nutritionPlans.filter((plan) => plan.athleteId === athleteId),
-    nutritionWeekPlans: (state.nutritionWeekPlans ?? []).filter((plan) => plan.athleteId === athleteId),
+    nutritionWeekPlans: (state.nutritionWeekPlans ?? []).filter(
+      (plan) => plan.athleteId === athleteId,
+    ),
     hydrationLogs: state.hydrationLogs.filter((log) => log.athleteId === athleteId),
     nutritionAdherence: state.nutritionAdherence.filter((item) => item.athleteId === athleteId),
     foodLogs: state.foodLogs.filter((log) => log.athleteId === athleteId),
     nutritionQuestions: state.nutritionQuestions.filter((item) => item.athleteId === athleteId),
+    hormonalFatigueSignals,
   };
 }
 export function sleepLabel(hours: number) {
@@ -2033,15 +2302,11 @@ export function sleepLabel(hours: number) {
 }
 
 export function hasNutritionCycleConsent(state: DemoState, athleteId: string) {
-  return state.consents.some(
-    (c) => c.athleteId === athleteId && c.cycle?.nutrition === true,
-  );
+  return state.consents.some((c) => c.athleteId === athleteId && c.cycle?.nutrition === true);
 }
 
 export function hasClinicalCycleConsent(state: DemoState, athleteId: string) {
-  return state.consents.some(
-    (c) => c.athleteId === athleteId && c.cycle?.medicalPhysio === true,
-  );
+  return state.consents.some((c) => c.athleteId === athleteId && c.cycle?.medicalPhysio === true);
 }
 
 export function publishNutritionPlan(
@@ -2073,11 +2338,15 @@ export function publishNutritionPlan(
     athleteId,
     ...(publishedText ? { publishedAt: now, publishedBy: NUTRITIONIST_NAME, publishedText } : {}),
     ...(approvedByAI !== undefined ? { approvedByAI } : {}),
-    ...(logisticNoteForStaff ? { logisticNote: logisticNoteForStaff, logisticPublishedAt: now } : {}),
+    ...(logisticNoteForStaff
+      ? { logisticNote: logisticNoteForStaff, logisticPublishedAt: now }
+      : {}),
   };
 
   const plans = (state.nutritionWeekPlans ?? []).some((plan) => plan.athleteId === athleteId)
-    ? (state.nutritionWeekPlans ?? []).map((plan) => (plan.athleteId === athleteId ? nextPlan : plan))
+    ? (state.nutritionWeekPlans ?? []).map((plan) =>
+        plan.athleteId === athleteId ? nextPlan : plan,
+      )
     : [...(state.nutritionWeekPlans ?? []), nextPlan];
 
   const logisticProvidencia: Providencia | null = logisticNoteForStaff
@@ -2098,6 +2367,8 @@ export function publishNutritionPlan(
   return {
     ...state,
     nutritionWeekPlans: plans,
-    providencias: logisticProvidencia ? [...state.providencias, logisticProvidencia] : state.providencias,
+    providencias: logisticProvidencia
+      ? [...state.providencias, logisticProvidencia]
+      : state.providencias,
   };
 }

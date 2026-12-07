@@ -14,7 +14,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "./store";
-import { Workspace, PageHeading, LockedCycle, type WorkspaceUser } from "./shared";
+import {
+  Workspace,
+  PageHeading,
+  HormonalFatigueSignalPanel,
+  LockedCycle,
+  type WorkspaceUser,
+} from "./shared";
 import {
   FOOD_CATALOG,
   FOOD_MEAL_SLOTS,
@@ -384,7 +390,6 @@ function getCheckInMetricTone(value: number): "good" | "moderate" | "alert" {
 
 function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: string }) {
   const { state, addNutritionPlan, addHydrationLog, logAccess } = useDemo();
-  const view = selectForProfile(state, "health", { specialty: "nutrition" });
   const [planTitle, setPlanTitle] = useState("");
   const [planText, setPlanText] = useState("");
   const [athleteQuestion, setAthleteQuestion] = useState("");
@@ -392,6 +397,10 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
   const [hydration, setHydration] = useState("");
   const [hydrationNote, setHydrationNote] = useState("");
   const [selectedNutritionAthleteId, setSelectedNutritionAthleteId] = useState<string | null>(null);
+  const view = selectForProfile(state, "health", {
+    specialty: "nutrition",
+    athleteId: selectedNutritionAthleteId ?? "camila",
+  });
   const [showAllNutritionCheckIns, setShowAllNutritionCheckIns] = useState(false);
   const [aiDraft, setAiDraft] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -444,6 +453,37 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
   const cycleGranted = view.consents.some(
     (consent) => consent.athleteId === athleteId && consent.cycle.nutrition,
   );
+  const activeHormonalSignal =
+    athleteId && cycleGranted
+      ? view.hormonalFatigueSignals.find((signal) => signal.athleteId === athleteId)
+      : undefined;
+  const lastCycleLogKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cycleGranted || !selectedNutritionAthlete || !athleteId) {
+      lastCycleLogKeyRef.current = null;
+      return;
+    }
+    const key = `${athleteId}:${Boolean(activeHormonalSignal)}`;
+    if (lastCycleLogKeyRef.current === key) return;
+    lastCycleLogKeyRef.current = key;
+    logAccess(
+      {
+        viewer: viewerStamp,
+        dataViewed: activeHormonalSignal
+          ? `Registro do ciclo e sinal de fadiga associada ao ciclo de ${selectedNutritionAthlete.name}`
+          : `Registro do ciclo de ${selectedNutritionAthlete.name}`,
+        event: "viewed",
+      },
+      athleteId,
+    );
+  }, [
+    activeHormonalSignal,
+    athleteId,
+    cycleGranted,
+    logAccess,
+    selectedNutritionAthlete,
+    viewerStamp,
+  ]);
   const visibleNutritionCheckIns = showAllNutritionCheckIns
     ? nutritionCheckIns
     : nutritionCheckIns.slice(0, 4);
@@ -628,14 +668,20 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   athlete.id,
                 );
                 if (
-                  view.consents.some(
+                  state.consents.some(
                     (consent) => consent.athleteId === athlete.id && consent.cycle.nutrition,
                   )
                 ) {
+                  const hasSignal = view.hormonalFatigueSignals.some(
+                    (signal) => signal.athleteId === athlete.id,
+                  );
+                  lastCycleLogKeyRef.current = `${athlete.id}:${hasSignal}`;
                   logAccess(
                     {
                       viewer: viewerStamp,
-                      dataViewed: `Registro do ciclo de ${athlete.name}`,
+                      dataViewed: hasSignal
+                        ? `Registro do ciclo e sinal de fadiga associada ao ciclo de ${athlete.name}`
+                        : `Registro do ciclo de ${athlete.name}`,
                       event: "viewed",
                     },
                     athlete.id,
@@ -776,13 +822,19 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               foodLogs={nutritionFoodLogs}
             />
             {cycleGranted ? (
-              <section className="panel nutrition-cycle-note">
-                <LockKeyhole size={17} />
-                <p>
-                  Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
-                  Use somente como contexto da conversa nutricional.
-                </p>
-              </section>
+              <div>
+                <section className="panel nutrition-cycle-note">
+                  <LockKeyhole size={17} />
+                  <p>
+                    Dados do ciclo compartilhados voluntariamente por{" "}
+                    {selectedNutritionAthlete.name}. Use somente como contexto da conversa
+                    nutricional.
+                  </p>
+                </section>
+                {activeHormonalSignal && (
+                  <HormonalFatigueSignalPanel signal={activeHormonalSignal} />
+                )}
+              </div>
             ) : (
               <LockedCycle />
             )}
@@ -1283,13 +1335,16 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
             </section>
           )}
           {cycleGranted ? (
-            <section className="panel nutrition-cycle-note">
-              <LockKeyhole size={17} />
-              <p>
-                Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
-                Use somente como contexto da conversa nutricional.
-              </p>
-            </section>
+            <div>
+              <section className="panel nutrition-cycle-note">
+                <LockKeyhole size={17} />
+                <p>
+                  Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
+                  Use somente como contexto da conversa nutricional.
+                </p>
+              </section>
+              {activeHormonalSignal && <HormonalFatigueSignalPanel signal={activeHormonalSignal} />}
+            </div>
           ) : (
             <LockedCycle />
           )}
