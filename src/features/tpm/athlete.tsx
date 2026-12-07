@@ -28,7 +28,6 @@ import {
   Watch,
   Smartphone,
   Info,
-  Users,
   CreditCard,
   RotateCcw,
   Share2,
@@ -1009,8 +1008,13 @@ export function AthleteApp() {
                 <CareNote className="phone-care-note" />
               </div>
             )}
-            {tab === "identity" && <IdentityTab onOpenWallet={() => setTab("wallet")} />}
-            {tab === "privacy" && <PrivacyTab />}
+            {tab === "identity" && (
+              <IdentityTab
+                onOpenWallet={() => setTab("wallet")}
+                onOpenPrivacy={() => setTab("privacy")}
+              />
+            )}
+            {tab === "privacy" && <PrivacyTab onBack={() => setTab("identity")} />}
             {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}
           </div>
           <nav className="bottom-nav" aria-label="Navegação da atleta">
@@ -1018,12 +1022,16 @@ export function AthleteApp() {
               <Button
                 key={n.key}
                 variant="ghost"
-                className={`bottom-item ${tab === n.key ? "active" : ""}`}
+                className={`bottom-item ${
+                  tab === n.key || (tab === "privacy" && n.key === "identity") ? "active" : ""
+                }`}
                 onClick={() => {
                   if (n.key === "checkin") openCheckIn();
                   else setTab(n.key);
                 }}
-                aria-current={tab === n.key ? "page" : undefined}
+                aria-current={
+                  tab === n.key || (tab === "privacy" && n.key === "identity") ? "page" : undefined
+                }
                 title={n.label}
               >
                 <n.icon />
@@ -1299,7 +1307,13 @@ const formatDateTime = (value: string) =>
     minute: "2-digit",
   });
 
-function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
+function IdentityTab({
+  onOpenWallet,
+  onOpenPrivacy,
+}: {
+  onOpenWallet: () => void;
+  onOpenPrivacy: () => void;
+}) {
   const { state, activeAthleteId, shareWithClub, revokeShare } = useDemo();
   const view = selectForProfile(state, "athlete", activeAthleteId);
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -1380,6 +1394,16 @@ function IdentityTab({ onOpenWallet }: { onOpenWallet: () => void }) {
       <Button className="identity-wallet-button" size="lg" onClick={onOpenWallet}>
         <CreditCard />
         Acessar carteira
+        <ChevronRight className="ml-auto" />
+      </Button>
+      <Button
+        variant="outline"
+        className="identity-privacy-button"
+        size="lg"
+        onClick={onOpenPrivacy}
+      >
+        <ShieldCheck />
+        Privacidade e LGPD
         <ChevronRight className="ml-auto" />
       </Button>
 
@@ -1994,8 +2018,9 @@ function WalletTab({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function PrivacyTab() {
+export function PrivacyTab({ onBack }: { onBack: () => void }) {
   const { state, activeAthleteId, setCycleConsent, logAccess, reset } = useDemo();
+  const [consentAnnouncement, setConsentAnnouncement] = useState("");
   const view = selectForProfile(state, "athlete", activeAthleteId);
   const athlete = view.athletes[0];
   const consent = view.consents.find((item) => item.athleteId === activeAthleteId);
@@ -2040,8 +2065,82 @@ export function PrivacyTab() {
     }
   }
 
+  const cycleSpecialties = [
+    {
+      key: "medicalPhysio" as const,
+      label: "Medicina e Fisioterapia",
+      checked: cycleAllowed,
+    },
+    {
+      key: "psychology" as const,
+      label: "Psicologia Esportiva",
+      checked: cyclePsychologyAllowed,
+    },
+    {
+      key: "nutrition" as const,
+      label: "Nutrição Esportiva",
+      checked: cycleNutritionAllowed,
+    },
+  ];
+  const categories: {
+    title: string;
+    recipients: {
+      name: string;
+      access: string;
+      consent?: (typeof cycleSpecialties)[number];
+    }[];
+  }[] = [
+    {
+      title: "Check-in físico e sono",
+      recipients: [
+        { name: "Comissão técnica", access: "Somente status funcional" },
+        { name: "Medicina e Fisioterapia", access: "Dados clínicos e de recuperação" },
+        { name: "Psicologia Esportiva", access: "Sono e indicadores emocionais" },
+        { name: "Nutrição Esportiva", access: "Hidratação e contexto nutricional" },
+      ],
+    },
+    {
+      title: "Ciclo menstrual",
+      recipients: [
+        { name: "Comissão técnica", access: "Nunca" },
+        ...cycleSpecialties.map((consent) => ({
+          name: consent.label,
+          access: consent.checked ? "Autorizado" : "Não autorizado",
+          consent,
+        })),
+      ],
+    },
+    {
+      title: "Lesões e condutas médicas",
+      recipients: [
+        { name: "Comissão técnica", access: "Somente restrições funcionais" },
+        { name: "Medicina e Fisioterapia", access: "Registros e condutas clínicas" },
+        { name: "Psicologia Esportiva", access: "Sem acesso a dados clínicos" },
+        { name: "Nutrição Esportiva", access: "Sem acesso a dados de lesões" },
+      ],
+    },
+    {
+      title: "Acolhimento psicológico e nutrição",
+      recipients: [
+        { name: "Comissão técnica", access: "Nunca acessa conteúdo confidencial" },
+        { name: "Medicina e Fisioterapia", access: "Orientações publicadas para o cuidado" },
+        { name: "Psicologia Esportiva", access: "Registros e orientações psicológicas" },
+        { name: "Nutrição Esportiva", access: "Planos e orientações nutricionais" },
+      ],
+    },
+  ];
+
   return (
     <div className="fade-in athlete-privacy">
+      <Button
+        variant="ghost"
+        className="privacy-back-button"
+        onClick={onBack}
+        aria-label="Voltar à identidade"
+      >
+        <ArrowLeft />
+        Voltar à identidade
+      </Button>
       <div className="identity-heading">
         <span className="identity-mark">
           <LockKeyhole />
@@ -2056,110 +2155,60 @@ export function PrivacyTab() {
       </p>
       <section className="panel privacy-matrix">
         <h2>Quem pode ver cada dado</h2>
-        <div className="privacy-matrix-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Dado</th>
-                <th>
-                  <Users size={15} />
-                  Comissão técnica
-                </th>
-                <th>
-                  <Stethoscope size={15} />
-                  Profissionais de saúde
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>Check-in geral</th>
-                <td>
-                  <span className="privacy-value">
-                    <CircleCheck />
-                    Só status funcional
-                  </span>
-                </td>
-                <td>
-                  <span className="privacy-value">
-                    <CircleCheck />
-                    Dados de acompanhamento
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <th>Ciclo menstrual</th>
-                <td>
-                  <span className="privacy-value blocked">
-                    <LockKeyhole />
-                    Nunca
-                  </span>
-                </td>
-                <td>
-                  <div className="privacy-cycle-control">
-                    <div className="cycle-consent-options">
-                      {[
-                        {
-                          key: "medicalPhysio" as const,
-                          label: "Medicina e fisioterapia",
-                          checked: cycleAllowed,
-                        },
-                        {
-                          key: "psychology" as const,
-                          label: "Psicologia esportiva",
-                          checked: cyclePsychologyAllowed,
-                        },
-                        {
-                          key: "nutrition" as const,
-                          label: "Nutrição esportiva",
-                          checked: cycleNutritionAllowed,
-                        },
-                      ].map((item) => (
-                        <label className="privacy-cycle-control" key={item.key}>
-                          <Switch
-                            checked={item.checked}
-                            onCheckedChange={(checked) => {
-                              setCycleConsent(item.key, checked, activeAthleteId);
-                              logAccess(
-                                {
-                                  viewer: `${athlete?.name ?? "Atleta"} · Atleta`,
-                                  dataViewed: `Autorização de ciclo para ${item.label}: ${
-                                    checked ? "concedida" : "revogada"
-                                  }`,
-                                  event: "consent",
-                                },
-                                activeAthleteId,
-                              );
-                            }}
-                            aria-label={`Profissionais de ${item.label} veem meu ciclo`}
-                          />
-                          <span>
-                            {item.label}: {item.checked ? "Autorizado" : "Não autorizado"}
+        <div className="privacy-matrix-cards">
+          {categories.map((category) => (
+            <article className="privacy-category-card" key={category.title}>
+              <h3>{category.title}</h3>
+              <dl className="privacy-recipient-list">
+                {category.recipients.map((item) => {
+                  const consent = item.consent;
+                  const blocked = /^(Nunca|Sem acesso)/.test(item.access);
+                  return (
+                    <div className="privacy-recipient" key={item.name}>
+                      <dt>{item.name}</dt>
+                      <dd>
+                        {consent ? (
+                          <label className="privacy-cycle-control">
+                            <Switch
+                              checked={consent.checked}
+                              onCheckedChange={(checked) => {
+                                setCycleConsent(consent.key, checked, activeAthleteId);
+                                const status = checked ? "autorizado" : "não autorizado";
+                                setConsentAnnouncement(
+                                  `Ciclo menstrual para ${consent.label}: ${status}.`,
+                                );
+                                logAccess(
+                                  {
+                                    viewer: `${athlete?.name ?? "Atleta"} · Atleta`,
+                                    dataViewed: `Autorização de ciclo para ${consent.label}: ${
+                                      checked ? "concedida" : "revogada"
+                                    }`,
+                                    event: "consent",
+                                  },
+                                  activeAthleteId,
+                                );
+                              }}
+                              aria-label={`Autorizar ciclo menstrual para ${consent.label}`}
+                            />
+                            <span>{consent.checked ? "Autorizado" : "Não autorizado"}</span>
+                          </label>
+                        ) : (
+                          <span className={`privacy-value ${blocked ? "blocked" : ""}`}>
+                            {blocked ? <LockKeyhole /> : <CircleCheck />}
+                            {item.access}
                           </span>
-                        </label>
-                      ))}
+                        )}
+                      </dd>
                     </div>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <th>Lesões e tratamentos</th>
-                <td>
-                  <span className="privacy-value">
-                    <ShieldCheck />
-                    Só restrições funcionais
-                  </span>
-                </td>
-                <td>
-                  <span className="privacy-value">
-                    <CircleCheck />
-                    Sim
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  );
+                })}
+              </dl>
+            </article>
+          ))}
         </div>
+        <p className="sr-only" role="status" aria-live="polite">
+          {consentAnnouncement}
+        </p>
       </section>
       <section className="identity-section">
         <h2 className="phone-section-title">
