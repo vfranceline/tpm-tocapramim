@@ -1911,11 +1911,22 @@ textarea.input {
 .athlete-nutrition .panel {
   margin-bottom: 0;
 }
+.athlete-nutrition-header h1 {
+  margin-bottom: 6px;
+}
 .athlete-nutrition-header .eyebrow {
   margin-bottom: 6px;
 }
 .athlete-nutrition-header .intro-text {
   margin-bottom: 0;
+}
+.athlete-nutrition-energy-card {
+  border-top: 3px solid var(--data);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--data) 6%, var(--card)) 0%,
+    var(--card) 150px
+  );
 }
 .athlete-nutrition-hydration-row {
   display: flex;
@@ -1966,6 +1977,262 @@ textarea.input {
 .athlete-nutrition-recovery {
   display: grid;
   gap: 12px;
+  border-top: 3px solid var(--readiness);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--readiness) 5%, var(--card)) 0%,
+    var(--card) 120px
+  );
+}
+.athlete-nutrition-recovery-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.athlete-nutrition-recovery-icon,
+.athlete-nutrition-food-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.athlete-nutrition-recovery-icon {
+  color: var(--readiness);
+  background: color-mix(in srgb, var(--readiness) 11%, var(--card));
+}
+.athlete-nutrition-recovery-copy h2 {
+  margin-bottom: 4px;
+  font-size: 0.9375rem;
+}
+.athlete-nutrition-recovery-copy p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.athlete-nutrition-recovery-action {
+  width: 100%;
+}
+.athlete-nutrition-food-log {
+  display: grid;
+  gap: 16px;
+  border-top: 3px solid var(--primary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 5%, var(--card)) 0%,
+    var(--card) 180px
+  );
+}
+.athlete-nutrition-food-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.athlete-nutrition-food-heading-icon {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+}
+.athlete-nutrition-food-heading .athlete-nutrition-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.6875rem;
+}
+.athlete-nutrition-food-heading h2 {
+  margin-bottom: 4px;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+.athlete-nutrition-food-heading p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.athlete-nutrition-food-log h2 {
+  margin-top: 0;
+}
+.athlete-nutrition-food-summary-list {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.athlete-nutrition-food-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--background) 78%, var(--card));
+}
+.athlete-nutrition-food-window {
+  flex: 1 1 30%;
+  border-radius: 11px;
+}
+.athlete-nutrition-food-meals {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--data) 4%, var(--card));
+}
+.athlete-nutrition-food-meals > span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.athlete-nutrition-food-meals > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.athlete-nutrition-food-meal {
+  border-radius: 11px;
+}
+.athlete-nutrition-food-options {
+  display: grid;
+  gap: 10px;
+}
+.athlete-nutrition-food-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--data) 3%, var(--card));
+}
+.athlete-nutrition-food-group h3 {
+  flex-basis: 100%;
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--data);
+}
+.athlete-nutrition-food-search {
+  display: grid;
+  gap: 7px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.athlete-nutrition-food-search-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.athlete-nutrition-food-search-control:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 18%, transparent);
+}
+.athlete-nutrition-food-search-control svg {
+  flex: 0 0 auto;
+}
+.athlete-nutrition-food-search-control .input {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.athlete-nutrition-food-options button,
+.athlete-nutrition-food-windows button {
+  min-width: 44px;
+}
+.athlete-nutrition-food-chip {
+  border-radius: 999px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 7%, transparent);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+.athlete-nutrition-food-chip[aria-pressed="false"] {
+  border-color: color-mix(in srgb, var(--data) 25%, var(--border));
+  background: var(--card);
+}
+.athlete-nutrition-food-chip[aria-pressed="false"]:hover {
+  border-color: var(--data);
+  background: color-mix(in srgb, var(--data) 7%, var(--card));
+}
+.athlete-nutrition-food-chip[aria-pressed="true"] {
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.athlete-nutrition-food-summary {
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--readiness) 24%, var(--border));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--readiness) 5%, var(--card));
+}
+.athlete-nutrition-food-summary-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: var(--readiness);
+}
+.athlete-nutrition-food-summary-heading strong {
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-summary > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-empty {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-quantities {
+  display: grid;
+  gap: 10px;
+}
+.athlete-nutrition-food-quantities h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-quantity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 130px);
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.athlete-nutrition-food-quantity strong {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+}
+.athlete-nutrition-food-quantity label {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.athlete-nutrition-food-quantity .input {
+  min-height: 44px;
+}
+.athlete-nutrition-food-summary-list {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
 }
 .athlete-nutrition-recovery h2,
 .athlete-nutrition-question-panel h2 {
@@ -4216,6 +4483,37 @@ textarea.input {
 .nutrition-history {
   min-width: 0;
 }
+.nutrition-athlete-food-logs {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.nutrition-athlete-food-logs h3 {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.nutrition-athlete-food-logs article {
+  display: grid;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.nutrition-athlete-food-logs article strong {
+  font-size: 0.75rem;
+}
+.nutrition-athlete-food-logs article time {
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+}
+.nutrition-athlete-food-logs article ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
 .hydration-history-list {
   display: grid;
   gap: 10px;
@@ -6430,4 +6728,213 @@ body {
   .mp-acwr-row {
     grid-template-columns: 7.5rem 1fr 2.75rem;
   }
+}
+
+.hormonal-impact-group {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.hormonal-impact-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.hormonal-impact-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hormonal-impact-button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  justify-content: center;
+}
+
+.hormonal-impact-button.selected {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+  font-weight: 700;
+}
+
+.hormonal-impact-button:focus-visible,
+.hormonal-care-privacy-btn:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.hormonal-care-card {
+  margin-top: 16px;
+  border: 1px solid var(--primary);
+  border-left-width: 4px;
+  display: grid;
+  gap: 10px;
+}
+
+.hormonal-care-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hormonal-care-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+}
+
+.hormonal-care-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.hormonal-care-card h2,
+.hormonal-care-card h3 {
+  font-size: 1.0625rem;
+  color: var(--foreground);
+}
+
+.hormonal-care-summary {
+  font-size: 0.875rem;
+  color: var(--foreground);
+  line-height: 1.5;
+}
+
+.hormonal-care-list {
+  margin: 0;
+  padding-left: 1.125rem;
+  display: grid;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--foreground);
+  line-height: 1.45;
+}
+
+.hormonal-care-disclaimer {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--background);
+  border: 0.5px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.45;
+}
+
+.hormonal-care-privacy-btn {
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  justify-content: space-between;
+  white-space: normal;
+  text-align: left;
+  padding: 0.625rem 0.875rem;
+  line-height: 1.3;
+  font-size: 0.8125rem;
+}
+
+.hormonal-care-privacy-btn > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.hormonal-signal-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--data);
+  border-left-width: 4px;
+  background: var(--background);
+  display: grid;
+  gap: 8px;
+}
+
+.hormonal-signal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hormonal-signal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--data);
+}
+
+.hormonal-signal-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.hormonal-signal-panel h4 {
+  margin: 0;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.hormonal-signal-summary {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  line-height: 1.45;
+}
+
+.hormonal-signal-criteria {
+  margin: 0;
+  padding-left: 1.125rem;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+
+.hormonal-signal-disclaimer {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+
+:root[data-contrast="high"] .hormonal-care-card,
+:root[data-contrast="high"] .hormonal-signal-panel {
+  border-width: 2px;
+  border-left-width: 5px;
 }

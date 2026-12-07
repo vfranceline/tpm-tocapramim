@@ -27,6 +27,7 @@ import {
   HealthMetricTile,
   HealthPageTabs,
   HealthSectionHeading,
+  HormonalFatigueSignalPanel,
   LockedCycle,
   PageHeading,
   type HealthMetricTone,
@@ -109,6 +110,10 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
         (consent) => consent.athleteId === activeAthlete.id && consent.cycle.psychology,
       )
     : false;
+  const activeHormonalSignal =
+    activeAthlete && cycleGranted
+      ? view.hormonalFatigueSignals.find((signal) => signal.athleteId === activeAthlete.id)
+      : undefined;
   const recentTeamSleep = (() => {
     const latestChecks = view.athletes
       .map((athlete) => view.checkIns.filter((check) => check.athleteId === athlete.id).at(-1))
@@ -131,6 +136,29 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
       },
       athlete.id,
     );
+    const hasCycleConsent = state.consents.some(
+      (consent) => consent.athleteId === athlete.id && consent.cycle.psychology,
+    );
+    if (hasCycleConsent) {
+      logAccess(
+        {
+          viewer: viewerStamp,
+          dataViewed: `Registro do ciclo de ${athlete.name}`,
+          event: "viewed",
+        },
+        athlete.id,
+      );
+      if (view.hormonalFatigueSignals.some((signal) => signal.athleteId === athlete.id)) {
+        logAccess(
+          {
+            viewer: viewerStamp,
+            dataViewed: `Sinal de fadiga associada ao ciclo de ${athlete.name}`,
+            event: "viewed",
+          },
+          athlete.id,
+        );
+      }
+    }
   }
 
   function handleSaveSession(event: React.FormEvent<HTMLFormElement>) {
@@ -660,6 +688,12 @@ export function PsychologyView({ persona, tab }: { persona: WorkspaceUser; tab: 
                         Informação compartilhada voluntariamente pela atleta com a Psicologia
                         Esportiva. Não determina diagnóstico nem risco de lesão.
                       </p>
+                      <p className="mt-2 text-sm text-foreground">
+                        {athleteChecks.at(-1)?.cycle || "Não informado"}
+                      </p>
+                      {activeHormonalSignal && (
+                        <HormonalFatigueSignalPanel signal={activeHormonalSignal} />
+                      )}
                     </div>
                   ) : (
                     <LockedCycle />

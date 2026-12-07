@@ -4,6 +4,7 @@ import {
   addClubShare,
   createSeed,
   evaluateAlert,
+  evaluateHormonalFatigueSignal,
   evaluatePsychologySignals,
   hasClinicalCycleConsent,
   hasNutritionCycleConsent,
@@ -189,9 +190,11 @@ describe("athlete privacy controls", () => {
     const next = publishNutritionPlan(seed, "camila", {
       hydrationTargetMl: 2950,
       activePhase: "pre_jogo",
-      publishedText: "Foco: energia disponível e recuperação. Pré-treino: banana + pão. Pós-treino: refeição completa.",
+      publishedText:
+        "Foco: energia disponível e recuperação. Pré-treino: banana + pão. Pós-treino: refeição completa.",
       approvedByAI: true,
-      logisticNoteForStaff: "Reforçar pausa de hidratação e oferta de carboidrato + proteína após o treino intenso.",
+      logisticNoteForStaff:
+        "Reforçar pausa de hidratação e oferta de carboidrato + proteína após o treino intenso.",
     });
 
     const athlete = selectForProfile(next, "athlete", "camila");
@@ -203,7 +206,9 @@ describe("athlete privacy controls", () => {
     expect(plan?.publishedText).toContain("energia disponível");
 
     const coach = selectForProfile(next, "coach", "camila");
-    const logistic = coach.functional.find((item) => item.action === "Orientação logística de nutrição");
+    const logistic = coach.functional.find(
+      (item) => item.action === "Orientação logística de nutrição",
+    );
     expect(logistic?.guidance).toContain("hidratação");
     expect(logistic?.guidance.toLowerCase()).not.toContain("cólica");
     expect(logistic?.guidance.toLowerCase()).not.toContain("menstrual");
@@ -636,5 +641,108 @@ describe("athlete privacy controls", () => {
     const camilaSignal = evaluatePsychologySignals(psychHealth.checkIns, "camila");
     expect(camilaSignal).not.toBeNull();
     expect(camilaSignal?.criteria.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("evaluates recurring hormonal fatigue signals descriptively without medical diagnosis", () => {
+    const seed = createSeed();
+    expect(evaluateHormonalFatigueSignal(seed.checkIns, "camila")).toBeNull();
+    expect(evaluateHormonalFatigueSignal(seed.checkIns, "beatriz")).toBeNull();
+
+    const dandaraSignal = evaluateHormonalFatigueSignal(seed.checkIns, "dandara");
+    expect(dandaraSignal).not.toBeNull();
+    expect(dandaraSignal?.occurrences).toBeGreaterThanOrEqual(2);
+    expect(dandaraSignal?.latestImpactLabel).toBe("Intenso");
+    expect(dandaraSignal?.disclaimer).toMatch(/não constitui diagnóstico médico/i);
+    expect(dandaraSignal?.criteria.some((item) => item.includes("Lútea"))).toBe(true);
+
+    // Explicit "Nenhum" (0) impact suppresses hormonal attribution even in sensitive phase
+    const suppressed = seed.checkIns.map((check) =>
+      check.athleteId === "dandara" ? { ...check, hormonalFatigueImpact: 0 as const } : check,
+    );
+    expect(evaluateHormonalFatigueSignal(suppressed, "dandara")).toBeNull();
+
+    // Isolated single day without sustained fatigue does not trigger
+    const isolated = [
+      {
+        athleteId: "beatriz",
+        cycle: "Fase: Menstrual",
+        cyclePhase: "Menstrual",
+        fatigue: 5,
+        recovery: 1,
+        sleep: 5,
+        hormonalFatigueImpact: 3 as const,
+      },
+    ];
+    expect(evaluateHormonalFatigueSignal(isolated, "beatriz")).toBeNull();
+  });
+
+  it("isolates hormonal fatigue data and signals from coach and gates health specialties by explicit consent", () => {
+    let state = createSeed();
+
+    // Without consent, health profiles receive no hormonal fatigue signal or impact field
+    for (const specialty of ["physio", "medical", "psychology", "nutrition"] as const) {
+      const view = selectForProfile(state, "health", { specialty, athleteId: "dandara" });
+      expect(view.hormonalFatigueSignals).toEqual([]);
+      const dandaraCheck = view.checkIns.filter((c) => c.athleteId === "dandara").at(-1);
+      expect(dandaraCheck?.hormonalFatigueImpact).toBeUndefined();
+      expect(dandaraCheck?.cyclePhase).toBeUndefined();
+    }
+
+    // Grant consent only to medicalPhysio and nutrition
+    state = updateCycleConsent(state, "dandara", "medicalPhysio", true);
+    state = updateCycleConsent(state, "dandara", "nutrition", true);
+
+    const physioAllowed = selectForProfile(state, "health", {
+      specialty: "physio",
+      athleteId: "dandara",
+    });
+    expect(physioAllowed.hormonalFatigueSignals).toHaveLength(1);
+    expect(physioAllowed.hormonalFatigueSignals[0]?.athleteId).toBe("dandara");
+    expect(
+      physioAllowed.checkIns.filter((c) => c.athleteId === "dandara").at(-1)?.hormonalFatigueImpact,
+    ).toBe(3);
+
+    const nutritionAllowed = selectForProfile(state, "health", {
+      specialty: "nutrition",
+      athleteId: "dandara",
+    });
+    expect(nutritionAllowed.hormonalFatigueSignals).toHaveLength(1);
+    expect(
+      nutritionAllowed.checkIns.filter((c) => c.athleteId === "dandara").at(-1)
+        ?.hormonalFatigueImpact,
+    ).toBe(3);
+
+    const psychDenied = selectForProfile(state, "health", {
+      specialty: "psychology",
+      athleteId: "dandara",
+    });
+    expect(psychDenied.hormonalFatigueSignals).toEqual([]);
+    expect(
+      psychDenied.checkIns.filter((c) => c.athleteId === "dandara").at(-1)?.hormonalFatigueImpact,
+    ).toBeUndefined();
+
+    // Coach NEVER sees hormonal fatigue signals or cycle fields even with all health consents active
+    const allHealthConsented = updateCycleConsent(state, "dandara", "psychology", true);
+    const coach = selectForProfile(allHealthConsented, "coach");
+    expect("hormonalFatigueSignals" in coach).toBe(false);
+    expect("checkIns" in coach).toBe(false);
+    expect(JSON.stringify(coach)).not.toContain("hormonalFatigueImpact");
+    expect(JSON.stringify(coach)).not.toContain("Lútea");
+
+    // Revoking medicalPhysio consent removes the signal immediately without affecting nutrition
+    const physioRevoked = updateCycleConsent(allHealthConsented, "dandara", "medicalPhysio", false);
+    const physioAfterRevoke = selectForProfile(physioRevoked, "health", {
+      specialty: "physio",
+      athleteId: "dandara",
+    });
+    expect(physioAfterRevoke.hormonalFatigueSignals).toEqual([]);
+    expect(
+      physioAfterRevoke.checkIns.filter((c) => c.athleteId === "dandara").at(-1)
+        ?.hormonalFatigueImpact,
+    ).toBeUndefined();
+    expect(
+      selectForProfile(physioRevoked, "health", { specialty: "nutrition", athleteId: "dandara" })
+        .hormonalFatigueSignals,
+    ).toHaveLength(1);
   });
 });

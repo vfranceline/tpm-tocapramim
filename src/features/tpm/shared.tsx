@@ -44,7 +44,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { ThemeToggle } from "./theme-toggle";
-import type { Profile, Status, CheckIn } from "@/data/demo";
+import type { Profile, Status, CheckIn, HormonalFatigueSignal } from "@/data/demo";
 export const profiles = [
   {
     key: "athlete" as const,
@@ -644,6 +644,42 @@ export function LockedCycle() {
         <p>Sem autorização da atleta</p>
       </div>
     </div>
+  );
+}
+export function HormonalFatigueSignalPanel({
+  signal,
+  headingLevel = "h4",
+}: {
+  signal: HormonalFatigueSignal;
+  headingLevel?: "h3" | "h4";
+}) {
+  return (
+    <article
+      className="hormonal-signal-panel"
+      aria-label="Sinal explicável de fadiga associada ao ciclo"
+    >
+      <div className="hormonal-signal-head">
+        <span className="hormonal-signal-eyebrow">
+          <HeartPulse size={15} aria-hidden="true" />
+          Sinal explicável · Consentimento LGPD ativo
+        </span>
+        {signal.latestImpactLabel && (
+          <span className="hormonal-signal-pill">Impacto {signal.latestImpactLabel}</span>
+        )}
+      </div>
+      {headingLevel === "h3" ? (
+        <h3>Fadiga associada ao ciclo hormonal</h3>
+      ) : (
+        <h4>Fadiga associada ao ciclo hormonal</h4>
+      )}
+      <p className="hormonal-signal-summary">{signal.summary}</p>
+      <ul className="hormonal-signal-criteria">
+        {signal.criteria.map((criterion) => (
+          <li key={criterion}>{criterion}</li>
+        ))}
+      </ul>
+      <p className="hormonal-signal-disclaimer">{signal.disclaimer}</p>
+    </article>
   );
 }
 

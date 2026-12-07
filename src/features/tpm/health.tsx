@@ -15,6 +15,7 @@ import { useDemo } from "./store";
 import {
   Workspace,
   PageHeading,
+  HormonalFatigueSignalPanel,
   LockedCycle,
   HealthAthleteRoster,
   HealthAthleteSummary,
@@ -25,10 +26,14 @@ import {
   type WorkspaceUser,
 } from "./shared";
 import {
+  FOOD_CATALOG,
+  FOOD_MEAL_SLOTS,
   evaluatePsychologySignals,
   hasNutritionCycleConsent,
   selectForProfile,
   type Athlete,
+  type FoodLog,
+  type FoodWindow,
   type HealthSpecialtyKey,
   type NutritionAdherence,
   type NutritionPlan,
@@ -389,7 +394,6 @@ function getCheckInMetricTone(value: number): "good" | "moderate" | "alert" {
 
 function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: string }) {
   const { state, addNutritionPlan, addHydrationLog, logAccess } = useDemo();
-  const view = selectForProfile(state, "health", { specialty: "nutrition" });
   const [planTitle, setPlanTitle] = useState("");
   const [planText, setPlanText] = useState("");
   const [athleteQuestion, setAthleteQuestion] = useState("");
@@ -397,6 +401,10 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
   const [hydration, setHydration] = useState("");
   const [hydrationNote, setHydrationNote] = useState("");
   const [selectedNutritionAthleteId, setSelectedNutritionAthleteId] = useState<string | null>(null);
+  const view = selectForProfile(state, "health", {
+    specialty: "nutrition",
+    athleteId: selectedNutritionAthleteId ?? "camila",
+  });
   const [showAllNutritionCheckIns, setShowAllNutritionCheckIns] = useState(false);
   const [aiDraft, setAiDraft] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -446,9 +454,41 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
     (question) => question.athleteId === athleteId,
   );
   const nutritionAdherence = view.nutritionAdherence.filter((item) => item.athleteId === athleteId);
+  const nutritionFoodLogs = view.foodLogs.filter((item) => item.athleteId === athleteId);
   const cycleGranted = view.consents.some(
     (consent) => consent.athleteId === athleteId && consent.cycle.nutrition,
   );
+  const activeHormonalSignal =
+    athleteId && cycleGranted
+      ? view.hormonalFatigueSignals.find((signal) => signal.athleteId === athleteId)
+      : undefined;
+  const lastCycleLogKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cycleGranted || !selectedNutritionAthlete || !athleteId) {
+      lastCycleLogKeyRef.current = null;
+      return;
+    }
+    const key = `${athleteId}:${Boolean(activeHormonalSignal)}`;
+    if (lastCycleLogKeyRef.current === key) return;
+    lastCycleLogKeyRef.current = key;
+    logAccess(
+      {
+        viewer: viewerStamp,
+        dataViewed: activeHormonalSignal
+          ? `Registro do ciclo e sinal de fadiga associada ao ciclo de ${selectedNutritionAthlete.name}`
+          : `Registro do ciclo de ${selectedNutritionAthlete.name}`,
+        event: "viewed",
+      },
+      athleteId,
+    );
+  }, [
+    activeHormonalSignal,
+    athleteId,
+    cycleGranted,
+    logAccess,
+    selectedNutritionAthlete,
+    viewerStamp,
+  ]);
   const visibleNutritionCheckIns = showAllNutritionCheckIns
     ? nutritionCheckIns
     : nutritionCheckIns.slice(0, 4);
@@ -626,14 +666,20 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
             athlete.id,
           );
           if (
-            view.consents.some(
+            state.consents.some(
               (consent) => consent.athleteId === athlete.id && consent.cycle.nutrition,
             )
           ) {
+            const hasSignal = view.hormonalFatigueSignals.some(
+              (signal) => signal.athleteId === athlete.id,
+            );
+            lastCycleLogKeyRef.current = `${athlete.id}:${hasSignal}`;
             logAccess(
               {
                 viewer: viewerStamp,
-                dataViewed: `Registro do ciclo de ${athlete.name}`,
+                dataViewed: hasSignal
+                  ? `Registro do ciclo e sinal de fadiga associada ao ciclo de ${athlete.name}`
+                  : `Registro do ciclo de ${athlete.name}`,
                 event: "viewed",
               },
               athlete.id,
@@ -774,15 +820,22 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
               athleteId={athleteId}
               questions={nutritionQuestions}
               adherence={nutritionAdherence}
+              foodLogs={nutritionFoodLogs}
             />
             {cycleGranted ? (
-              <section className="panel health-cycle-note">
-                <LockKeyhole size={17} aria-hidden="true" />
-                <p>
-                  Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
-                  Use somente como contexto da conversa nutricional.
-                </p>
-              </section>
+              <div>
+                <section className="panel health-cycle-note">
+                  <LockKeyhole size={17} aria-hidden="true" />
+                  <p>
+                    Dados do ciclo compartilhados voluntariamente por{" "}
+                    {selectedNutritionAthlete.name}. Use somente como contexto da conversa
+                    nutricional.
+                  </p>
+                </section>
+                {activeHormonalSignal && (
+                  <HormonalFatigueSignalPanel signal={activeHormonalSignal} headingLevel="h3" />
+                )}
+              </div>
             ) : (
               <LockedCycle />
             )}
@@ -1130,6 +1183,7 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
                   athleteId={athleteId}
                   questions={nutritionQuestions}
                   adherence={nutritionAdherence}
+                  foodLogs={nutritionFoodLogs}
                 />
               </aside>
             </div>
@@ -1257,13 +1311,18 @@ function NutritionWorkspace({ persona, tab }: { persona: WorkspaceUser; tab: str
             </section>
           )}
           {cycleGranted ? (
-            <section className="panel health-cycle-note">
-              <LockKeyhole size={17} aria-hidden="true" />
-              <p>
-                Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
-                Use somente como contexto da conversa nutricional.
-              </p>
-            </section>
+            <div>
+              <section className="panel health-cycle-note">
+                <LockKeyhole size={17} aria-hidden="true" />
+                <p>
+                  Dados do ciclo compartilhados voluntariamente por {selectedNutritionAthlete.name}.
+                  Use somente como contexto da conversa nutricional.
+                </p>
+              </section>
+              {activeHormonalSignal && (
+                <HormonalFatigueSignalPanel signal={activeHormonalSignal} headingLevel="h3" />
+              )}
+            </div>
           ) : (
             <LockedCycle />
           )}
@@ -1277,10 +1336,12 @@ function NutritionAthleteActivity({
   athleteId,
   questions,
   adherence,
+  foodLogs,
 }: {
   athleteId: string;
   questions: NutritionQuestion[];
   adherence: NutritionAdherence[];
+  foodLogs: FoodLog[];
 }) {
   const { replyNutritionQuestion } = useDemo();
   const [replies, setReplies] = useState<Record<string, string>>({});
@@ -1288,6 +1349,11 @@ function NutritionAthleteActivity({
     recovery: "Reposição pós-treino",
     "pre-training": "Refeição pré-treino",
     "post-training": "Refeição pós-treino",
+  };
+  const foodWindowLabels: Record<FoodWindow, string> = {
+    "pre-training": "Pré-treino",
+    "post-training": "Pós-treino",
+    daily: "Refeições do dia",
   };
 
   return (
@@ -1297,6 +1363,41 @@ function NutritionAthleteActivity({
         eyebrowAccent
         title="Adesão e dúvidas da atleta"
       />
+      <div className="nutrition-athlete-food-logs">
+        <h3>Alimentação registrada</h3>
+        {foodLogs.length ? (
+          [...foodLogs]
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .slice(0, 5)
+            .map((log) => {
+              return (
+                <article key={log.id}>
+                  <strong>
+                    {FOOD_MEAL_SLOTS.find((meal) => meal.id === log.mealSlot)?.label ??
+                      foodWindowLabels[log.window]}
+                  </strong>
+                  <time dateTime={log.date}>{log.date}</time>
+                  <ul>
+                    {log.items.map((item) => {
+                      const catalogFood = FOOD_CATALOG.find((food) => food.id === item.foodId);
+                      const name = catalogFood?.name ?? item.foodId;
+                      const unit = catalogFood?.unit ?? item.unit ?? "porção";
+                      return (
+                        <li key={item.foodId}>
+                          {name}
+                          {item.quantity ? ` · ${item.quantity} ${unit}` : ""}
+                        </li>
+                      );
+                    })}
+                    {log.customItem && <li>{log.customItem}</li>}
+                  </ul>
+                </article>
+              );
+            })
+        ) : (
+          <p className="health-empty-inline">Ainda sem alimentos registrados.</p>
+        )}
+      </div>
       <div className="nutrition-athlete-adherence">
         <h3>Janelas de recuperação</h3>
         {adherence.length ? (

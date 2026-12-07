@@ -45,6 +45,7 @@ import {
   HealthMetricTile,
   HealthPageTabs,
   HealthSectionHeading,
+  HormonalFatigueSignalPanel,
   LockedCycle,
   PageHeading,
   Sparkline,
@@ -358,6 +359,16 @@ export function MedicalPhysioView({
         },
         target.id,
       );
+      if (view.hormonalFatigueSignals.some((signal) => signal.athleteId === target.id)) {
+        logAccess(
+          {
+            viewer: viewerStamp,
+            dataViewed: `Sinal de fadiga associada ao ciclo de ${target.name}`,
+            event: "viewed",
+          },
+          target.id,
+        );
+      }
     }
   }
 
@@ -399,6 +410,10 @@ export function MedicalPhysioView({
         (consent) => consent.athleteId === activeAthlete.id && consent.cycle.medicalPhysio,
       )
     : false;
+  const activeAthleteHormonalSignal =
+    activeAthlete && activeAthleteCycleGranted
+      ? view.hormonalFatigueSignals.find((signal) => signal.athleteId === activeAthlete.id)
+      : undefined;
   const recentProvidencias = (view.providencias ?? []).slice().reverse().slice(0, 3);
 
   return (
@@ -1397,6 +1412,9 @@ export function MedicalPhysioView({
                             .filter((c) => c.athleteId === activeAthlete.id)
                             .at(-1)?.cycle || "Não informado"}
                         </p>
+                        {activeAthleteHormonalSignal && (
+                          <HormonalFatigueSignalPanel signal={activeAthleteHormonalSignal} />
+                        )}
                       </div>
                     ) : (
                       <LockedCycle />
