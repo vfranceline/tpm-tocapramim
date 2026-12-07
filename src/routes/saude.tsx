@@ -18,13 +18,13 @@ export function parseHealthSpecialty(value: unknown): HealthSpecialtyKey {
 }
 
 function SaudeRouteComponent() {
-  const { especialidade } = Route.useSearch();
+  const { ["especialidade"]: especialidade } = Route.useSearch();
   return <HealthWorkspace initialSpecialty={parseHealthSpecialty(especialidade)} />;
 }
 
 export const Route = createFileRoute("/saude")({
   validateSearch: (search: Record<string, unknown>): { especialidade?: HealthSpecialtyKey } => {
-    const raw = search.especialidade;
+    const raw = search["especialidade"];
     if (typeof raw === "string" && HEALTH_SPECIALTY_KEYS.has(raw as HealthSpecialtyKey)) {
       return { especialidade: raw as HealthSpecialtyKey };
     }

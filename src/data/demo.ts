@@ -86,7 +86,24 @@ export type HydrationLog = {
   athleteId: string;
   date: string;
   amountMl: number;
+  baselineMl?: number;
   note?: string;
+};
+export type NutritionAdherence = {
+  id: string;
+  athleteId: string;
+  date: string;
+  window: "recovery" | "pre-training" | "post-training";
+  completed: boolean;
+};
+export type NutritionQuestion = {
+  id: string;
+  athleteId: string;
+  date: string;
+  message: string;
+  reply?: string;
+  repliedAt?: string;
+  responderName?: string;
 };
 export type Alert = {
   id: string;
@@ -146,6 +163,8 @@ export type DemoState = {
   psychologyRecords: PsychologyRecord[];
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
   alerts: Alert[];
   providencias: Providencia[];
   consents: Consent[];
@@ -244,6 +263,8 @@ export type NutritionProfileView = {
   checkIns: NutritionCheckIn[];
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
   consents: Consent[];
 };
 export type AthleteProfileView = {
@@ -258,6 +279,8 @@ export type AthleteProfileView = {
   psychologyRecords: PsychologyRecord[];
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
 };
 function createAthleteCheckIns(
   athleteId: string,
@@ -456,6 +479,8 @@ export function createSeed(): DemoState {
     ],
     nutritionPlans: [],
     hydrationLogs: [],
+    nutritionAdherence: [],
+    nutritionQuestions: [],
     alerts: [
       {
         id: "seed-alert-camila",
@@ -641,7 +666,7 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
   )
     return null;
 
-  const optionalArrays = [
+  const legacyOptionalArrays = [
     "clinicalRecords",
     "psychologyRecords",
     "nutritionPlans",
@@ -649,14 +674,17 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     "clubShares",
     "accessLog",
   ];
+  const optionalArrays = [...legacyOptionalArrays, "nutritionAdherence", "nutritionQuestions"];
   for (const key of optionalArrays) {
     if (legacy[key] !== undefined && !isArrayOfObjects(legacy[key])) return null;
   }
-  if (fromVersion === 2 && !optionalArrays.every((key) => isArrayOfObjects(legacy[key])))
+  if (fromVersion === 2 && !legacyOptionalArrays.every((key) => isArrayOfObjects(legacy[key])))
     return null;
   const psychologyRecords = (legacy["psychologyRecords"] ?? []) as Record<string, unknown>[];
   const nutritionPlans = (legacy["nutritionPlans"] ?? []) as Record<string, unknown>[];
   const hydrationLogs = (legacy["hydrationLogs"] ?? []) as Record<string, unknown>[];
+  const nutritionAdherence = (legacy["nutritionAdherence"] ?? []) as Record<string, unknown>[];
+  const nutritionQuestions = (legacy["nutritionQuestions"] ?? []) as Record<string, unknown>[];
   const clubShares = (legacy["clubShares"] ?? []) as Record<string, unknown>[];
   const accessLog = (legacy["accessLog"] ?? []) as Record<string, unknown>[];
   const clinicalRecords = (legacy["clinicalRecords"] ?? []) as Record<string, unknown>[];
@@ -685,7 +713,24 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
       (item) =>
         typeof item["id"] !== "string" ||
         typeof item["athleteId"] !== "string" ||
-        typeof item["amountMl"] !== "number",
+        typeof item["amountMl"] !== "number" ||
+        (item["baselineMl"] !== undefined && typeof item["baselineMl"] !== "number"),
+    ) ||
+    nutritionAdherence.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        !["recovery", "pre-training", "post-training"].includes(String(item["window"])) ||
+        typeof item["completed"] !== "boolean",
+    ) ||
+    nutritionQuestions.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        typeof item["message"] !== "string" ||
+        (item["reply"] !== undefined && typeof item["reply"] !== "string"),
     ) ||
     clubShares.some(
       (item) =>
@@ -738,6 +783,8 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     psychologyRecords: hydratedPsychologyRecords,
     nutritionPlans: nutritionPlans as NutritionPlan[],
     hydrationLogs: hydrationLogs as HydrationLog[],
+    nutritionAdherence: nutritionAdherence as NutritionAdherence[],
+    nutritionQuestions: nutritionQuestions as NutritionQuestion[],
     alerts: legacy["alerts"] as Alert[],
     providencias: providencias.map((item) => ({
       ...item,
@@ -851,8 +898,57 @@ export function evaluatePsychologySignals(
 export function saveNutritionPlan(state: DemoState, plan: NutritionPlan): DemoState {
   return { ...state, nutritionPlans: [...state.nutritionPlans, plan] };
 }
-export function addHydrationLog(state: DemoState, log: HydrationLog): DemoState {
+export function logAthleteHydration(state: DemoState, log: HydrationLog): DemoState {
   return { ...state, hydrationLogs: [...state.hydrationLogs, log] };
+}
+export function addHydrationLog(state: DemoState, log: HydrationLog): DemoState {
+  return logAthleteHydration(state, log);
+}
+export function toggleMealAdherence(
+  state: DemoState,
+  adherence: Omit<NutritionAdherence, "completed">,
+): DemoState {
+  const existing = state.nutritionAdherence.find(
+    (item) =>
+      item.athleteId === adherence.athleteId &&
+      item.date === adherence.date &&
+      item.window === adherence.window,
+  );
+  const nextAdherence: NutritionAdherence = existing
+    ? { ...existing, completed: !existing.completed }
+    : { ...adherence, completed: true };
+  return {
+    ...state,
+    nutritionAdherence: existing
+      ? state.nutritionAdherence.map((item) => (item.id === existing.id ? nextAdherence : item))
+      : [...state.nutritionAdherence, nextAdherence],
+  };
+}
+export function sendNutritionQuestion(state: DemoState, question: NutritionQuestion): DemoState {
+  const message = question.message.trim();
+  if (!message) return state;
+  return {
+    ...state,
+    nutritionQuestions: [...state.nutritionQuestions, { ...question, message }],
+  };
+}
+export function replyToNutritionQuestion(
+  state: DemoState,
+  questionId: string,
+  athleteId: string,
+  reply: string,
+  repliedAt: string,
+  responderName: string,
+): DemoState {
+  const answer = reply.trim();
+  if (!answer) return state;
+  let updated = false;
+  const nutritionQuestions = state.nutritionQuestions.map((question) => {
+    if (question.id !== questionId || question.athleteId !== athleteId) return question;
+    updated = true;
+    return { ...question, reply: answer, repliedAt, responderName };
+  });
+  return updated ? { ...state, nutritionQuestions } : state;
 }
 export function addClubShare(state: DemoState, share: ClubShare): DemoState {
   return {
@@ -1219,6 +1315,8 @@ export function selectForProfile(
       checkIns,
       nutritionPlans: state.nutritionPlans,
       hydrationLogs: state.hydrationLogs,
+      nutritionAdherence: state.nutritionAdherence,
+      nutritionQuestions: state.nutritionQuestions,
       consents: consentForProfile,
     };
   }
@@ -1233,6 +1331,8 @@ export function selectForProfile(
     psychologyRecords: state.psychologyRecords.filter((record) => record.athleteId === athleteId),
     nutritionPlans: state.nutritionPlans.filter((plan) => plan.athleteId === athleteId),
     hydrationLogs: state.hydrationLogs.filter((log) => log.athleteId === athleteId),
+    nutritionAdherence: state.nutritionAdherence.filter((item) => item.athleteId === athleteId),
+    nutritionQuestions: state.nutritionQuestions.filter((item) => item.athleteId === athleteId),
   };
 }
 export function sleepLabel(hours: number) {
