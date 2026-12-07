@@ -129,6 +129,7 @@ describe("AccessibilityControls", () => {
     fireEvent.click(trigger);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Preferências salvas neste dispositivo.")).toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "Escape" });
 
@@ -161,10 +162,13 @@ describe("AccessibilityControls", () => {
     const phone = document.querySelector(".phone");
 
     expect(dialog.closest(".phone")).toBe(phone);
-    expect(dialog).toHaveClass("absolute", "inset-0");
+    expect(dialog).toHaveClass("absolute", "inset-x-0", "bottom-0", "top-[39px]");
+    expect(dialog).not.toHaveClass("inset-0");
     expect(phone?.querySelector('div[data-state="open"]:not([role="dialog"])')).toHaveClass(
       "absolute",
-      "inset-0",
+      "inset-x-0",
+      "bottom-0",
+      "top-[39px]",
     );
   });
 });

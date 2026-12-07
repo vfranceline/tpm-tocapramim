@@ -64,7 +64,7 @@ describe("AthleteApp check-in stepper", () => {
     expect(screen.getByText("2/3")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sinais do corpo" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Voltar", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
     expect(screen.getByText("1/3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Como está sua disposição?: 5" })).toHaveAttribute(
@@ -88,7 +88,7 @@ describe("AthleteApp check-in stepper", () => {
     renderAthlete();
     openCheckInFlow();
 
-    fireEvent.click(screen.getByText("Sem relógio? Informar duração manualmente"));
+    fireEvent.click(screen.getByText("Informar sono manualmente"));
 
     const hoursInput = screen.getByLabelText("Horas");
     const minutesInput = screen.getByLabelText("Minutos");
@@ -206,7 +206,7 @@ describe("AthleteApp check-in stepper", () => {
       target: { value: "Observação do primeiro check-in" },
     });
 
-    fireEvent.click(screen.getByText("Sem relógio? Informar duração manualmente"));
+    fireEvent.click(screen.getByText("Informar sono manualmente"));
     fireEvent.change(screen.getByLabelText("Horas"), { target: { value: "8" } });
     fireEvent.change(screen.getByLabelText("Minutos"), { target: { value: "15" } });
 
@@ -219,7 +219,7 @@ describe("AthleteApp check-in stepper", () => {
 
     expect(screen.getByRole("heading", { name: "Check-in registrado." })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Voltar ao início", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar ao início" }));
     openCheckInFlow();
 
     expect(screen.getByText("1/3")).toBeInTheDocument();

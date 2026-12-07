@@ -1616,6 +1616,8 @@ textarea.input {
   flex-direction: column;
 }
 .phone-statusbar {
+  position: relative;
+  z-index: 60;
   background: var(--card);
   display: flex;
   align-items: center;
@@ -1665,6 +1667,39 @@ textarea.input {
 }
 .phone-toolbar .brand-subtitle {
   display: none;
+}
+.phone-toolbar button.avatar {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease;
+}
+.phone-toolbar button.avatar:hover {
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+.phone-toolbar button.avatar:active {
+  background: color-mix(in srgb, var(--primary) 14%, var(--card));
+}
+.phone-toolbar button.avatar[aria-current="page"] {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.phone-toolbar button.avatar:focus-visible {
+  outline: 3px solid var(--data);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-toolbar button.avatar {
+    transition: none;
+  }
 }
 .phone-content {
   padding: 25px 23px;
@@ -5648,7 +5683,6 @@ body {
 :root[data-contrast="high"] .scale-btn,
 :root[data-contrast="high"] .chip,
 :root[data-contrast="high"] .badge,
-:root[data-contrast="high"] .phone,
 :root[data-contrast="high"] .confirm-modal,
 :root[data-contrast="high"] .detail-drawer,
 :root[data-contrast="high"] .app-header,
@@ -5656,6 +5690,11 @@ body {
 :root[data-contrast="high"] .bottom-nav,
 :root[data-contrast="high"] .sidebar {
   border-width: 1.5px;
+}
+
+:root[data-contrast="high"] .phone {
+  border-width: 7px;
+  border-color: var(--foreground);
 }
 
 :root[data-contrast="high"] :focus-visible {

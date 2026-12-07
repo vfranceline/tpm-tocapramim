@@ -98,11 +98,11 @@ export function CoachWorkspace() {
   return (
     <Workspace profile="coach" tab={tab} setTab={setTab} alertCount={alertAthletes.length}>
       <PageHeading
-        title={tab === "overview" ? "Um time bem cuidado" : "Atenção ao elenco"}
+        title={tab === "overview" ? "Panorama do elenco" : "Alertas do elenco"}
         description={
           tab === "overview"
-            ? "O panorama de hoje para planejar os próximos passos em campo."
-            : "Orientações funcionais e próximos passos para a sua equipe."
+            ? "Disponibilidade e carga para planejar os treinos."
+            : "Atletas com atenção ou em avaliação funcional."
         }
       />
       <div className="privacy-banner">
@@ -137,7 +137,7 @@ export function CoachWorkspace() {
           </div>
           <section className="panel impact-panel">
             <div>
-              <span className="small-muted">Resumo de impacto · piloto</span>
+              <span className="small-muted">Resumo do elenco</span>
               <h2>{view.athletes.length} atletas acompanhadas</h2>
               <p>
                 {view.athletes.filter((athlete) => athlete.availability !== "Disponível").length}{" "}
@@ -296,10 +296,6 @@ export function CoachWorkspace() {
               <span>Carga relativa à média de 4 semanas</span>
             </div>
           </section>
-          <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <HeartPulse size={17} className="text-data" />
-            Cuidar também é respeitar o ritmo de cada atleta.
-          </div>
         </>
       )}
       {tab === "alerts" && (
@@ -338,7 +334,9 @@ export function CoachWorkspace() {
                       </span>
                       <div>
                         <strong>{person.name}</strong>
-                        <span>Planejamento e disponibilidade esportiva</span>
+                        <span>
+                          #{person.number} · {person.position}
+                        </span>
                       </div>
                     </div>
                     <StatusBadge
@@ -384,7 +382,9 @@ export function CoachWorkspace() {
       >
         <SheetContent className="detail-drawer">
           <SheetTitle>Um olhar para a atleta</SheetTitle>
-          <SheetDescription>Disponibilidade, evolução e orientações funcionais.</SheetDescription>
+          <SheetDescription className="sr-only">
+            Disponibilidade, evolução e orientações funcionais.
+          </SheetDescription>
           {current && (
             <>
               <div className="drawer-profile">
