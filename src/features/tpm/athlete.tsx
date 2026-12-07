@@ -1144,10 +1144,11 @@ export function AthleteApp() {
                 aria-current={
                   tab === n.key || (tab === "privacy" && n.key === "identity") ? "page" : undefined
                 }
+                aria-label={n.label}
                 title={n.label}
               >
-                <n.icon />
-                {n.label}
+                <n.icon aria-hidden="true" />
+                <span className="sr-only">{n.label}</span>
               </Button>
             ))}
           </nav>
@@ -1184,7 +1185,7 @@ const DAILY_HYDRATION_GOAL_ML = 2500;
 const FOOD_WINDOW_LABELS: Record<FoodWindow, string> = {
   "pre-training": "Pré-treino",
   "post-training": "Pós-treino",
-  daily: "Refeições do dia",
+  daily: "Refeições",
 };
 
 function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
