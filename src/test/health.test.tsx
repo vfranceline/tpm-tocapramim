@@ -82,6 +82,28 @@ describe("HealthWorkspace", () => {
     expect(screen.getByRole("button", { name: /Salvar providência/i })).toBeEnabled();
   });
 
+  it("shows logged athlete foods in the nutrition context", async () => {
+    const seed = createSeed();
+    seed.foodLogs.push({
+      id: "food-camila",
+      athleteId: "camila",
+      date: new Date().toISOString().slice(0, 10),
+      window: "pre-training",
+      items: [{ foodId: "banana", quantity: 1, unit: "unidade" }],
+    });
+    localStorage.setItem("tpm-demo-v2", JSON.stringify(seed));
+
+    render(
+      <DemoProvider>
+        <HealthWorkspace initialSpecialty="nutrition" />
+      </DemoProvider>,
+    );
+
+    expect(await screen.findByText("Alimentação registrada")).toBeInTheDocument();
+    expect(screen.getByText("Banana · 1 unidade")).toBeInTheDocument();
+    expect(screen.getByText("Pré-treino")).toBeInTheDocument();
+  });
+
   it("logs real athleteId in accessLog and syncs ClinicalRecordForm when opening Beatriz M. or Dandara L.", () => {
     render(
       <DemoProvider>

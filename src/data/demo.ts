@@ -125,6 +125,354 @@ export type NutritionAdherence = {
   window: "recovery" | "pre-training" | "post-training";
   completed: boolean;
 };
+export type FoodWindow = "pre-training" | "post-training" | "daily";
+export const FOOD_MEAL_SLOTS = [
+  { id: "breakfast", label: "Café da manhã" },
+  { id: "lunch", label: "Almoço" },
+  { id: "snack", label: "Lanche" },
+  { id: "dinner", label: "Jantar" },
+  { id: "supper", label: "Ceia" },
+] as const;
+export type FoodMealSlot = (typeof FOOD_MEAL_SLOTS)[number]["id"];
+export type FoodQuantityUnit =
+  "unidade" | "g" | "ml" | "fatia" | "colher de sopa" | "copo" | "porção";
+export type FoodPyramidGroup =
+  | "Cereais, pães e tubérculos"
+  | "Frutas"
+  | "Verduras e legumes"
+  | "Leite e derivados"
+  | "Carnes e ovos"
+  | "Leguminosas"
+  | "Bebidas";
+export const FOOD_PYRAMID_GROUP_ORDER: readonly FoodPyramidGroup[] = [
+  "Cereais, pães e tubérculos",
+  "Verduras e legumes",
+  "Frutas",
+  "Leguminosas",
+  "Carnes e ovos",
+  "Leite e derivados",
+  "Bebidas",
+];
+export type FoodCatalogItem = {
+  id: string;
+  name: string;
+  group: FoodPyramidGroup;
+  window: FoodWindow;
+  additionalWindows?: FoodWindow[];
+  unit: Exclude<FoodQuantityUnit, "porção">;
+};
+export type FoodLogItem = {
+  foodId: string;
+  quantity?: number;
+  unit?: FoodQuantityUnit;
+};
+export type FoodLog = {
+  id: string;
+  athleteId: string;
+  date: string;
+  window: FoodWindow;
+  mealSlot?: FoodMealSlot;
+  items: FoodLogItem[];
+  customItem?: string;
+};
+export const FOOD_CATALOG: FoodCatalogItem[] = [
+  {
+    id: "banana",
+    name: "Banana",
+    group: "Frutas",
+    window: "pre-training",
+    additionalWindows: ["daily", "post-training"],
+    unit: "unidade",
+  },
+  {
+    id: "apple",
+    name: "Maçã",
+    group: "Frutas",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "unidade",
+  },
+  {
+    id: "papaya",
+    name: "Mamão",
+    group: "Frutas",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "g",
+  },
+  {
+    id: "orange",
+    name: "Laranja",
+    group: "Frutas",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "unidade",
+  },
+  {
+    id: "pear",
+    name: "Pera",
+    group: "Frutas",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "unidade",
+  },
+  {
+    id: "grapes",
+    name: "Uvas",
+    group: "Frutas",
+    window: "daily",
+    additionalWindows: ["pre-training"],
+    unit: "g",
+  },
+  { id: "strawberry", name: "Morango", group: "Frutas", window: "daily", unit: "g" },
+  { id: "mango", name: "Manga", group: "Frutas", window: "daily", unit: "g" },
+  { id: "pineapple", name: "Abacaxi", group: "Frutas", window: "daily", unit: "g" },
+  {
+    id: "tapioca",
+    name: "Tapioca",
+    group: "Cereais, pães e tubérculos",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "g",
+  },
+  {
+    id: "wholegrain-bread",
+    name: "Pão integral",
+    group: "Cereais, pães e tubérculos",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "fatia",
+  },
+  {
+    id: "french-bread",
+    name: "Pão francês",
+    group: "Cereais, pães e tubérculos",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "unidade",
+  },
+  {
+    id: "toast",
+    name: "Torrada",
+    group: "Cereais, pães e tubérculos",
+    window: "pre-training",
+    additionalWindows: ["daily"],
+    unit: "unidade",
+  },
+  {
+    id: "couscous",
+    name: "Cuscuz",
+    group: "Cereais, pães e tubérculos",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "g",
+  },
+  {
+    id: "granola",
+    name: "Granola",
+    group: "Cereais, pães e tubérculos",
+    window: "daily",
+    additionalWindows: ["pre-training"],
+    unit: "g",
+  },
+  {
+    id: "sweet-potato",
+    name: "Batata-doce",
+    group: "Cereais, pães e tubérculos",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "g",
+  },
+  {
+    id: "cassava",
+    name: "Mandioca",
+    group: "Cereais, pães e tubérculos",
+    window: "daily",
+    additionalWindows: ["pre-training"],
+    unit: "g",
+  },
+  {
+    id: "pasta",
+    name: "Macarrão",
+    group: "Cereais, pães e tubérculos",
+    window: "daily",
+    unit: "g",
+  },
+  {
+    id: "oats",
+    name: "Aveia",
+    group: "Cereais, pães e tubérculos",
+    window: "post-training",
+    additionalWindows: ["daily"],
+    unit: "g",
+  },
+  {
+    id: "yogurt",
+    name: "Iogurte",
+    group: "Leite e derivados",
+    window: "post-training",
+    additionalWindows: ["daily"],
+    unit: "g",
+  },
+  {
+    id: "milk",
+    name: "Leite",
+    group: "Leite e derivados",
+    window: "post-training",
+    additionalWindows: ["daily", "pre-training"],
+    unit: "ml",
+  },
+  {
+    id: "minas-cheese",
+    name: "Queijo minas",
+    group: "Leite e derivados",
+    window: "daily",
+    unit: "g",
+  },
+  {
+    id: "rice",
+    name: "Arroz",
+    group: "Cereais, pães e tubérculos",
+    window: "daily",
+    additionalWindows: ["post-training"],
+    unit: "g",
+  },
+  {
+    id: "beans",
+    name: "Feijão",
+    group: "Leguminosas",
+    window: "daily",
+    additionalWindows: ["post-training"],
+    unit: "g",
+  },
+  { id: "lentils", name: "Lentilha", group: "Leguminosas", window: "daily", unit: "g" },
+  { id: "chickpeas", name: "Grão-de-bico", group: "Leguminosas", window: "daily", unit: "g" },
+  {
+    id: "chicken",
+    name: "Frango",
+    group: "Carnes e ovos",
+    window: "daily",
+    additionalWindows: ["post-training"],
+    unit: "g",
+  },
+  {
+    id: "egg",
+    name: "Ovo",
+    group: "Carnes e ovos",
+    window: "daily",
+    additionalWindows: ["post-training"],
+    unit: "unidade",
+  },
+  {
+    id: "fish",
+    name: "Peixe",
+    group: "Carnes e ovos",
+    window: "daily",
+    additionalWindows: ["post-training"],
+    unit: "g",
+  },
+  {
+    id: "beef",
+    name: "Carne bovina",
+    group: "Carnes e ovos",
+    window: "daily",
+    additionalWindows: ["post-training"],
+    unit: "g",
+  },
+  {
+    id: "tofu",
+    name: "Tofu",
+    group: "Leguminosas",
+    window: "post-training",
+    additionalWindows: ["daily"],
+    unit: "g",
+  },
+  { id: "legumes", name: "Leguminosas", group: "Leguminosas", window: "daily", unit: "g" },
+  {
+    id: "dark-leafy-greens",
+    name: "Folhas escuras",
+    group: "Verduras e legumes",
+    window: "daily",
+    unit: "g",
+  },
+  { id: "tomato", name: "Tomate", group: "Verduras e legumes", window: "daily", unit: "g" },
+  { id: "carrot", name: "Cenoura", group: "Verduras e legumes", window: "daily", unit: "g" },
+  { id: "lettuce", name: "Alface", group: "Verduras e legumes", window: "daily", unit: "g" },
+  { id: "broccoli", name: "Brócolis", group: "Verduras e legumes", window: "daily", unit: "g" },
+  { id: "spinach", name: "Espinafre", group: "Verduras e legumes", window: "daily", unit: "g" },
+  {
+    id: "coconut-water",
+    name: "Água de coco",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "orange-juice",
+    name: "Suco de laranja",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "grape-juice",
+    name: "Suco de uva",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "apple-juice",
+    name: "Suco de maçã",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "watermelon-juice",
+    name: "Suco de melancia",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "isotonic-drink",
+    name: "Bebida isotônica",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "soy-drink",
+    name: "Bebida de soja",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "sparkling-water",
+    name: "Água com gás",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+  {
+    id: "water",
+    name: "Água",
+    group: "Bebidas",
+    window: "daily",
+    additionalWindows: ["pre-training", "post-training"],
+    unit: "ml",
+  },
+];
 export type NutritionQuestion = {
   id: string;
   athleteId: string;
@@ -257,6 +605,7 @@ export type DemoState = {
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
   nutritionAdherence: NutritionAdherence[];
+  foodLogs: FoodLog[];
   nutritionQuestions: NutritionQuestion[];
   alerts: Alert[];
   providencias: Providencia[];
@@ -362,6 +711,7 @@ export type NutritionProfileView = {
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
   nutritionAdherence: NutritionAdherence[];
+  foodLogs: FoodLog[];
   nutritionQuestions: NutritionQuestion[];
   consents: Consent[];
   hormonalFatigueSignals: HormonalFatigueSignal[];
@@ -379,6 +729,7 @@ export type AthleteProfileView = {
   nutritionPlans?: NutritionPlan[];
   hydrationLogs: HydrationLog[];
   nutritionAdherence: NutritionAdherence[];
+  foodLogs: FoodLog[];
   nutritionQuestions: NutritionQuestion[];
   hormonalFatigueSignals: HormonalFatigueSignal[];
 };
@@ -681,6 +1032,7 @@ export function createSeed(): DemoState {
     nutritionPlans: [],
     hydrationLogs: [],
     nutritionAdherence: [],
+    foodLogs: [],
     nutritionQuestions: [],
     alerts: [
       {
@@ -925,6 +1277,7 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     "psychologyRecords",
     "nutritionPlans",
     "hydrationLogs",
+    "foodLogs",
     "clubShares",
     "accessLog",
   ];
@@ -943,6 +1296,7 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
   const nutritionPlans = (legacy["nutritionPlans"] ?? []) as Record<string, unknown>[];
   const hydrationLogs = (legacy["hydrationLogs"] ?? []) as Record<string, unknown>[];
   const nutritionAdherence = (legacy["nutritionAdherence"] ?? []) as Record<string, unknown>[];
+  const foodLogs = (legacy["foodLogs"] ?? []) as Record<string, unknown>[];
   const nutritionQuestions = (legacy["nutritionQuestions"] ?? []) as Record<string, unknown>[];
   const nutritionWeekPlans = (legacy["nutritionWeekPlans"] ?? []) as Record<string, unknown>[];
   const clubShares = (legacy["clubShares"] ?? []) as Record<string, unknown>[];
@@ -976,6 +1330,33 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
         typeof item["date"] !== "string" ||
         !["recovery", "pre-training", "post-training"].includes(String(item["window"])) ||
         typeof item["completed"] !== "boolean",
+    ) ||
+    foodLogs.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        !["pre-training", "post-training", "daily"].includes(String(item["window"])) ||
+        (item["mealSlot"] !== undefined &&
+          !FOOD_MEAL_SLOTS.some((slot) => slot.id === String(item["mealSlot"]))) ||
+        (!Array.isArray(item["items"]) && !Array.isArray(item["foodIds"])) ||
+        (Array.isArray(item["foodIds"]) &&
+          !item["foodIds"].every((id) => typeof id === "string")) ||
+        (Array.isArray(item["items"]) &&
+          !item["items"].every(
+            (foodItem) =>
+              isObject(foodItem) &&
+              typeof foodItem["foodId"] === "string" &&
+              (foodItem["quantity"] === undefined ||
+                (typeof foodItem["quantity"] === "number" &&
+                  Number.isFinite(foodItem["quantity"]) &&
+                  foodItem["quantity"] > 0)) &&
+              (foodItem["unit"] === undefined ||
+                ["unidade", "g", "ml", "fatia", "colher de sopa", "copo", "porção"].includes(
+                  String(foodItem["unit"]),
+                )),
+          )) ||
+        (item["customItem"] !== undefined && typeof item["customItem"] !== "string"),
     ) ||
     nutritionQuestions.some(
       (item) =>
@@ -1135,6 +1516,51 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     }
     return [record];
   });
+  const safeFoodLogs: FoodLog[] = foodLogs.map((item) => {
+    const sourceItems: FoodLogItem[] = Array.isArray(item["items"])
+      ? (item["items"] as FoodLogItem[])
+      : ((item["foodIds"] as string[] | undefined) ?? []).map((foodId) => ({ foodId }));
+    const legacyAliases: Record<string, string[]> = {
+      "yogurt-oats": ["yogurt", "oats"],
+      "rice-beans": ["rice", "beans"],
+    };
+    const compositeNames: Record<string, string> = {
+      "fruit-smoothie": "Vitamina de frutas (registro anterior)",
+    };
+    const normalizedItems = sourceItems.flatMap((sourceItem) => {
+      if (compositeNames[sourceItem.foodId]) return [];
+      const foodIds = legacyAliases[sourceItem.foodId] ?? [sourceItem.foodId];
+      return foodIds.map((foodId) => {
+        const catalogFood = FOOD_CATALOG.find((food) => food.id === foodId);
+        const quantity = foodIds.length === 1 ? sourceItem.quantity : undefined;
+        const unit = catalogFood?.unit ?? sourceItem.unit;
+        return {
+          foodId,
+          ...(quantity !== undefined ? { quantity } : {}),
+          ...(unit ? { unit } : {}),
+        };
+      });
+    });
+    const customItem = [
+      typeof item["customItem"] === "string" ? item["customItem"] : "",
+      ...sourceItems.flatMap((sourceItem) =>
+        compositeNames[sourceItem.foodId] ? [compositeNames[sourceItem.foodId]] : [],
+      ),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      id: item["id"] as string,
+      athleteId: item["athleteId"] as string,
+      date: item["date"] as string,
+      window: item["window"] as FoodWindow,
+      ...(FOOD_MEAL_SLOTS.some((slot) => slot.id === String(item["mealSlot"]))
+        ? { mealSlot: item["mealSlot"] as FoodMealSlot }
+        : {}),
+      items: normalizedItems,
+      ...(customItem ? { customItem } : {}),
+    };
+  });
 
   return {
     schemaVersion: 2,
@@ -1151,6 +1577,7 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     nutritionPlans: safeNutritionPlans,
     hydrationLogs: safeHydrationLogs,
     nutritionAdherence: nutritionAdherence as NutritionAdherence[],
+    foodLogs: safeFoodLogs,
     nutritionQuestions: nutritionQuestions as NutritionQuestion[],
     alerts: legacy["alerts"] as Alert[],
     providencias: providencias.map((item) => ({
@@ -1294,6 +1721,41 @@ export function toggleMealAdherence(
       ? state.nutritionAdherence.map((item) => (item.id === existing.id ? nextAdherence : item))
       : [...state.nutritionAdherence, nextAdherence],
   };
+}
+export function logAthleteFood(state: DemoState, log: FoodLog): DemoState {
+  const existing = state.foodLogs.find(
+    (item) =>
+      item.athleteId === log.athleteId &&
+      item.date === log.date &&
+      item.window === log.window &&
+      item.mealSlot === log.mealSlot,
+  );
+  return {
+    ...state,
+    foodLogs: existing
+      ? state.foodLogs.map((item) => (item.id === existing.id ? { ...log, id: existing.id } : item))
+      : [...state.foodLogs, log],
+  };
+}
+export function toggleAthleteFood(state: DemoState, log: FoodLog, foodId: string): DemoState {
+  const existing = state.foodLogs.find(
+    (item) =>
+      item.athleteId === log.athleteId &&
+      item.date === log.date &&
+      item.window === log.window &&
+      item.mealSlot === log.mealSlot,
+  );
+  const catalogFood = FOOD_CATALOG.find((food) => food.id === foodId);
+  const items = existing?.items.some((item) => item.foodId === foodId)
+    ? existing.items.filter((item) => item.foodId !== foodId)
+    : [...(existing?.items ?? []), { foodId, ...(catalogFood ? { unit: catalogFood.unit } : {}) }];
+  if (items.length === 0 && !existing?.customItem) {
+    return {
+      ...state,
+      foodLogs: state.foodLogs.filter((item) => item !== existing),
+    };
+  }
+  return logAthleteFood(state, { ...log, id: existing?.id ?? log.id, items });
 }
 export function sendNutritionQuestion(state: DemoState, question: NutritionQuestion): DemoState {
   const message = question.message.trim();
@@ -1836,6 +2298,7 @@ export function selectForProfile(
       nutritionWeekPlans: state.nutritionWeekPlans ?? [],
       hydrationLogs: state.hydrationLogs,
       nutritionAdherence: state.nutritionAdherence,
+      foodLogs: state.foodLogs,
       nutritionQuestions: state.nutritionQuestions,
       consents: consentForProfile,
       hormonalFatigueSignals,
@@ -1856,6 +2319,7 @@ export function selectForProfile(
     ),
     hydrationLogs: state.hydrationLogs.filter((log) => log.athleteId === athleteId),
     nutritionAdherence: state.nutritionAdherence.filter((item) => item.athleteId === athleteId),
+    foodLogs: state.foodLogs.filter((log) => log.athleteId === athleteId),
     nutritionQuestions: state.nutritionQuestions.filter((item) => item.athleteId === athleteId),
     hormonalFatigueSignals,
   };

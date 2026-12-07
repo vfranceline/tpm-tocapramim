@@ -37,6 +37,7 @@ import {
   QrCode,
   Droplets,
   Phone,
+  Search,
   Stethoscope,
   Trash2,
   Utensils,
@@ -50,12 +51,17 @@ import { useDemo } from "./store";
 import { AccessibilityMenu } from "./accessibility";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge } from "./shared";
 import {
+  FOOD_CATALOG,
+  FOOD_MEAL_SLOTS,
+  FOOD_PYRAMID_GROUP_ORDER,
   HORMONAL_FATIGUE_IMPACT_LABELS,
   sleepLabel,
   selectForProfile,
   type AccessLog,
   type Athlete,
   type ClubShareSections,
+  type FoodMealSlot,
+  type FoodWindow,
   type HormonalFatigueImpact,
   type HormonalFatigueSignal,
 } from "@/data/demo";
@@ -401,7 +407,7 @@ export function AthleteApp() {
   return (
     <>
       <Header profile="athlete" />
-      <main id="main-content" tabIndex={-1} className="athlete-stage">
+      <main id="main-content" tabIndex={-1} className="athlete-stage" data-profile="athlete">
         <div className="stage-label flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <Footprints size={14} />
@@ -1175,6 +1181,11 @@ const CYCLE_NUTRITION_GUIDANCE: Record<
 };
 
 const DAILY_HYDRATION_GOAL_ML = 2500;
+const FOOD_WINDOW_LABELS: Record<FoodWindow, string> = {
+  "pre-training": "Pré-treino",
+  "post-training": "Pós-treino",
+  daily: "Refeições do dia",
+};
 
 function getCycleNutritionGuidance(cyclePhase?: string, cycleLabel?: string) {
   const normalized = `${cyclePhase ?? ""} ${cycleLabel ?? ""}`.toLowerCase();
@@ -1195,15 +1206,54 @@ export function NutritionTab() {
     activeAthleteId,
     logAthleteHydration,
     toggleMealAdherence,
+    toggleAthleteFood,
+    updateAthleteFoodQuantity,
     sendNutritionQuestion,
   } = useDemo();
   const [nutritionQuestion, setNutritionQuestion] = useState("");
   const [questionAnnouncement, setQuestionAnnouncement] = useState("");
+  const [foodWindow, setFoodWindow] = useState<FoodWindow>("pre-training");
+  const [dailyMealSlot, setDailyMealSlot] = useState<FoodMealSlot>("breakfast");
+  const [foodSearch, setFoodSearch] = useState("");
+  const [foodAnnouncement, setFoodAnnouncement] = useState("");
   const view = selectForProfile(state, "athlete", activeAthleteId);
   const athlete = view.athletes[0];
   if (!athlete) return null;
 
   const todayKey = new Date().toISOString().slice(0, 10);
+  const todayFoodLogs = view.foodLogs.filter((log) => log.date === todayKey);
+  const selectedFoodItems = todayFoodLogs
+    .filter(
+      (log) =>
+        log.window === foodWindow && (foodWindow !== "daily" || log.mealSlot === dailyMealSlot),
+    )
+    .flatMap((log) => log.items);
+  const selectedFoodIds = new Set(selectedFoodItems.map((item) => item.foodId));
+  const normalizedFoodSearch = foodSearch.trim().toLocaleLowerCase("pt-BR");
+  const visibleFoods = FOOD_CATALOG.filter(
+    (food) =>
+      (food.window === foodWindow || food.additionalWindows?.includes(foodWindow)) &&
+      (!normalizedFoodSearch ||
+        `${food.name} ${food.group}`.toLocaleLowerCase("pt-BR").includes(normalizedFoodSearch)),
+  );
+  const visibleFoodGroups = FOOD_PYRAMID_GROUP_ORDER.filter((group) =>
+    visibleFoods.some((food) => food.group === group),
+  );
+  const todayFoodSummary = todayFoodLogs
+    .filter((log) => log.window === foodWindow)
+    .flatMap((log) => [
+      ...log.items.map((item) => {
+        const catalogFood = FOOD_CATALOG.find((food) => food.id === item.foodId);
+        const foodName = catalogFood?.name ?? item.foodId;
+        const unit = catalogFood?.unit ?? item.unit ?? "porção";
+        const mealLabel = FOOD_MEAL_SLOTS.find((slot) => slot.id === log.mealSlot)?.label;
+        return {
+          id: `${log.id}-${item.foodId}`,
+          name: `${mealLabel ? `${mealLabel}: ` : ""}${item.quantity ? `${foodName} · ${item.quantity} ${unit}` : foodName}`,
+        };
+      }),
+      ...(log.customItem ? [{ id: `${log.id}-custom`, name: log.customItem }] : []),
+    ]);
   const latestHydrationLog = view.hydrationLogs.at(-1);
   const todayHydrationLogs = view.hydrationLogs.filter((log) => log.date.slice(0, 10) === todayKey);
   const latestCheckInHydration = [...view.checkIns]
@@ -1314,10 +1364,19 @@ export function NutritionTab() {
         className="panel athlete-nutrition-recovery"
         aria-labelledby="nutrition-recovery-title"
       >
-        <h2 id="nutrition-recovery-title">Recuperação</h2>
+        <div className="athlete-nutrition-recovery-copy">
+          <span className="athlete-nutrition-recovery-icon" aria-hidden="true">
+            <HeartPulse size={18} />
+          </span>
+          <div>
+            <h2 id="nutrition-recovery-title">Recuperação</h2>
+            <p>Pequenos combinados ajudam a cuidar da sua energia, no seu ritmo.</p>
+          </div>
+        </div>
         <Button
           type="button"
           variant={recoveryAdherence?.completed ? "default" : "outline"}
+          className="min-h-[48px] athlete-nutrition-recovery-action"
           aria-pressed={recoveryAdherence?.completed ?? false}
           onClick={() => toggleMealAdherence("recovery", activeAthleteId)}
         >
@@ -1325,6 +1384,166 @@ export function NutritionTab() {
             ? "Reposição pós-treino registrada"
             : "Fiz minha reposição pós-treino"}
         </Button>
+      </section>
+
+      <section
+        className="panel athlete-nutrition-food-log"
+        aria-labelledby="nutrition-food-log-title"
+      >
+        <div className="athlete-nutrition-food-heading">
+          <span className="athlete-nutrition-food-heading-icon" aria-hidden="true">
+            <Utensils size={18} />
+          </span>
+          <div>
+            <span className="athlete-nutrition-eyebrow">Seu registro alimentar</span>
+            <h2 id="nutrition-food-log-title">O que você comeu hoje?</h2>
+            <p>Registre o que fez parte do seu dia, sem certo ou errado.</p>
+          </div>
+        </div>
+        <div className="athlete-nutrition-food-summary">
+          <div className="athlete-nutrition-food-summary-heading">
+            <CircleCheck size={17} aria-hidden="true" />
+            <strong>Seu registro de hoje</strong>
+          </div>
+          <div className="athlete-nutrition-food-windows" aria-label="Período da alimentação">
+            {(Object.keys(FOOD_WINDOW_LABELS) as FoodWindow[]).map((window) => (
+              <Button
+                key={window}
+                type="button"
+                variant={foodWindow === window ? "default" : "outline"}
+                className="min-h-[44px] athlete-nutrition-food-window"
+                aria-pressed={foodWindow === window}
+                onClick={() => setFoodWindow(window)}
+              >
+                {FOOD_WINDOW_LABELS[window]}
+              </Button>
+            ))}
+          </div>
+          {todayFoodSummary.length ? (
+            <ul className="athlete-nutrition-food-summary-list">
+              {todayFoodSummary.map((food) => (
+                <li key={food.id}>{food.name}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nenhum alimento registrado nesta janela ainda.</p>
+          )}
+        </div>
+        {foodWindow === "daily" && (
+          <div className="athlete-nutrition-food-meals" role="group" aria-label="Refeição do dia">
+            <span>Qual refeição?</span>
+            <div>
+              {FOOD_MEAL_SLOTS.map((meal) => (
+                <Button
+                  key={meal.id}
+                  type="button"
+                  variant={dailyMealSlot === meal.id ? "default" : "outline"}
+                  className="min-h-[44px] athlete-nutrition-food-meal"
+                  aria-pressed={dailyMealSlot === meal.id}
+                  onClick={() => setDailyMealSlot(meal.id)}
+                >
+                  {meal.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        <label className="athlete-nutrition-food-search" htmlFor="nutrition-food-search">
+          <span>Buscar alimento</span>
+          <span className="athlete-nutrition-food-search-control">
+            <Search size={17} aria-hidden="true" />
+            <input
+              id="nutrition-food-search"
+              className="input"
+              type="search"
+              value={foodSearch}
+              onChange={(event) => setFoodSearch(event.target.value)}
+              placeholder="Ex.: fruta, pão, iogurte"
+            />
+          </span>
+        </label>
+        <div className="athlete-nutrition-food-options" aria-label="Alimentos disponíveis">
+          {visibleFoodGroups.length ? (
+            visibleFoodGroups.map((group) => (
+              <div className="athlete-nutrition-food-group" key={group}>
+                <h3>{group}</h3>
+                {visibleFoods
+                  .filter((food) => food.group === group)
+                  .map((food) => {
+                    const isSelected = selectedFoodIds.has(food.id);
+                    return (
+                      <Button
+                        key={food.id}
+                        type="button"
+                        variant={isSelected ? "default" : "outline"}
+                        className="min-h-[44px] athlete-nutrition-food-chip"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          toggleAthleteFood(
+                            foodWindow,
+                            food.id,
+                            activeAthleteId,
+                            foodWindow === "daily" ? dailyMealSlot : undefined,
+                          );
+                          setFoodAnnouncement(
+                            `${food.name} ${isSelected ? "removido do" : "adicionado ao"} registro de ${foodWindow === "daily" ? FOOD_MEAL_SLOTS.find((meal) => meal.id === dailyMealSlot)?.label : FOOD_WINDOW_LABELS[foodWindow]}.`,
+                          );
+                        }}
+                      >
+                        {food.name}
+                      </Button>
+                    );
+                  })}
+              </div>
+            ))
+          ) : (
+            <p className="athlete-nutrition-food-empty">
+              Nenhum alimento encontrado nesta janela. Tente outra busca.
+            </p>
+          )}
+        </div>
+        {selectedFoodItems.length > 0 && (
+          <div className="athlete-nutrition-food-quantities">
+            <h3>Quantidade de cada alimento</h3>
+            {selectedFoodItems.map((item) => {
+              const catalogFood = FOOD_CATALOG.find((food) => food.id === item.foodId);
+              const foodName = catalogFood?.name ?? item.foodId;
+              const unit = catalogFood?.unit ?? item.unit ?? "porção";
+              return (
+                <div className="athlete-nutrition-food-quantity" key={item.foodId}>
+                  <strong>{foodName}</strong>
+                  <label htmlFor={`food-quantity-${item.foodId}`}>
+                    Quantidade de {foodName} ({unit})
+                  </label>
+                  <input
+                    id={`food-quantity-${item.foodId}`}
+                    className="input"
+                    type="number"
+                    min="0.1"
+                    step="any"
+                    value={item.quantity ?? ""}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      const quantity = value === "" ? undefined : event.target.valueAsNumber;
+                      if (quantity === undefined || (Number.isFinite(quantity) && quantity > 0)) {
+                        updateAthleteFoodQuantity(
+                          foodWindow,
+                          item.foodId,
+                          quantity,
+                          activeAthleteId,
+                          foodWindow === "daily" ? dailyMealSlot : undefined,
+                        );
+                      }
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {foodAnnouncement}
+        </p>
       </section>
 
       <section className="athlete-nutrition-section" aria-labelledby="nutrition-windows-title">
