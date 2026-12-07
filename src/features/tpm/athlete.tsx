@@ -46,7 +46,7 @@ import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./store";
 import { Header, Brand, CareNote, Footer, EvolutionChart, StatusBadge, NutritionDraftGrid } from "./shared";
 import { sleepLabel, selectForProfile, type ClubShareSections } from "@/data/demo";
-type Tab = "home" | "checkin" | "history" | "identity" | "privacy" | "wallet";
+type Tab = "home" | "checkin" | "history" | "nutrition" | "identity" | "privacy" | "wallet";
 type CheckInStep = 0 | 1 | 2;
 
 const CHECKIN_STEPS: readonly { kicker: string; title: string }[] = [
@@ -235,6 +235,7 @@ export function AthleteApp() {
     { key: "home" as const, label: "Início", icon: Home },
     { key: "checkin" as const, label: "Check-in", icon: ClipboardCheck },
     { key: "history" as const, label: "Histórico", icon: History },
+    { key: "nutrition" as const, label: "Alimentação", icon: Droplets },
     { key: "identity" as const, label: "Identidade", icon: UserRound },
     { key: "privacy" as const, label: "Privacidade", icon: ShieldCheck },
   ];
@@ -1037,6 +1038,88 @@ export function AthleteApp() {
                 <CareNote className="phone-care-note" />
               </div>
             )}
+            {tab === "nutrition" && (() => {
+              const plan = (state.nutritionPlans ?? []).find((item) => item.athleteId === "camila");
+              const approved = (state.approvedNutrition ?? []).filter((item) => item.athleteId === "camila").slice().reverse()[0];
+              const phase = plan?.activePhase ?? "treino_regenerativo";
+              const phasePlan = plan?.weekPlans.find((item) => item.phase === phase) ?? plan?.weekPlans[0];
+              const phaseLabels: Record<string, string> = {
+                treino_regenerativo: "Treino regenerativo",
+                carga_intensa: "Carga intensa",
+                pre_jogo: "Pré-jogo",
+                jogo_pos_jogo: "Jogo / Pós-jogo",
+              };
+              return (
+                <div className="fade-in">
+                  <h1>
+                    Alimentação<span className="text-primary">.</span>
+                  </h1>
+                  <p className="intro-text">Orientações para energia disponível, recuperação e prevenção de RED-S.</p>
+
+                  <div className="panel">
+                    <div className="week-title">
+                      <h2>Plano nutricional</h2>
+                      <Droplets size={17} className="text-muted-foreground" />
+                    </div>
+                    <div className="recommendation-person">
+                      <span className="avatar">SR</span>
+                      <div>
+                        <strong>Nut. Sofia Ribeiro</strong>
+                        <span>Nutricionista Esportiva</span>
+                      </div>
+                      {plan?.publishedAt ? <CircleCheck size={17} className="ml-auto text-readiness" /> : <Info size={17} className="ml-auto text-muted-foreground" />}
+                    </div>
+                    {plan?.approvedByAI && (
+                      <div className="nutrition-approved-banner athlete-approved-banner">
+                        <strong><CircleCheck /> Aprovada com supervisão</strong>
+                        <span>Nut. Sofia Ribeiro · Nutricionista Esportiva</span>
+                      </div>
+                    )}
+                    <div className="athlete-nutrition-meta">
+                      <div className="athlete-nutrition-meta-item">
+                        <small>Meta hídrica diária</small>
+                        <strong>{(plan?.hydrationTargetMl ?? 2600).toLocaleString("pt-BR")} ml</strong>
+                      </div>
+                      <div className="athlete-nutrition-meta-item">
+                        <small>Fase da semana</small>
+                        <strong>{phaseLabels[phase] ?? phase}</strong>
+                      </div>
+                    </div>
+                    {phasePlan && (
+                      <div className="athlete-nutrition-cards">
+                        <article className="athlete-nutrition-card">
+                          <h3>Pré-treino</h3>
+                          <p>{phasePlan.preTreino}</p>
+                        </article>
+                        <article className="athlete-nutrition-card">
+                          <h3>Pós-treino / recuperação</h3>
+                          <p>{phasePlan.posTreino}</p>
+                        </article>
+                        <article className="athlete-nutrition-card athlete-nutrition-card-wide">
+                          <h3>Hidratação</h3>
+                          <p>{phasePlan.hidratacao}</p>
+                        </article>
+                      </div>
+                    )}
+                    {!plan?.publishedAt && !approved && (
+                      <p className="small-muted">Quando a nutricionista publicar seu plano, ele aparecerá aqui em tempo real.</p>
+                    )}
+                  </div>
+
+                  {approved && (
+                    <div className="panel">
+                      <div className="week-title">
+                        <h2>Orientação aprovada</h2>
+                        <CircleCheck size={17} className="text-readiness" />
+                      </div>
+                      <NutritionDraftGrid text={approved.texto_final} compact />
+                    </div>
+                  )}
+
+                  <CareNote className="phone-care-note" />
+                </div>
+              );
+            })()}
             {tab === "identity" && <IdentityTab onOpenWallet={() => setTab("wallet")} />}
             {tab === "privacy" && <PrivacyTab />}
             {tab === "wallet" && <WalletTab onBack={() => setTab("identity")} />}

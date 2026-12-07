@@ -3767,3 +3767,231 @@ textarea.input {
   }
   .nutri-approved-banner-meta { text-align: left; }
 }
+
+/* ==========================================================
+   ISSUE-11 · Nutrição Esportiva (módulo /saude + aba atleta)
+   ========================================================== */
+.nutrition-module { display: flex; flex-direction: column; gap: 20px; }
+.nutrition-tabs {
+  display: inline-flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.55);
+  width: fit-content;
+  flex-wrap: wrap;
+}
+:root[data-theme="dark"] .nutrition-tabs { background: rgba(15, 23, 42, 0.35); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nutrition-tabs { background: rgba(15, 23, 42, 0.35); }
+}
+.nutrition-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nutrition-tab.is-active {
+  background: #FFFFFF;
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgba(15,23,42,0.06);
+}
+:root[data-theme="dark"] .nutrition-tab.is-active { background: #16213A; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nutrition-tab.is-active { background: #16213A; }
+}
+.nutrition-tab-panel { display: flex; flex-direction: column; gap: 20px; }
+.nutrition-panel { padding: 22px; }
+.nutrition-panel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #9A3412;
+  background: rgba(251, 146, 60, 0.12);
+  border: 1px solid rgba(251, 146, 60, 0.25);
+}
+.nutrition-panel-tag svg { width: 14px; height: 14px; }
+:root[data-theme="dark"] .nutrition-panel-tag { color: #FDBA74; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-panel-tag { color: #FDBA74; } }
+
+/* RED-S cards */
+.reds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 980px) { .reds-grid { grid-template-columns: 1fr; } }
+.reds-card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #FAF8F5;
+}
+:root[data-theme="dark"] .reds-card { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .reds-card { background: #0F172A; } }
+.reds-card-pink { border-color: rgba(200, 70, 115, 0.28); background: rgba(200, 70, 115, 0.05); }
+.reds-card-amber { border-color: rgba(245, 158, 11, 0.28); background: rgba(245, 158, 11, 0.05); }
+.reds-card-green { border-color: rgba(29, 122, 95, 0.22); background: rgba(29, 122, 95, 0.04); }
+:root[data-theme="dark"] .reds-card-pink { border-color: rgba(244, 63, 94, 0.28); background: rgba(244, 63, 94, 0.08); }
+:root[data-theme="dark"] .reds-card-amber { border-color: rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.06); }
+:root[data-theme="dark"] .reds-card-green { border-color: rgba(16, 185, 129, 0.24); background: rgba(16, 185, 129, 0.06); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .reds-card-pink { border-color: rgba(244, 63, 94, 0.28); background: rgba(244, 63, 94, 0.08); }
+  :root:not([data-theme="light"]) .reds-card-amber { border-color: rgba(251, 191, 36, 0.28); background: rgba(251, 191, 36, 0.06); }
+  :root:not([data-theme="light"]) .reds-card-green { border-color: rgba(16, 185, 129, 0.24); background: rgba(16, 185, 129, 0.06); }
+}
+.reds-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.reds-pill {
+  display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; border: 1px solid transparent; white-space: nowrap;
+}
+.reds-pill-pink { color: #BE185D; background: rgba(244,63,94,0.10); border-color: rgba(244,63,94,0.25); }
+.reds-pill-amber { color: #B45309; background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.25); }
+.reds-pill-green { color: #166534; background: rgba(29,122,95,0.10); border-color: rgba(29,122,95,0.22); }
+:root[data-theme="dark"] .reds-pill-pink { color: #FDA4AF; }
+:root[data-theme="dark"] .reds-pill-amber { color: #FCD34D; }
+:root[data-theme="dark"] .reds-pill-green { color: #6EE7B7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .reds-pill-pink { color: #FDA4AF; }
+  :root:not([data-theme="light"]) .reds-pill-amber { color: #FCD34D; }
+  :root:not([data-theme="light"]) .reds-pill-green { color: #6EE7B7; }
+}
+.reds-reason { margin: 0 0 12px 0; font-size: 14px; line-height: 1.65; color: var(--foreground); }
+.reds-indicators { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 14px; }
+.reds-indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
+.reds-indicator svg { width: 14px; height: 14px; }
+.reds-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Hydration meter */
+.hydration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .hydration-grid { grid-template-columns: 1fr; } }
+.hydration-card {
+  padding: 18px; border-radius: 16px; border: 1px solid rgba(148,163,184,0.2);
+  background: #FAF8F5;
+}
+:root[data-theme="dark"] .hydration-card { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hydration-card { background: #0F172A; } }
+.hydration-card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.hydration-pct { font-size: 20px; font-weight: 700; color: #2E7DA6; }
+:root[data-theme="dark"] .hydration-pct { color: #38BDF8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hydration-pct { color: #38BDF8; } }
+.hydration-meter {
+  width: 100%; height: 12px; border-radius: 999px; overflow: hidden;
+  background: rgba(46, 125, 166, 0.12); border: 1px solid rgba(46, 125, 166, 0.18);
+  margin-bottom: 10px;
+}
+:root[data-theme="dark"] .hydration-meter { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hydration-meter { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.2); } }
+.hydration-bar-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #2E7DA6, #5FB3D9);
+  transition: width 200ms ease;
+}
+:root[data-theme="dark"] .hydration-bar-fill { background: linear-gradient(90deg, #38BDF8, #7DD3FC); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hydration-bar-fill { background: linear-gradient(90deg, #38BDF8, #7DD3FC); } }
+
+/* Roster */
+.nutrition-roster-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 16px; }
+@media (max-width: 980px) { .nutrition-roster-grid { grid-template-columns: 1fr; } }
+.nutrition-roster-card { padding: 18px; border-radius: 16px; border: 1px solid rgba(148,163,184,0.2); background: #FAF8F5; }
+:root[data-theme="dark"] .nutrition-roster-card { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-roster-card { background: #0F172A; } }
+.nutrition-roster-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.nutrition-roster-meta { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; color: var(--muted-foreground); }
+.nutrition-roster-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.nutrition-roster-meta svg { width: 14px; height: 14px; }
+.nutrition-roster-actions { margin-top: 14px; }
+
+/* Drawer */
+.nutrition-drawer {
+  width: min(560px, calc(100vw - 24px)) !important;
+  max-width: 560px !important;
+  overflow-y: auto;
+  padding: 24px !important;
+  background: #FFFFFF !important;
+}
+:root[data-theme="dark"] .nutrition-drawer { background: #16213A !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-drawer { background: #16213A !important; } }
+.nutrition-drawer-title { font-size: 22px; font-weight: 700; margin: 0; color: var(--foreground); }
+.nutrition-drawer-subtitle { font-size: 14px; color: var(--muted-foreground); margin: 4px 0 0; }
+.nutrition-drawer-block { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.nutrition-field-label { font-size: 13px; font-weight: 600; color: var(--foreground); display: flex; flex-direction: column; gap: 8px; }
+.nutrition-select, .nutrition-input { max-width: 100%; }
+.nutrition-hydration-control { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nutrition-hydration-hint { font-size: 13px; color: var(--muted-foreground); }
+.nutrition-phase-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+@media (max-width: 640px) { .nutrition-phase-cards { grid-template-columns: 1fr; } }
+.nutrition-phase-card {
+  padding: 16px; border-radius: 14px; border: 1px solid rgba(148,163,184,0.2); background: #FAF8F5;
+}
+:root[data-theme="dark"] .nutrition-phase-card { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-phase-card { background: #0F172A; } }
+.nutrition-phase-card h3 { margin: 0 0 8px 0; font-size: 15px; font-weight: 700; color: var(--foreground); }
+.nutrition-phase-card p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--foreground); }
+.nutrition-phase-card-wide { grid-column: 1 / -1; }
+.nutrition-phase-hydration { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px !important; color: #2E7DA6 !important; }
+.nutrition-phase-hydration svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+:root[data-theme="dark"] .nutrition-phase-hydration { color: #7DD3FC !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-phase-hydration { color: #7DD3FC !important; } }
+.nutrition-block-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.nutrition-block-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--foreground); }
+.nutrition-privacy-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
+.nutrition-privacy-tag svg { width: 14px; height: 14px; }
+.nutrition-cycle-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.nutrition-cycle-card { padding: 14px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); background: #FAF8F5; }
+:root[data-theme="dark"] .nutrition-cycle-card { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-cycle-card { background: #0F172A; } }
+.nutrition-cycle-card strong { display: block; margin-bottom: 6px; font-size: 14px; color: var(--foreground); }
+.nutrition-cycle-card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--foreground); }
+.nutrition-locked-wrap { padding: 4px 0; }
+.nutrition-ai-trigger { width: 100%; justify-content: center; }
+
+/* Logistic switch box */
+.nutrition-logistic-box {
+  padding: 16px; border-radius: 14px; border: 1px solid rgba(46,125,166,0.22);
+  background: rgba(46,125,166,0.05);
+}
+:root[data-theme="dark"] .nutrition-logistic-box { border-color: rgba(56,189,248,0.22); background: rgba(56,189,248,0.06); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-logistic-box { border-color: rgba(56,189,248,0.22); background: rgba(56,189,248,0.06); } }
+.nutrition-switch-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.nutrition-switch-row strong { display: block; font-size: 14px; color: var(--foreground); margin-bottom: 4px; }
+.nutrition-logistic-textarea { min-height: 96px; margin-top: 8px; }
+.nutrition-drawer-actions { margin-top: 20px; }
+.nutrition-publish-btn { width: 100%; justify-content: center; }
+.nutrition-feedback {
+  margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+  background: rgba(29,122,95,0.1); color: #166534; font-size: 14px; font-weight: 600;
+}
+:root[data-theme="dark"] .nutrition-feedback { background: rgba(16,185,129,0.12); color: #6EE7B7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nutrition-feedback { background: rgba(16,185,129,0.12); color: #6EE7B7; } }
+
+/* Athlete app Alimentação tab */
+.athlete-nutrition-meta {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 14px;
+}
+.athlete-nutrition-meta-item {
+  padding: 12px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); background: #FAF8F5;
+}
+:root[data-theme="dark"] .athlete-nutrition-meta-item { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .athlete-nutrition-meta-item { background: #0F172A; } }
+.athlete-nutrition-meta-item small { display: block; font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px; }
+.athlete-nutrition-meta-item strong { font-size: 16px; color: var(--foreground); }
+.athlete-nutrition-cards { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+.athlete-nutrition-card {
+  padding: 14px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); background: #FAF8F5;
+}
+:root[data-theme="dark"] .athlete-nutrition-card { background: #0F172A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .athlete-nutrition-card { background: #0F172A; } }
+.athlete-nutrition-card h3 { margin: 0 0 6px 0; font-size: 14px; font-weight: 700; color: var(--foreground); }
+.athlete-nutrition-card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--foreground); }
+.athlete-nutrition-card-wide { grid-column: auto; }

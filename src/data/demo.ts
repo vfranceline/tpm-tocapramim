@@ -73,7 +73,7 @@ export type Providencia = {
   published: boolean;
   date: string;
 };
-export type Consent = { athleteId: string; cycle: boolean };
+export type Consent = { athleteId: string; cycle: boolean; nutrition?: boolean };
 export type ShareGrant = { athleteId: string; profile: Profile; functional: boolean };
 export type ClubShareSections = {
   injuries: boolean;
@@ -121,10 +121,49 @@ export type ApprovedNutrition = {
   nutricionista: string;
   date: string;
 };
+
+export type RedsRiskLevel = "Baixo" | "Atenção" | "Alto";
+export type NutritionWeekPhase = "treino_regenerativo" | "carga_intensa" | "pre_jogo" | "jogo_pos_jogo";
+export type CycleNutritionPhase = "menstrual" | "folicular" | "ovulatoria" | "lutea";
+
+export type NutritionPhasePlan = {
+  phase: NutritionWeekPhase;
+  label: string;
+  foco: string;
+  preTreino: string;
+  posTreino: string;
+  hidratacao: string;
+};
+
+export type CycleNutritionGuidance = {
+  phase: CycleNutritionPhase;
+  label: string;
+  guidance: string;
+};
+
+export type NutritionPlan = {
+  athleteId: string;
+  hydrationTargetMl: number;
+  hydrationAdherencePct: number;
+  redsRisk: RedsRiskLevel;
+  redsReason: string;
+  energyAvailability: "adequada" | "em atenção" | "baixa";
+  weekPlans: NutritionPhasePlan[];
+  cycleGuidance: CycleNutritionGuidance[];
+  publishedAt?: string;
+  publishedBy?: string;
+  approvedByAI?: boolean;
+  publishedText?: string;
+  activePhase: NutritionWeekPhase;
+  logisticNote?: string;
+  logisticPublishedAt?: string;
+};
+
 export type DemoState = {
   athletes: Athlete[];
   nutritionalRisk?: NutritionalRisk;
   approvedNutrition?: ApprovedNutrition[];
+  nutritionPlans?: NutritionPlan[];
   checkIns: CheckIn[];
   injuries: Injury[];
   clinicalRecords: ClinicalRecord[];
@@ -158,6 +197,7 @@ export type HealthProfileView = {
   clinicalRecords: ClinicalRecord[];
   providencias: Providencia[];
   consents: Consent[];
+  nutritionPlans: NutritionPlan[];
 };
 export type AthleteProfileView = {
   athletes: Athlete[];
@@ -168,7 +208,53 @@ export type AthleteProfileView = {
   clinicalRecords: ClinicalRecord[];
   providencias: Providencia[];
   consents: Consent[];
+  nutritionPlans: NutritionPlan[];
 };
+const baseWeekPlans: NutritionPhasePlan[] = [
+  {
+    phase: "treino_regenerativo",
+    label: "Treino regenerativo",
+    foco: "Repor energia com regularidade e apoiar a recuperação muscular sem restrição.",
+    preTreino: "Lanche leve 60–90 min antes: fruta + fonte de carboidrato (pão, tapioca ou aveia) e água.",
+    posTreino: "Até 60 min após: carboidrato + proteína (ex.: iogurte com fruta, sanduíche natural) para recuperação.",
+    hidratacao: "Distribuir líquidos ao longo do dia; incluir água ou bebida com eletrólitos se houver suor.",
+  },
+  {
+    phase: "carga_intensa",
+    label: "Carga intensa",
+    foco: "Aumentar energia disponível antes e depois da sessão para proteger desempenho e recuperação.",
+    preTreino: "Refeição completa 2–3 h antes (carboidrato + proteína + cor). Reforço leve 30–45 min antes se necessário.",
+    posTreino: "Priorizar refeição de recuperação em até 1 h: carboidrato + proteína + alimento colorido.",
+    hidratacao: "Aumentar oferta de líquidos nas 24 h do treino; meta fracionada antes, durante e após.",
+  },
+  {
+    phase: "pre_jogo",
+    label: "Pré-jogo",
+    foco: "Garantir energia disponível e conforto gastrointestinal, com rotina alimentar conhecida.",
+    preTreino: "Refeição pré-jogo familiar 3–4 h antes; lanche simples 60 min antes (banana, pão, suco).",
+    posTreino: "Recuperação imediata após o jogo: carboidrato fácil + proteína + líquidos.",
+    hidratacao: "Começar a hidratação no dia anterior; 500 ml nas 2 h antes e pequenos goles no aquecimento.",
+  },
+  {
+    phase: "jogo_pos_jogo",
+    label: "Jogo / Pós-jogo",
+    foco: "Recuperação rápida: reposição de energia, proteína e líquidos após esforço de jogo.",
+    preTreino: "Se houver treino leve, manter lanche com carboidrato e hidratação regular.",
+    posTreino: "Nos 30–60 min pós-jogo: refeição/lanches com carboidrato + proteína; jantar completo na sequência.",
+    hidratacao: "Repor líquidos gradualmente após o jogo; observar cor da urina e sede ao longo do dia.",
+  },
+];
+
+const baseCycleGuidance: CycleNutritionGuidance[] = [
+  { phase: "menstrual", label: "Fase menstrual", guidance: "Priorizar energia disponível regular, ferro alimentar (feijão, carnes, folhas escuras) e vitamina C nas refeições. Respeitar fadiga com refeições menores e frequentes." },
+  { phase: "folicular", label: "Fase folicular", guidance: "Boa janela para variar refeições completas e carboidratos de qualidade ao redor do treino, mantendo proteína em todas as refeições." },
+  { phase: "ovulatoria", label: "Fase ovulatória", guidance: "Manter hidratação reforçada e refeições leves pré-treino; incluir fibras e cores no prato para suporte de recuperação." },
+  { phase: "lutea", label: "Fase lútea", guidance: "Aumentar atenção à energia disponível e carboidratos complexos; lanches planejados podem reduzir queda de energia e melhorar recuperação." },
+];
+
+export const NUTRITIONIST_NAME = "Nut. Sofia Ribeiro";
+export const NUTRITIONIST_ROLE = "Nutricionista Esportiva";
+
 export function createSeed(): DemoState {
   return {
     athletes: [
@@ -264,7 +350,58 @@ export function createSeed(): DemoState {
         date: "04 dez · 14:30",
       },
     ],
-    consents: [{ athleteId: "camila", cycle: false }],
+    consents: [
+      { athleteId: "camila", cycle: false, nutrition: true },
+      { athleteId: "beatriz", cycle: true, nutrition: false },
+      { athleteId: "larissa", cycle: false, nutrition: true },
+      { athleteId: "dandara", cycle: false, nutrition: true },
+    ],
+    nutritionPlans: [
+      {
+        athleteId: "camila",
+        hydrationTargetMl: 2800,
+        hydrationAdherencePct: 62,
+        redsRisk: "Atenção",
+        redsReason: "Energia disponível em atenção + fadiga alta recente + sono curto. Priorizar regularidade alimentar e recuperação.",
+        energyAvailability: "em atenção",
+        activePhase: "carga_intensa",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+      {
+        athleteId: "beatriz",
+        hydrationTargetMl: 2600,
+        hydrationAdherencePct: 88,
+        redsRisk: "Baixo",
+        redsReason: "Boa energia disponível, recuperação estável e adesão hídrica consistente.",
+        energyAvailability: "adequada",
+        activePhase: "treino_regenerativo",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+      {
+        athleteId: "larissa",
+        hydrationTargetMl: 2500,
+        hydrationAdherencePct: 74,
+        redsRisk: "Atenção",
+        redsReason: "Retorno progressivo com energia oscilante; manter energia disponível e hidratação para apoiar recuperação.",
+        energyAvailability: "em atenção",
+        activePhase: "pre_jogo",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+      {
+        athleteId: "dandara",
+        hydrationTargetMl: 3000,
+        hydrationAdherencePct: 48,
+        redsRisk: "Alto",
+        redsReason: "Combinação de baixa energia disponível, fadiga alta e queda de recuperação. Reforçar oferta energética e hidratação (sinal preventivo de RED-S).",
+        energyAvailability: "baixa",
+        activePhase: "jogo_pos_jogo",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+    ],
     grants: [{ athleteId: "camila", profile: "coach", functional: true }],
     clubShares: [],
     accessLog: [],
@@ -477,6 +614,10 @@ export function selectForProfile(
     .filter((c) => profile === "health" || c.athleteId === athleteId)
     .map(sanitizeCycle);
 
+  const nutritionPlans = (state.nutritionPlans ?? []).filter(
+    (plan) => profile === "health" || plan.athleteId === athleteId,
+  );
+
   return {
     athletes,
     functional,
@@ -488,9 +629,73 @@ export function selectForProfile(
       (p) => profile === "health" || p.athleteId === athleteId,
     ),
     consents: state.consents.filter((c) => profile === "health" || c.athleteId === athleteId),
+    nutritionPlans,
   };
 }
 export function sleepLabel(hours: number) {
   const total = Math.round(hours * 60);
   return `${Math.floor(total / 60)}h${String(total % 60).padStart(2, "0")}`;
+}
+
+export function hasNutritionCycleConsent(state: DemoState, athleteId: string) {
+  return state.consents.some((c) => c.athleteId === athleteId && c.nutrition === true);
+}
+
+export function hasClinicalCycleConsent(state: DemoState, athleteId: string) {
+  return state.consents.some((c) => c.athleteId === athleteId && c.cycle === true);
+}
+
+export function publishNutritionPlan(
+  state: DemoState,
+  athleteId: string,
+  patch: Partial<Omit<NutritionPlan, "athleteId">> & {
+    publishedText?: string | undefined;
+    approvedByAI?: boolean | undefined;
+    logisticNoteForStaff?: string | undefined;
+  },
+): DemoState {
+  const existing = (state.nutritionPlans ?? []).find((plan) => plan.athleteId === athleteId);
+  const base: NutritionPlan = existing ?? {
+    athleteId,
+    hydrationTargetMl: 2600,
+    hydrationAdherencePct: 0,
+    redsRisk: "Baixo",
+    redsReason: "Sem sinal preventivo identificado no momento.",
+    energyAvailability: "adequada",
+    activePhase: "treino_regenerativo",
+    weekPlans: baseWeekPlans,
+    cycleGuidance: baseCycleGuidance,
+  };
+  const now = "Hoje · agora";
+  const { logisticNoteForStaff, publishedText, approvedByAI, ...planPatch } = patch;
+  const nextPlan: NutritionPlan = {
+    ...base,
+    ...planPatch,
+    athleteId,
+    ...(publishedText ? { publishedAt: now, publishedBy: NUTRITIONIST_NAME, publishedText } : {}),
+    ...(approvedByAI !== undefined ? { approvedByAI } : {}),
+    ...(logisticNoteForStaff ? { logisticNote: logisticNoteForStaff, logisticPublishedAt: now } : {}),
+  };
+
+  const plans = (state.nutritionPlans ?? []).some((plan) => plan.athleteId === athleteId)
+    ? (state.nutritionPlans ?? []).map((plan) => (plan.athleteId === athleteId ? nextPlan : plan))
+    : [...(state.nutritionPlans ?? []), nextPlan];
+
+  const logisticProvidencia: Providencia | null = logisticNoteForStaff
+    ? {
+        id: `logistic-${athleteId}-${Date.now()}`,
+        athleteId,
+        action: "Orientação logística de nutrição",
+        note: "Orientação logística publicada pela nutrição (sem dados clínicos).",
+        guidance: logisticNoteForStaff,
+        published: true,
+        date: now,
+      }
+    : null;
+
+  return {
+    ...state,
+    nutritionPlans: plans,
+    providencias: logisticProvidencia ? [...state.providencias, logisticProvidencia] : state.providencias,
+  };
 }

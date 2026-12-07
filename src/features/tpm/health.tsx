@@ -42,6 +42,7 @@ import {
 } from "./shared";
 import { selectForProfile, sleepLabel, type Athlete, type Status, type NutritionDraft } from "@/data/demo";
 import { buildLoadReportHtml } from "@/lib/load-report";
+import { NutritionView } from "./nutrition";
 export function HealthWorkspace() {
   const { state, record, logAccess, addClinicalRecord, approveNutrition } = useDemo();
   const view = selectForProfile(state, "health");
@@ -150,14 +151,14 @@ export function HealthWorkspace() {
       const response = await fetch(`http://localhost:8000/aprovar-rascunho/${draft.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto_final: textoFinal, nutricionista: "Dra. Mariana Costa" }),
+        body: JSON.stringify({ texto_final: textoFinal, nutricionista: "Nut. Sofia Ribeiro · Nutricionista Esportiva" }),
       });
       if (!response.ok) throw new Error("Não foi possível aprovar o rascunho.");
       approveNutrition({
         id: draft.id,
         athleteId: draft.athleteId ?? "camila",
         texto_final: textoFinal,
-        nutricionista: "Dra. Mariana Costa",
+        nutricionista: "Nut. Sofia Ribeiro · Nutricionista Esportiva",
         date: "Hoje · agora",
       });
       setNutritionDrafts((current) =>
@@ -358,7 +359,7 @@ export function HealthWorkspace() {
                     <>
                       <div className="nutri-approved-banner">
                         <strong className="nutri-approved-banner-title"><CircleCheck /> Aprovada com supervisão</strong>
-                        <span className="nutri-approved-banner-meta">Dra. Mariana Costa · Nutricionista</span>
+                        <span className="nutri-approved-banner-meta">Nut. Sofia Ribeiro · Nutricionista Esportiva</span>
                       </div>
                       {isEditing ? (
                         <textarea
@@ -472,7 +473,8 @@ export function HealthWorkspace() {
         </div>,
         document.body,
       )}
-      {tab === "alerts" && (
+      {healthRole === "Nutricionista" && <NutritionView />}
+      {healthRole !== "Nutricionista" && tab === "alerts" && (
         <>
           <PageHeading
             title={alert ? "Um olhar mais atento" : "Central de cuidado"}
@@ -845,7 +847,7 @@ export function HealthWorkspace() {
           </Dialog>
         </>
       )}
-      {tab === "athletes" && (
+      {healthRole !== "Nutricionista" && tab === "athletes" && (
         <>
           <PageHeading
             title="Cada atleta, uma trajetória"
@@ -1144,7 +1146,7 @@ export function HealthWorkspace() {
           </Sheet>
         </>
       )}
-      {tab === "nutrition" && (
+      {healthRole !== "Nutricionista" && tab === "nutrition" && (
         <>
           <PageHeading
             title="Sugestões nutricionais"
@@ -1245,7 +1247,7 @@ export function HealthWorkspace() {
           )}
         </>
       )}
-      {tab === "contents" && (
+      {healthRole !== "Nutricionista" && tab === "contents" && (
         <>
           <PageHeading
             title="Conteúdos preventivos"

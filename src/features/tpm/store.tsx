@@ -8,6 +8,7 @@ import {
   revokeClubShare,
   addAccessLog,
   saveClinicalRecord,
+  publishNutritionPlan as publishNutritionPlanState,
   type DemoState,
   type CheckIn,
   type Providencia,
@@ -17,6 +18,7 @@ import {
   type Athlete,
   type NutritionalRisk,
   type ApprovedNutrition,
+  type NutritionPlan,
 } from "@/data/demo";
 const STORAGE_KEY = "tpm-demo-v1";
 type Store = {
@@ -35,6 +37,14 @@ type Store = {
   ) => void;
   setNutritionalRisk: (risk: NutritionalRisk) => void;
   approveNutrition: (approval: ApprovedNutrition) => void;
+  publishNutritionPlan: (
+    athleteId: string,
+    patch: Partial<Omit<NutritionPlan, "athleteId">> & {
+      publishedText?: string;
+      approvedByAI?: boolean;
+      logisticNoteForStaff?: string | undefined;
+    },
+  ) => void;
   reset: () => void;
 };
 const Context = createContext<Store | null>(null);
@@ -142,6 +152,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         approval,
       ],
     }));
+  const publishNutritionPlan: Store["publishNutritionPlan"] = (athleteId, patch) =>
+    setState((s) => publishNutritionPlanState(s, athleteId, patch));
   return (
     <Context.Provider
       value={{
@@ -155,6 +167,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         addClinicalRecord,
         setNutritionalRisk,
         approveNutrition,
+        publishNutritionPlan,
         reset: () => setState(createSeed()),
       }}
     >
