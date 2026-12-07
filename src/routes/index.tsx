@@ -15,7 +15,7 @@ function Index() {
   return (
     <div className="entry">
       <Header />
-      <main className="entry-main fade-in">
+      <main id="main-content" tabIndex={-1} className="entry-main fade-in">
         <div className="entry-intro">
           <div className="eyebrow">
             <HeartHandshake size={16} />

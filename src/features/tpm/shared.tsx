@@ -141,10 +141,19 @@ export function DemoLabel() {
     </span>
   );
 }
+export function SkipLink() {
+  return (
+    <a href="#main-content" className="skip-link">
+      Pular para o conteúdo principal
+    </a>
+  );
+}
 export function Header({ profile, profileLabel }: { profile?: Profile; profileLabel?: string }) {
   const selected = profiles.find((p) => p.key === profile);
   return (
-    <header className="app-header">
+    <>
+      <SkipLink />
+      <header className="app-header">
       <div className="header-left">
         <Brand />
         {profile && (
@@ -195,7 +204,8 @@ export function Header({ profile, profileLabel }: { profile?: Profile; profileLa
           </span>
         )}
       </div>
-    </header>
+      </header>
+    </>
   );
 }
 export function CareNote({ className = "" }: { className?: string }) {
@@ -349,6 +359,7 @@ export function Workspace({
       ];
   const tabs = customTabs ?? defaultTabs;
   const resolvedProfileLabel = profileLabel ?? (health ? resolvedUser.role : undefined);
+  const [tabAnnouncement, setTabAnnouncement] = useState("");
   return (
     <>
       <Header profile={profile} {...(resolvedProfileLabel ? { profileLabel: resolvedProfileLabel } : {})} />
@@ -365,7 +376,10 @@ export function Workspace({
                   key={t.id}
                   variant="ghost"
                   className={`nav-item ${tab === t.id ? "active" : ""}`}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => {
+                    setTab(t.id);
+                    setTabAnnouncement(`Aba ${t.label} selecionada.`);
+                  }}
                   aria-current={tab === t.id ? "page" : undefined}
                 >
                   <t.icon />
@@ -389,7 +403,10 @@ export function Workspace({
             </div>
           </div>
         </aside>
-        <main className="page-content fade-in">
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {tabAnnouncement}
+        </p>
+        <main id="main-content" tabIndex={-1} className="page-content fade-in">
           {children}
           <Footer />
         </main>

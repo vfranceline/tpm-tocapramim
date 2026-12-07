@@ -510,7 +510,13 @@ export function NutritionView({
                 )}
               </div>
 
-              {publishFeedback && <p className="nutrition-feedback" role="status">{publishFeedback}</p>}
+              <div aria-live="polite" aria-atomic="true">
+                {publishFeedback && (
+                  <p className="nutrition-feedback" role="status">
+                    {publishFeedback}
+                  </p>
+                )}
+              </div>
 
               <div className="nutrition-drawer-actions">
                 <Button className="nutri-btn-approve nutrition-publish-btn" onClick={() => publishPlan(selectedAthlete)}>
