@@ -41,6 +41,7 @@ import {
   type WorkspaceUser,
 } from "./shared";
 import {
+  evaluatePsychologySignals,
   selectForProfile,
   sleepLabel,
   type Athlete,
@@ -48,6 +49,7 @@ import {
   type NutritionPlan,
   type Status,
 } from "@/data/demo";
+import { PsychologyView } from "./psychology";
 import { buildLoadReportHtml } from "@/lib/load-report";
 
 type HealthSpecialtyConfig = {
@@ -116,15 +118,15 @@ export const HEALTH_SPECIALTIES: Record<HealthSpecialtyKey, HealthSpecialtyConfi
     authorSpecialty: "Psicologia esportiva",
     selectLabel: "Psicólogo / Psicóloga",
     sidebarLabel: "Psicologia esportiva",
-    defaultTab: "care",
+    defaultTab: "signals",
     persona: {
       name: "Psi. Mariana Costa",
       role: "Psicóloga Esportiva",
       initials: "MC",
     },
     tabs: [
-      { id: "care", label: "Acolhimento", icon: HeartPulse },
-      { id: "history", label: "Histórico sigiloso", icon: LockKeyhole },
+      { id: "signals", label: "Sinais e Acolhimento", icon: HeartPulse },
+      { id: "athletes", label: "Atletas", icon: Users },
     ],
   },
 };
@@ -164,8 +166,21 @@ export function HealthWorkspace({
   const clinicalAlertCount = isClinical
     ? selectForProfile(state, "health", { specialty }).alerts.filter((a) => a.isNew).length
     : 0;
+  const psychologySignalCount =
+    specialty === "psychology"
+      ? (() => {
+          const psychView = selectForProfile(state, "health", { specialty: "psychology" });
+          return psychView.athletes.filter(
+            (athlete) => evaluatePsychologySignals(psychView.checkIns, athlete.id) !== null,
+          ).length;
+        })()
+      : 0;
   const workspaceTabs = activeConfig.tabs.map((item) =>
-    item.id === "alerts" ? { ...item, count: clinicalAlertCount } : item,
+    item.id === "alerts"
+      ? { ...item, count: clinicalAlertCount }
+      : item.id === "signals"
+        ? { ...item, count: psychologySignalCount }
+        : item,
   );
 
   function handleSpecialtyChange(next: HealthSpecialtyKey) {
@@ -187,16 +202,6 @@ export function HealthWorkspace({
   function handleTabChange(nextTab: string) {
     setTab(nextTab);
     setSelectedId("");
-    if (specialty === "psychology" && nextTab === "history") {
-      logAccess(
-        {
-          viewer: `${activeConfig.persona.name} · ${activeConfig.persona.role}`,
-          dataViewed: "Histórico sigiloso de psicologia esportiva",
-          event: "viewed",
-        },
-        "camila",
-      );
-    }
   }
 
   return (
@@ -208,7 +213,7 @@ export function HealthWorkspace({
       user={activeConfig.persona}
       sidebarLabel={activeConfig.sidebarLabel}
       profileLabel={activeConfig.persona.role}
-      alertCount={clinicalAlertCount}
+      alertCount={isClinical ? clinicalAlertCount : psychologySignalCount}
     >
       <div className="health-role-bar">
         <label htmlFor="health-role">
@@ -251,7 +256,7 @@ export function HealthWorkspace({
       )}
 
       {specialty === "psychology" && (
-        <PsychologyWorkspace persona={activeConfig.persona} tab={tab} />
+        <PsychologyView persona={activeConfig.persona} tab={tab} />
       )}
 
       {specialty === "nutrition" && (
@@ -1044,204 +1049,6 @@ function ClinicalWorkspace({
             referências científicas e processo de aprovação institucional.
           </p>
         </>
-      )}
-    </>
-  );
-}
-
-function PsychologyWorkspace({
-  persona,
-  tab,
-}: {
-  persona: WorkspaceUser;
-  tab: string;
-}) {
-  const { state, addPsychologyRecord, logAccess } = useDemo();
-  const view = selectForProfile(state, "health", { specialty: "psychology" });
-  const [indicators, setIndicators] = useState("");
-  const [stress, setStress] = useState("3");
-  const [confidentialNotes, setConfidentialNotes] = useState("");
-  const [followUp, setFollowUp] = useState("");
-  const today = new Date().toISOString().slice(0, 10);
-  const viewerStamp = `${persona.name} · ${persona.role}`;
-  const cycleGranted = view.consents.some(
-    (consent) => consent.athleteId === "camila" && consent.cycle.psychology,
-  );
-
-  if (tab === "history") {
-    return (
-      <>
-        <PageHeading
-          title="Histórico sigiloso"
-          description="Registros confidenciais de acompanhamento psicológico. Acesso exclusivo à Psicologia Esportiva."
-        />
-        <section className="specialty-checkins">
-          {view.psychologyRecords.length > 0 ? (
-            view.psychologyRecords
-              .slice()
-              .reverse()
-              .map((record) => (
-                <article className="panel" key={record.id}>
-                  <strong>
-                    {record.date} · {record.authorName}
-                  </strong>
-                  <p>Indicadores: {record.emotionalIndicators.join(", ")}</p>
-                  <p>{record.confidentialNotes}</p>
-                  {record.followUp && <p>Próximo passo: {record.followUp}</p>}
-                </article>
-              ))
-          ) : (
-            <div className="panel empty-state">
-              <LockKeyhole />
-              <h2>Nenhum registro sigiloso ainda.</h2>
-              <p>Os atendimentos salvos na aba Acolhimento ficam protegidos neste histórico.</p>
-            </div>
-          )}
-        </section>
-        {cycleGranted ? (
-          <section className="panel">
-            <h2>Registro do ciclo autorizado</h2>
-            <p>
-              Informação fornecida voluntariamente pela atleta. Não determina diagnóstico nem risco
-              de lesão.
-            </p>
-          </section>
-        ) : (
-          <LockedCycle />
-        )}
-      </>
-    );
-  }
-
-  return (
-    <>
-      <PageHeading
-        title="Acolhimento e bem-estar"
-        description="Indicadores emocionais para apoiar uma escuta cuidadosa. Anotações sigilosas ficam restritas à Psicologia Esportiva."
-      />
-      <section className="specialty-checkins">
-        {view.checkIns.map((check) => (
-          <article className="panel" key={check.id}>
-            <strong>{check.day}</strong>
-            <p>
-              Sono {sleepLabel(check.sleep)} · Fadiga {check.fatigue}/5
-              {check.mentalFatigue !== undefined
-                ? ` · Fadiga mental ${check.mentalFatigue}/5`
-                : ""}
-            </p>
-            {check.emotionalState && <p>Como se sente: {check.emotionalState}</p>}
-            {check.preGameStress !== undefined && (
-              <p>Estresse pré-jogo: {check.preGameStress}/5</p>
-            )}
-            {check.cycle && cycleGranted && (
-              <p className="health-checkin-cycle">Registro íntimo autorizado: {check.cycle}</p>
-            )}
-          </article>
-        ))}
-        {!view.checkIns.some(
-          (check) =>
-            check.emotionalState ||
-            check.mentalFatigue !== undefined ||
-            check.preGameStress !== undefined,
-        ) && <p className="small-muted">Ainda não há indicadores emocionais registrados.</p>}
-      </section>
-      <section className="panel specialty-entry">
-        <h2>Novo registro de acolhimento</h2>
-        <p>Notas confidenciais visíveis somente no perfil de Psicologia Esportiva.</p>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            addPsychologyRecord(
-              {
-                date: today,
-                authorName: persona.name,
-                emotionalIndicators: indicators
-                  .split(",")
-                  .map((item) => item.trim())
-                  .filter(Boolean),
-                preGameStress: Number(stress),
-                confidentialNotes: confidentialNotes.trim(),
-                followUp: followUp.trim(),
-              },
-              "camila",
-            );
-            logAccess(
-              {
-                viewer: viewerStamp,
-                dataViewed: "Registro de acolhimento sigiloso de Camila S.",
-                event: "viewed",
-              },
-              "camila",
-            );
-            setIndicators("");
-            setConfidentialNotes("");
-            setFollowUp("");
-          }}
-        >
-          <label className="field">
-            <span>Indicadores emocionais (separados por vírgula)</span>
-            <input
-              className="input"
-              value={indicators}
-              onChange={(event) => setIndicators(event.target.value)}
-              placeholder="Ex.: ansiedade pré-jogo, confiança"
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Estresse pré-jogo · 1 a 5</span>
-            <input
-              className="input"
-              type="number"
-              min="1"
-              max="5"
-              value={stress}
-              onChange={(event) => setStress(event.target.value)}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Nota confidencial de acolhimento</span>
-            <textarea
-              className="input"
-              value={confidentialNotes}
-              onChange={(event) => setConfidentialNotes(event.target.value)}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Próximo acompanhamento</span>
-            <textarea
-              className="input"
-              value={followUp}
-              onChange={(event) => setFollowUp(event.target.value)}
-            />
-          </label>
-          <Button type="submit">Salvar registro confidencial</Button>
-        </form>
-      </section>
-      <section className="specialty-checkins">
-        {view.psychologyRecords.map((record) => (
-          <article className="panel" key={record.id}>
-            <strong>
-              {record.date} · {record.authorName}
-            </strong>
-            <p>Indicadores: {record.emotionalIndicators.join(", ")}</p>
-            <p>{record.confidentialNotes}</p>
-            {record.followUp && <p>Próximo passo: {record.followUp}</p>}
-          </article>
-        ))}
-      </section>
-      {cycleGranted ? (
-        <section className="panel">
-          <h2>Registro do ciclo autorizado</h2>
-          <p>
-            Informação fornecida voluntariamente pela atleta. Não determina diagnóstico nem risco de
-            lesão.
-          </p>
-        </section>
-      ) : (
-        <LockedCycle />
       )}
     </>
   );

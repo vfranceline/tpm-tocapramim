@@ -10,6 +10,7 @@ import {
   addAccessLog,
   saveClinicalRecord,
   savePsychologyRecord,
+  savePsychologyGuidance,
   saveNutritionPlan,
   addHydrationLog as saveHydrationLog,
   type Profile,
@@ -55,6 +56,7 @@ type Store = {
     record: Omit<PsychologyRecord, "id" | "athleteId">,
     athleteId: string,
   ) => void;
+  publishPsychologyGuidance: (guidance: string, athleteId: string, authorName?: string) => void;
   addNutritionPlan: (plan: Omit<NutritionPlan, "id" | "athleteId">, athleteId: string) => void;
   addHydrationLog: (log: Omit<HydrationLog, "id" | "athleteId">, athleteId: string) => void;
   reset: () => void;
@@ -166,6 +168,25 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         athleteId,
       }),
     );
+  const publishPsychologyGuidance: Store["publishPsychologyGuidance"] = (
+    guidance,
+    athleteId,
+    authorName = "Psi. Mariana Costa",
+  ) =>
+    setState((current) =>
+      savePsychologyGuidance(current, {
+        id: crypto.randomUUID(),
+        athleteId,
+        action: "Orientação socioemocional da Psicologia Esportiva",
+        note: "Orientação socioemocional sanitizada.",
+        guidance: guidance.trim(),
+        published: true,
+        date: "Hoje · agora",
+        authorRole: "psychology",
+        authorName,
+        authorSpecialty: "Psicologia esportiva",
+      }),
+    );
   const addNutritionPlan: Store["addNutritionPlan"] = (plan, athleteId) =>
     setState((current) =>
       saveNutritionPlan(current, {
@@ -196,6 +217,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         logAccess,
         addClinicalRecord,
         addPsychologyRecord,
+        publishPsychologyGuidance,
         addNutritionPlan,
         addHydrationLog,
         reset: () => setState(createSeed()),

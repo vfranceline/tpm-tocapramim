@@ -4,15 +4,18 @@ import {
   addClubShare,
   createSeed,
   evaluateAlert,
+  evaluatePsychologySignals,
   migrateDemoState,
   addHydrationLog,
   saveNutritionPlan,
+  savePsychologyGuidance,
   savePsychologyRecord,
   saveClinicalRecord,
   revokeClubShare,
   selectForProfile,
   updateCycleConsent,
 } from "@/data/demo";
+import { buildLoadReportHtml } from "@/lib/load-report";
 
 describe("athlete privacy controls", () => {
   it("only exposes cycle records to health professionals after athlete consent", () => {
@@ -286,9 +289,11 @@ describe("athlete privacy controls", () => {
       confidentialNotes: "Conteúdo reservado",
     });
 
-    expect(selectForProfile(state, "psychology").psychologyRecords[0]?.confidentialNotes).toBe(
-      "Conteúdo reservado",
-    );
+    expect(
+      selectForProfile(state, "psychology").psychologyRecords.some(
+        (record) => record.confidentialNotes === "Conteúdo reservado",
+      ),
+    ).toBe(true);
     expect("psychologyRecords" in selectForProfile(state, "medical-physio")).toBe(false);
     expect("psychologyRecords" in selectForProfile(state, "nutrition")).toBe(false);
     expect("psychologyRecords" in selectForProfile(state, "coach")).toBe(false);
@@ -382,14 +387,84 @@ describe("athlete privacy controls", () => {
     expect("emotionalState" in medicalView.checkIns[0]!).toBe(false);
 
     expect(psychologyView.checkIns[0]?.cycle).toBe("");
-    expect(psychologyView.psychologyRecords[0]?.confidentialNotes).toBe(
-      "Sigilo absoluto da psicologia",
-    );
+    expect(
+      psychologyView.psychologyRecords.some(
+        (record) => record.confidentialNotes === "Sigilo absoluto da psicologia",
+      ),
+    ).toBe(true);
     expect("clinicalRecords" in psychologyView).toBe(false);
 
     expect(nutritionView.checkIns[0]?.cycle).toBe("");
     expect(nutritionView.checkIns[0]?.hydrationMl).toBe(2100);
     expect(nutritionView.nutritionPlans[0]?.title).toBe("Hidratação pós-jogo");
     expect("psychologyRecords" in nutritionView).toBe(false);
+  });
+
+  it("exposes psychologyRecords only to health psychology and keeps exported load reports free of confidential notes", () => {
+    const seed = createSeed();
+    const withPrivateNote = savePsychologyRecord(seed, {
+      id: "psych-secret-1",
+      athleteId: "camila",
+      date: "2026-12-06",
+      authorName: "Psi. Mariana Costa",
+      emotionalIndicators: ["Ansiedade pré-jogo"],
+      preGameStress: 5,
+      confidentialNotes: "SEGREDO_CLINICO_PSICOLOGIA",
+    });
+    const withSanitizedGuidance = savePsychologyGuidance(withPrivateNote, {
+      id: "guid-psych-1",
+      athleteId: "camila",
+      action: "Orientação socioemocional da Psicologia Esportiva",
+      note: "Orientação socioemocional sanitizada.",
+      guidance: "Manter previsibilidade de rotina e reduzir estímulos táticos longos.",
+      published: true,
+      date: "Hoje · agora",
+      authorRole: "psychology",
+      authorName: "Psi. Mariana Costa",
+      authorSpecialty: "Psicologia esportiva",
+    });
+
+    const psychHealth = selectForProfile(withSanitizedGuidance, "health", {
+      specialty: "psychology",
+    });
+    const physioHealth = selectForProfile(withSanitizedGuidance, "health", {
+      specialty: "physio",
+    });
+    const medicalHealth = selectForProfile(withSanitizedGuidance, "health", {
+      specialty: "medical",
+    });
+    const nutritionHealth = selectForProfile(withSanitizedGuidance, "health", {
+      specialty: "nutrition",
+    });
+    const coachView = selectForProfile(withSanitizedGuidance, "coach");
+
+    expect(
+      psychHealth.psychologyRecords.some(
+        (record) => record.confidentialNotes === "SEGREDO_CLINICO_PSICOLOGIA",
+      ),
+    ).toBe(true);
+    expect("psychologyRecords" in physioHealth).toBe(false);
+    expect("psychologyRecords" in medicalHealth).toBe(false);
+    expect("psychologyRecords" in nutritionHealth).toBe(false);
+    expect("psychologyRecords" in coachView).toBe(false);
+
+    expect(coachView.functional.at(-1)?.guidance).toBe(
+      "Manter previsibilidade de rotina e reduzir estímulos táticos longos.",
+    );
+    expect(JSON.stringify(coachView)).not.toContain("SEGREDO_CLINICO_PSICOLOGIA");
+
+    const camila = physioHealth.athletes.find((a) => a.id === "camila")!;
+    const camilaAlert = physioHealth.alerts.find((a) => a.athleteId === "camila")!;
+    const reportHtml = buildLoadReportHtml({
+      athlete: camila,
+      alert: camilaAlert,
+      checkIns: withSanitizedGuidance.checkIns.filter((c) => c.athleteId === "camila"),
+      generatedAt: "06/12/2026",
+    });
+    expect(reportHtml).not.toContain("SEGREDO_CLINICO_PSICOLOGIA");
+
+    const camilaSignal = evaluatePsychologySignals(psychHealth.checkIns, "camila");
+    expect(camilaSignal).not.toBeNull();
+    expect(camilaSignal?.criteria.length).toBeGreaterThanOrEqual(2);
   });
 });
