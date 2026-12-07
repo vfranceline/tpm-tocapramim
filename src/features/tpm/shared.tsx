@@ -269,8 +269,32 @@ export const statusConfig: Record<Status, { icon: LucideIcon; className: string;
     tone: "tone-pink",
   },
 };
-export function StatusBadge({ status }: { status: Status }) {
+export function StatusBadge({
+  status,
+  onClick,
+  ariaLabel,
+  ariaHasPopup,
+}: {
+  status: Status;
+  onClick?: () => void;
+  ariaLabel?: string;
+  ariaHasPopup?: React.AriaAttributes["aria-haspopup"];
+}) {
   const config = statusConfig[status];
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        className={`status ${config.className}`}
+        onClick={onClick}
+        aria-label={ariaLabel}
+        aria-haspopup={ariaHasPopup ?? "dialog"}
+      >
+        <config.icon />
+        {status}
+      </button>
+    );
+  }
   return (
     <span className={`status ${config.className}`}>
       <config.icon />
@@ -590,6 +614,94 @@ export function LockedCycle() {
         <h3>Registro do ciclo</h3>
         <p>Sem autorização da atleta</p>
       </div>
+    </div>
+  );
+}
+export function parseNutritionDraftSections(value: string) {
+  const cleaned = value
+    .replace(/^\s*\[Modo Offline\]\s*/i, "")
+    .replace(/\*+/g, "")
+    .replace(/\r/g, "")
+    .trim();
+
+  const sectionTitles = [
+    "Foco Nutricional do Dia",
+    "Pré-treino",
+    "Pós-treino",
+    "Ceia e Suporte ao Sono",
+    "Hidratação e Micronutrientes-chave",
+    "Nota para a Nutricionista",
+  ];
+  const sections: Array<{ title: string; lines: Array<{ text: string; startsBullet: boolean }> }> = [];
+
+  cleaned.split(/\n+/).forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) return;
+    const normalized = line.replace(/[:：].*$/, "").trim();
+    const matchedTitle = sectionTitles.find((title) =>
+      normalized.toLowerCase().startsWith(title.toLowerCase()),
+    );
+    const explicitHeading = /^(?:foco nutricional|pré-treino|pós-treino|ceia|hidratação|nota para)/i.test(normalized);
+
+    if (matchedTitle || explicitHeading) {
+      let title = matchedTitle ?? normalized;
+      if (/hidratação/i.test(title) && !/micronutrientes/i.test(title)) title = "Hidratação e Micronutrientes-chave";
+      if (/ceia/i.test(title) && !/sono/i.test(title)) title = "Ceia e Suporte ao Sono";
+      if (/pré-treino/i.test(title)) title = "Pré-treino";
+      if (/pós-treino/i.test(title)) title = "Pós-treino";
+      if (/nota para/i.test(title)) title = "Nota para a Nutricionista";
+      sections.push({ title, lines: [] });
+      const inlineText = line
+        .replace(new RegExp(`^${normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"), "")
+        .replace(/^\s*[:：]\s*/, "")
+        .trim();
+      if (inlineText) {
+        const current = sections.at(-1);
+        if (current) current.lines.push({ text: inlineText, startsBullet: false });
+      }
+      return;
+    }
+
+    const text = line.replace(/^[-•]\s*/, "").trim();
+    if (!text) return;
+    if (sections.length === 0) sections.push({ title: "Foco Nutricional do Dia", lines: [] });
+    const current = sections.at(-1);
+    if (current) current.lines.push({ text, startsBullet: /^[-•]\s/.test(line) });
+  });
+
+  return sections.length
+    ? sections
+    : [{ title: "Foco Nutricional do Dia", lines: [{ text: cleaned, startsBullet: false }] }];
+}
+
+function nutritionSectionKind(title: string) {
+  if (/Foco/i.test(title)) return "focus";
+  if (/Pré-treino/i.test(title)) return "pre";
+  if (/Pós-treino/i.test(title)) return "post";
+  if (/Ceia/i.test(title)) return "sleep";
+  if (/Hidratação/i.test(title)) return "hydration";
+  if (/Nota/i.test(title)) return "note";
+  return "other";
+}
+
+export function NutritionDraftGrid({ text, compact = false }: { text: string; compact?: boolean }) {
+  return (
+    <div className={`nutri-grid${compact ? " nutri-grid-compact" : ""}`}>
+      {parseNutritionDraftSections(text).map((section) => (
+        <section
+          className={`nutri-card nutri-card-${nutritionSectionKind(section.title)}`}
+          key={section.title}
+        >
+          <h3>{section.title}</h3>
+          <div className="nutrition-section-lines">
+            {section.lines.map((line, index) => (
+              <p className={line.startsBullet ? "nutrition-section-bullet" : ""} key={`${section.title}-${index}`}>
+                {line.text}
+              </p>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

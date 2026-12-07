@@ -5,9 +5,16 @@ import {
   createSeed,
   evaluateAlert,
   evaluatePsychologySignals,
+  hasClinicalCycleConsent,
+  hasNutritionCycleConsent,
   migrateDemoState,
   addHydrationLog,
+  logAthleteHydration,
+  publishNutritionPlan,
   saveNutritionPlan,
+  sendNutritionQuestion,
+  replyToNutritionQuestion,
+  toggleMealAdherence,
   savePsychologyGuidance,
   savePsychologyRecord,
   saveClinicalRecord,
@@ -41,6 +48,29 @@ describe("athlete privacy controls", () => {
       "coach",
     );
     expect("checkIns" in coach).toBe(false);
+  });
+
+  it("limits the coach profile to the sanitized roster and functional data", () => {
+    const coach = selectForProfile(createSeed(), "coach");
+    expect(Object.keys(coach).sort()).toEqual(["alerts", "athletes", "functional"]);
+    expect(coach.athletes[0]).toMatchObject({
+      name: expect.any(String),
+      initials: expect.any(String),
+      number: expect.any(String),
+      position: expect.any(String),
+      status: expect.any(String),
+      availability: expect.any(String),
+      load: expect.any(Number),
+    });
+    for (const forbidden of [
+      "checkIns",
+      "clinicalRecords",
+      "psychologyRecords",
+      "nutritionPlans",
+      "hydrationLogs",
+    ]) {
+      expect(forbidden in coach).toBe(false);
+    }
   });
 
   it("records club access grants and revocations in the access history", () => {
@@ -120,6 +150,67 @@ describe("athlete privacy controls", () => {
     );
     expect("clinicalRecords" in selectForProfile(next, "coach")).toBe(false);
     expect(next.providencias).toHaveLength(seed.providencias.length);
+  });
+
+  it("isolates menstrual cycle consent between clinical and nutrition views", () => {
+    const seed = createSeed();
+    // beatriz: clinical true, nutrition false
+    seed.consents = seed.consents.map((c) =>
+      c.athleteId === "beatriz"
+        ? { ...c, cycle: { ...c.cycle, medicalPhysio: true, nutrition: false } }
+        : c.athleteId === "camila"
+          ? { ...c, cycle: { ...c.cycle, medicalPhysio: false, nutrition: true } }
+          : c,
+    );
+    expect(hasClinicalCycleConsent(seed, "beatriz")).toBe(true);
+    expect(hasNutritionCycleConsent(seed, "beatriz")).toBe(false);
+
+    // camila: nutrition true, clinical false
+    expect(hasClinicalCycleConsent(seed, "camila")).toBe(false);
+    expect(hasNutritionCycleConsent(seed, "camila")).toBe(true);
+
+    // Clinical profile still sanitizes cycle when clinical consent is false (camila)
+    seed.checkIns[0]!.cycle = "Cólica";
+    seed.checkIns[0]!.cyclePhase = "Menstrual";
+    const clinical = selectForProfile(seed, "medical-physio");
+    const camilaCheck = clinical.checkIns?.find((c) => c.id === seed.checkIns[0]!.id);
+    expect(camilaCheck?.cycle).toBe("");
+    expect(camilaCheck?.cyclePhase).toBeUndefined();
+
+    // But nutrition consent for camila remains true (independent gate)
+    expect(hasNutritionCycleConsent(seed, "camila")).toBe(true);
+    // And beatriz keeps clinical access even though nutrition is blocked
+    expect(hasClinicalCycleConsent(seed, "beatriz")).toBe(true);
+    expect(hasNutritionCycleConsent(seed, "beatriz")).toBe(false);
+  });
+
+  it("publishes nutrition plan to athlete in real time without leaking clinical/cycle data in logistic note", () => {
+    const seed = createSeed();
+    const next = publishNutritionPlan(seed, "camila", {
+      hydrationTargetMl: 2950,
+      activePhase: "pre_jogo",
+      publishedText: "Foco: energia disponível e recuperação. Pré-treino: banana + pão. Pós-treino: refeição completa.",
+      approvedByAI: true,
+      logisticNoteForStaff: "Reforçar pausa de hidratação e oferta de carboidrato + proteína após o treino intenso.",
+    });
+
+    const athlete = selectForProfile(next, "athlete", "camila");
+    const plan = (athlete.nutritionWeekPlans ?? []).find((p) => p.athleteId === "camila");
+    expect(plan?.hydrationTargetMl).toBe(2950);
+    expect(plan?.activePhase).toBe("pre_jogo");
+    expect(plan?.publishedBy).toBe("Nut. Sofia Ribeiro");
+    expect(plan?.approvedByAI).toBe(true);
+    expect(plan?.publishedText).toContain("energia disponível");
+
+    const coach = selectForProfile(next, "coach", "camila");
+    const logistic = coach.functional.find((item) => item.action === "Orientação logística de nutrição");
+    expect(logistic?.guidance).toContain("hidratação");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("cólica");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("menstrual");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("ciclo");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("dor");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("lesão");
+    expect(logistic?.guidance.toLowerCase()).not.toContain("red-s");
   });
 
   it("initializes coherent alerts, check-ins and consents for all athletes in createSeed()", () => {
@@ -277,6 +368,85 @@ describe("athlete privacy controls", () => {
     const psychologyConsent = updateCycleConsent(nutritionConsent, "camila", "psychology", true);
     expect(selectForProfile(psychologyConsent, "psychology").checkIns[0]?.cycle).toBe("Cólicas");
     expect(selectForProfile(psychologyConsent, "medical-physio").checkIns[0]?.cycle).toBe("");
+  });
+
+  it("records athlete hydration, recovery adherence, and nutrition questions for the selected athlete", () => {
+    const seed = createSeed();
+    const hydrated = logAthleteHydration(seed, {
+      id: "hydration-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06T12:00:00.000Z",
+      amountMl: 250,
+    });
+    const completed = toggleMealAdherence(hydrated, {
+      id: "recovery-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06",
+      window: "recovery",
+    });
+    const unchecked = toggleMealAdherence(completed, {
+      id: "recovery-toggle",
+      athleteId: "beatriz",
+      date: "2026-12-06",
+      window: "recovery",
+    });
+    const asked = sendNutritionQuestion(completed, {
+      id: "question-beatriz",
+      athleteId: "beatriz",
+      date: "2026-12-06T12:05:00.000Z",
+      message: "Senti desconforto leve após o lanche.",
+    });
+    const answered = replyToNutritionQuestion(
+      asked,
+      "question-beatriz",
+      "beatriz",
+      "Obrigada por contar. Vamos conversar sobre uma opção mais confortável.",
+      "2026-12-06T12:10:00.000Z",
+      "Nut. Sofia Ribeiro",
+    );
+
+    expect(hydrated.hydrationLogs.at(-1)).toMatchObject({
+      athleteId: "beatriz",
+      amountMl: 250,
+    });
+    expect(completed.nutritionAdherence).toContainEqual(
+      expect.objectContaining({ athleteId: "beatriz", completed: true }),
+    );
+    expect(unchecked.nutritionAdherence).toContainEqual(
+      expect.objectContaining({ athleteId: "beatriz", completed: false }),
+    );
+    expect(selectForProfile(answered, "athlete", "beatriz").nutritionQuestions[0]?.reply).toContain(
+      "Vamos conversar",
+    );
+    expect(selectForProfile(answered, "nutrition").nutritionQuestions[0]?.message).toContain(
+      "desconforto leve",
+    );
+  });
+
+  it("keeps athlete nutrition questions and adherence private from coaches and psychology", () => {
+    const state = sendNutritionQuestion(createSeed(), {
+      id: "private-nutrition-question",
+      athleteId: "camila",
+      date: "2026-12-06T12:00:00.000Z",
+      message: "PRIVATE_NUTRITION_GI_NOTE",
+    });
+    state.nutritionAdherence.push({
+      id: "private-nutrition-adherence",
+      athleteId: "camila",
+      date: "2026-12-06",
+      window: "recovery",
+      completed: true,
+    });
+
+    const coach = selectForProfile(state, "coach");
+    const psychology = selectForProfile(state, "health", { specialty: "psychology" });
+
+    for (const profile of [coach, psychology]) {
+      expect(JSON.stringify(profile)).not.toContain("PRIVATE_NUTRITION_GI_NOTE");
+      expect("nutritionQuestions" in profile).toBe(false);
+      expect("nutritionAdherence" in profile).toBe(false);
+      expect("hydrationLogs" in profile).toBe(false);
+    }
   });
 
   it("keeps psychology notes confidential from every other profile", () => {

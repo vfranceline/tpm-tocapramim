@@ -24,6 +24,7 @@ import {
   CareNote,
 } from "./shared";
 import { selectForProfile, type Athlete, type Status } from "@/data/demo";
+import { SquadParametersChart } from "./squad-chart";
 const statuses: Status[] = ["Estável", "Atenção", "Em acompanhamento", "Avaliação necessária"];
 
 function getLoadWidthPercent(load: number): number {
@@ -37,7 +38,31 @@ export function CoachWorkspace() {
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState<Athlete | null>(null);
   const roster = view.athletes.filter((a) => filter === "all" || a.status === filter);
+  const alertAthletes = view.athletes.filter(
+    (a) => a.status === "Atenção" || a.status === "Avaliação necessária",
+  );
   const current = view.athletes.find((a) => a.id === selected?.id);
+
+  function openAthleteDetail(
+    athlete: Pick<
+      Athlete,
+      "id" | "name" | "initials" | "number" | "position" | "status" | "availability" | "load"
+    >,
+  ) {
+    const fullAthlete = view.athletes.find((item) => item.id === athlete.id);
+    if (!fullAthlete) {
+      throw new Error(`Atleta ${athlete.id} não encontrada na visão da comissão.`);
+    }
+    setSelected(fullAthlete);
+    logAccess(
+      {
+        viewer: "Marcos Lima · Comissão técnica",
+        dataViewed: `Status funcional, disponibilidade e recomendações de ${athlete.name}`,
+        event: "viewed",
+      },
+      fullAthlete.id,
+    );
+  }
 
   function exportTeamSummary() {
     const rows = [
@@ -71,12 +96,7 @@ export function CoachWorkspace() {
   }
 
   return (
-    <Workspace
-      profile="coach"
-      tab={tab}
-      setTab={setTab}
-      alertCount={view.alerts.filter((a) => a.isNew).length}
-    >
+    <Workspace profile="coach" tab={tab} setTab={setTab} alertCount={alertAthletes.length}>
       <PageHeading
         title={tab === "overview" ? "Um time bem cuidado" : "Atenção ao elenco"}
         description={
@@ -97,7 +117,10 @@ export function CoachWorkspace() {
               const config = statusConfig[status];
               const count = view.athletes.filter((a) => a.status === status).length;
               return (
-                <article key={status} className="panel stat-card">
+                <article
+                  key={status}
+                  className={`panel stat-card ${config.tone} ${status === "Avaliação necessária" ? "stat-eval" : ""}`}
+                >
                   <div className="stat-top">
                     <span>{status}</span>
                     <div className={`stat-icon ${config.tone}`}>
@@ -121,10 +144,26 @@ export function CoachWorkspace() {
                 com planejamento adaptado ou em avaliação.
               </p>
             </div>
-            <Button variant="outline" onClick={exportTeamSummary}>
+            <Button variant="outline" className="impact-export-btn" onClick={exportTeamSummary}>
               <Download /> Exportar resumo funcional
             </Button>
           </section>
+          <SquadParametersChart
+            athletes={roster.map(
+              ({ id, name, initials, number, position, status, availability, load }) => ({
+                id,
+                name,
+                initials,
+                number,
+                position,
+                status,
+                availability,
+                load,
+              }),
+            )}
+            totalAthletes={view.athletes.length}
+            onSelectAthlete={openAthleteDetail}
+          />
           <section className="panel table-panel">
             <div className="table-header">
               <div className="flex items-center gap-3">
@@ -167,11 +206,23 @@ export function CoachWorkspace() {
                 <tbody>
                   {roster.map((a) => {
                     const loadWidth = getLoadWidthPercent(a.load);
+                    const loadClass =
+                      a.load >= 110 ? "load-alert" : a.load >= 90 ? "load-moderate" : "load-ideal";
                     return (
                       <tr key={a.id}>
                         <td>
                           <div className="athlete-cell">
-                            <span className="avatar">{a.initials}</span>
+                            <span
+                              className={`avatar ${
+                                a.status === "Estável"
+                                  ? "avatar-stable"
+                                  : a.status === "Em acompanhamento"
+                                    ? "avatar-follow"
+                                    : "avatar-alert"
+                              }`}
+                            >
+                              {a.initials}
+                            </span>
                             <div>
                               <strong>{a.name}</strong>
                               <span>
@@ -181,7 +232,11 @@ export function CoachWorkspace() {
                           </div>
                         </td>
                         <td>
-                          <StatusBadge status={a.status} />
+                          <StatusBadge
+                            status={a.status}
+                            onClick={() => openAthleteDetail(a)}
+                            ariaLabel={`Status ${a.status} — abrir Um olhar para a atleta de ${a.name}`}
+                          />
                         </td>
                         <td className="functional-cell">{a.functional}</td>
                         <td>
@@ -199,7 +254,7 @@ export function CoachWorkspace() {
                         <td className="load-cell">
                           <span className="font-medium">{a.load}%</span>
                           <div
-                            className="load-track"
+                            className={`load-track ${loadClass}`}
                             role="progressbar"
                             aria-label={`Carga relativa de ${a.load}%`}
                             aria-valuenow={a.load}
@@ -216,17 +271,7 @@ export function CoachWorkspace() {
                             variant="quiet"
                             size="icon"
                             aria-label={`Ver ${a.name}`}
-                            onClick={() => {
-                              setSelected(a);
-                              logAccess(
-                                {
-                                  viewer: "Marcos Lima · Comissão técnica",
-                                  dataViewed: `Status funcional, disponibilidade e recomendações de ${a.name}`,
-                                  event: "viewed",
-                                },
-                                a.id,
-                              );
-                            }}
+                            onClick={() => openAthleteDetail(a)}
                           >
                             <ArrowRight />
                           </Button>
@@ -259,7 +304,7 @@ export function CoachWorkspace() {
       )}
       {tab === "alerts" && (
         <>
-          {view.alerts.length === 0 ? (
+          {alertAthletes.length === 0 ? (
             <div className="panel empty-state">
               <CircleCheck />
               <h2>Nenhum alerta novo.</h2>
@@ -270,62 +315,64 @@ export function CoachWorkspace() {
               </Button>
             </div>
           ) : (
-            view.alerts
-              .slice()
-              .reverse()
-              .map((a) => {
-                const person = view.athletes.find((p) => p.id === a.athleteId);
-                const recommendation = view.functional
-                  .filter((p) => p.athleteId === a.athleteId)
-                  .at(-1);
-                return (
-                  <article className="panel alert-card" key={a.id}>
-                    <div className="alert-card-head">
-                      <div className="athlete-cell">
-                        <span className="avatar">{person?.initials}</span>
-                        <div>
-                          <strong>{person?.name}</strong>
-                          <span>Planejamento e disponibilidade esportiva</span>
-                        </div>
-                      </div>
-                      {person && <StatusBadge status={person.status} />}
-                    </div>
-                    <h3>{a.resolved ? "Cuidado em andamento" : "Atenção ao planejamento"}</h3>
-                    <p>
-                      {a.resolved
-                        ? "Encaminhada à fisioterapia, em andamento."
-                        : "Aguardando orientação da equipe de saúde. Priorizar recuperação e revisar o planejamento."}
-                    </p>
-                    {a.resolved && recommendation && (
-                      <div className="guidance">
-                        <p className="text-foreground">{recommendation.guidance}</p>
-                        <time>{recommendation.date} · Orientação da fisioterapia</time>
-                      </div>
-                    )}
-                    <div className="mt-5 flex justify-end">
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          if (person) {
-                            setSelected(person);
-                            logAccess(
-                              {
-                                viewer: "Marcos Lima · Comissão técnica",
-                                dataViewed: `Status funcional, disponibilidade e recomendações de ${person.name}`,
-                                event: "viewed",
-                              },
-                              person.id,
-                            );
-                          }
-                        }}
+            alertAthletes.map((person) => {
+              const alert = view.alerts.find((a) => a.athleteId === person.id);
+              const recommendation = view.functional
+                .filter((p) => p.athleteId === person.id)
+                .at(-1);
+              const isResolved = alert?.resolved ?? false;
+              return (
+                <article className="panel alert-card" key={person.id}>
+                  <div className="alert-card-head">
+                    <div className="athlete-cell">
+                      <span
+                        className={`avatar ${
+                          person.status === "Estável"
+                            ? "avatar-stable"
+                            : person.status === "Em acompanhamento"
+                              ? "avatar-follow"
+                              : "avatar-alert"
+                        }`}
                       >
-                        Ver atleta
-                        <ArrowRight />
-                      </Button>
+                        {person.initials}
+                      </span>
+                      <div>
+                        <strong>{person.name}</strong>
+                        <span>Planejamento e disponibilidade esportiva</span>
+                      </div>
                     </div>
-                  </article>
-                );
-              })
+                    <StatusBadge
+                      status={person.status}
+                      onClick={() => openAthleteDetail(person)}
+                      ariaLabel={`Status ${person.status} — abrir Um olhar para a atleta de ${person.name}`}
+                    />
+                  </div>
+                  <h3>{isResolved ? "Cuidado em andamento" : "Atenção ao planejamento"}</h3>
+                  <p>
+                    {isResolved
+                      ? "Encaminhada à fisioterapia, em andamento."
+                      : "Aguardando orientação da equipe de saúde. Priorizar recuperação e revisar o planejamento."}
+                  </p>
+                  {isResolved && recommendation && (
+                    <div className="guidance">
+                      <p className="text-foreground">{recommendation.guidance}</p>
+                      <time>{recommendation.date} · Orientação da fisioterapia</time>
+                    </div>
+                  )}
+                  <div className="mt-5 flex justify-end">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        openAthleteDetail(person);
+                      }}
+                    >
+                      Ver atleta
+                      <ArrowRight />
+                    </Button>
+                  </div>
+                </article>
+              );
+            })
           )}
         </>
       )}

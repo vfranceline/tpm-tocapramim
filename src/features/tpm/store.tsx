@@ -9,10 +9,14 @@ import {
   revokeClubShare,
   addAccessLog,
   saveClinicalRecord,
+  publishNutritionPlan as publishNutritionPlanState,
   savePsychologyRecord,
   savePsychologyGuidance,
   saveNutritionPlan,
-  addHydrationLog as saveHydrationLog,
+  logAthleteHydration as saveHydrationLog,
+  toggleMealAdherence as saveMealAdherence,
+  sendNutritionQuestion as saveNutritionQuestion,
+  replyToNutritionQuestion as saveNutritionReply,
   type Profile,
   type DemoState,
   type CheckIn,
@@ -21,11 +25,16 @@ import {
   type AccessLog,
   type ClinicalRecord,
   type Athlete,
+  type NutritionalRisk,
+  type ApprovedNutrition,
+  type NutritionPlan,
+  type NutritionWeekPlan,
   type CycleSpecialty,
   type PsychologyRecord,
-  type NutritionPlan,
   type HydrationLog,
+  type NutritionAdherence,
 } from "@/data/demo";
+import { createId } from "@/lib/id";
 const STORAGE_KEY = "tpm-demo-v2";
 const LEGACY_STORAGE_KEY = "tpm-demo-v1";
 type Store = {
@@ -52,13 +61,27 @@ type Store = {
     publishGuidance: boolean,
     author?: Pick<Providencia, "authorRole" | "authorName" | "authorSpecialty">,
   ) => void;
+  setNutritionalRisk: (risk: NutritionalRisk) => void;
+  approveNutrition: (approval: ApprovedNutrition) => void;
+  publishNutritionPlan: (
+    athleteId: string,
+    patch: Partial<Omit<NutritionWeekPlan, "athleteId">> & {
+      publishedText?: string;
+      approvedByAI?: boolean;
+      logisticNoteForStaff?: string | undefined;
+    },
+  ) => void;
   addPsychologyRecord: (
     record: Omit<PsychologyRecord, "id" | "athleteId">,
     athleteId: string,
   ) => void;
   publishPsychologyGuidance: (guidance: string, athleteId: string, authorName?: string) => void;
-  addNutritionPlan: (plan: Omit<NutritionPlan, "id" | "athleteId">, athleteId: string) => void;
-  addHydrationLog: (log: Omit<HydrationLog, "id" | "athleteId">, athleteId: string) => void;
+  addNutritionPlan: (plan: Omit<NutritionPlan, "id" | "athleteId">, athleteId?: string) => void;
+  addHydrationLog: (log: Omit<HydrationLog, "id" | "athleteId">, athleteId?: string) => void;
+  logAthleteHydration: (amountMl: number, athleteId?: string, baselineMl?: number) => void;
+  toggleMealAdherence: (window: NutritionAdherence["window"], athleteId?: string) => void;
+  sendNutritionQuestion: (message: string, athleteId?: string) => void;
+  replyNutritionQuestion: (questionId: string, reply: string, athleteId?: string) => void;
   reset: () => void;
 };
 const Context = createContext<Store | null>(null);
@@ -94,12 +117,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
   }, [state, loaded]);
   const checkIn: Store["checkIn"] = (data, athleteId = activeAthleteId) =>
-    setState((s) => submitCheckIn(s, { ...data, id: crypto.randomUUID(), athleteId, day: "Hoje" }));
+    setState((s) => submitCheckIn(s, { ...data, id: createId(), athleteId, day: "Hoje" }));
   const record: Store["record"] = (data, athleteId = activeAthleteId) =>
     setState((s) =>
       saveProvidencia(s, {
         ...data,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         date: "Hoje · agora",
         authorRole: data.authorRole ?? "medical-physio",
@@ -115,7 +138,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((s) =>
       addClubShare(s, {
         ...data,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         createdAt: new Date().toISOString(),
       }),
@@ -126,7 +149,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((s) =>
       addAccessLog(s, {
         ...data,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         accessedAt: new Date().toISOString(),
       }),
@@ -141,12 +164,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     setState((current) => {
       const clinicalRecord: ClinicalRecord = {
         ...record,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       };
       const providencia: Providencia | null = publishGuidance
         ? {
-            id: crypto.randomUUID(),
+            id: createId(),
             athleteId,
             action: "Orientação funcional da equipe de saúde",
             note: `Registro de ${record.kind}: ${record.title}`,
@@ -160,11 +183,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         : null;
       return saveClinicalRecord(current, clinicalRecord, update, providencia ?? undefined);
     });
+  const setNutritionalRisk: Store["setNutritionalRisk"] = (risk) =>
+    setState((s) => ({ ...s, nutritionalRisk: risk }));
+  const approveNutrition: Store["approveNutrition"] = (approval) =>
+    setState((s) => ({
+      ...s,
+      approvedNutrition: [
+        ...(s.approvedNutrition ?? []).filter((item) => item.id !== approval.id),
+        approval,
+      ],
+    }));
+  const publishNutritionPlan: Store["publishNutritionPlan"] = (athleteId, patch) =>
+    setState((s) => publishNutritionPlanState(s, athleteId, patch));
   const addPsychologyRecord: Store["addPsychologyRecord"] = (record, athleteId) =>
     setState((current) =>
       savePsychologyRecord(current, {
         ...record,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       }),
     );
@@ -175,7 +210,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   ) =>
     setState((current) =>
       savePsychologyGuidance(current, {
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
         action: "Orientação socioemocional da Psicologia Esportiva",
         note: "Orientação socioemocional sanitizada.",
@@ -187,21 +222,71 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         authorSpecialty: "Psicologia esportiva",
       }),
     );
-  const addNutritionPlan: Store["addNutritionPlan"] = (plan, athleteId) =>
+  const addNutritionPlan: Store["addNutritionPlan"] = (plan, athleteId = activeAthleteId) =>
     setState((current) =>
       saveNutritionPlan(current, {
         ...plan,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       }),
     );
-  const addHydrationLog: Store["addHydrationLog"] = (log, athleteId) =>
+  const addHydrationLog: Store["addHydrationLog"] = (log, athleteId = activeAthleteId) =>
     setState((current) =>
       saveHydrationLog(current, {
         ...log,
-        id: crypto.randomUUID(),
+        id: createId(),
         athleteId,
       }),
+    );
+  const logAthleteHydration: Store["logAthleteHydration"] = (
+    amountMl,
+    athleteId = activeAthleteId,
+    baselineMl,
+  ) =>
+    setState((current) =>
+      saveHydrationLog(current, {
+        id: createId(),
+        athleteId,
+        date: new Date().toISOString(),
+        amountMl,
+        ...(baselineMl ? { baselineMl } : {}),
+      }),
+    );
+  const toggleMealAdherence: Store["toggleMealAdherence"] = (window, athleteId = activeAthleteId) =>
+    setState((current) =>
+      saveMealAdherence(current, {
+        id: createId(),
+        athleteId,
+        date: new Date().toISOString().slice(0, 10),
+        window,
+      }),
+    );
+  const sendNutritionQuestion: Store["sendNutritionQuestion"] = (
+    message,
+    athleteId = activeAthleteId,
+  ) =>
+    setState((current) =>
+      saveNutritionQuestion(current, {
+        id: createId(),
+        athleteId,
+        date: new Date().toISOString(),
+        message,
+      }),
+    );
+  const replyNutritionQuestion: Store["replyNutritionQuestion"] = (
+    questionId,
+    reply,
+    athleteId = activeAthleteId,
+  ) =>
+    setState((current) =>
+      saveNutritionReply(
+        current,
+        questionId,
+        athleteId,
+        reply,
+        new Date().toISOString(),
+        "Nut. Sofia Ribeiro",
+      ),
     );
   return (
     <Context.Provider
@@ -216,10 +301,17 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         revokeShare,
         logAccess,
         addClinicalRecord,
+        setNutritionalRisk,
+        approveNutrition,
+        publishNutritionPlan,
         addPsychologyRecord,
         publishPsychologyGuidance,
         addNutritionPlan,
         addHydrationLog,
+        logAthleteHydration,
+        toggleMealAdherence,
+        sendNutritionQuestion,
+        replyNutritionQuestion,
         reset: () => setState(createSeed()),
       }}
     >

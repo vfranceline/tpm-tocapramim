@@ -80,13 +80,33 @@ export type NutritionPlan = {
   title: string;
   plan: string;
   athleteQuestion?: string;
+  hydrationVolumeMl?: number;
+  hydrationNote?: string;
+  aiSuggestion?: string;
 };
 export type HydrationLog = {
   id: string;
   athleteId: string;
   date: string;
   amountMl: number;
+  baselineMl?: number;
   note?: string;
+};
+export type NutritionAdherence = {
+  id: string;
+  athleteId: string;
+  date: string;
+  window: "recovery" | "pre-training" | "post-training";
+  completed: boolean;
+};
+export type NutritionQuestion = {
+  id: string;
+  athleteId: string;
+  date: string;
+  message: string;
+  reply?: string;
+  repliedAt?: string;
+  responderName?: string;
 };
 export type Alert = {
   id: string;
@@ -137,15 +157,80 @@ export type AccessLog = {
   accessedAt: string;
   event: "viewed" | "granted" | "revoked" | "consent";
 };
+export type NutritionalRisk = {
+  athleteId: string;
+  risco: "Baixo" | "Atenção" | "Alto";
+  confianca_pct: number;
+};
+export type NutritionDraft = {
+  id: string;
+  backendId?: number;
+  athleteId: string;
+  atleta_nome?: string;
+  nome_atleta?: string;
+  risco: "Baixo" | "Atenção" | "Alto";
+  rascunho_ia: string;
+  status: "pendente" | "enviado";
+};
+export type ApprovedNutrition = {
+  id: string;
+  athleteId: string;
+  texto_final: string;
+  nutricionista: string;
+  date: string;
+};
+
+export type RedsRiskLevel = "Baixo" | "Atenção" | "Alto";
+export type NutritionWeekPhase = "treino_regenerativo" | "carga_intensa" | "pre_jogo" | "jogo_pos_jogo";
+export type CycleNutritionPhase = "menstrual" | "folicular" | "ovulatoria" | "lutea";
+
+export type NutritionPhasePlan = {
+  phase: NutritionWeekPhase;
+  label: string;
+  foco: string;
+  preTreino: string;
+  posTreino: string;
+  hidratacao: string;
+};
+
+export type CycleNutritionGuidance = {
+  phase: CycleNutritionPhase;
+  label: string;
+  guidance: string;
+};
+
+export type NutritionWeekPlan = {
+  athleteId: string;
+  hydrationTargetMl: number;
+  hydrationAdherencePct: number;
+  redsRisk: RedsRiskLevel;
+  redsReason: string;
+  energyAvailability: "adequada" | "em atenção" | "baixa";
+  weekPlans: NutritionPhasePlan[];
+  cycleGuidance: CycleNutritionGuidance[];
+  publishedAt?: string;
+  publishedBy?: string;
+  approvedByAI?: boolean;
+  publishedText?: string;
+  activePhase: NutritionWeekPhase;
+  logisticNote?: string;
+  logisticPublishedAt?: string;
+};
+
 export type DemoState = {
   schemaVersion: 2;
   athletes: Athlete[];
+  nutritionalRisk?: NutritionalRisk;
+  approvedNutrition?: ApprovedNutrition[];
+  nutritionWeekPlans: NutritionWeekPlan[];
   checkIns: CheckIn[];
   injuries: Injury[];
   clinicalRecords: ClinicalRecord[];
   psychologyRecords: PsychologyRecord[];
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
   alerts: Alert[];
   providencias: Providencia[];
   consents: Consent[];
@@ -183,6 +268,7 @@ export type HealthProfileView = {
   clinicalRecords: ClinicalRecord[];
   providencias: Providencia[];
   consents: Consent[];
+  nutritionPlans: NutritionPlan[];
 };
 export type MedicalPhysioCheckIn = Omit<
   CheckIn,
@@ -244,6 +330,8 @@ export type NutritionProfileView = {
   checkIns: NutritionCheckIn[];
   nutritionPlans: NutritionPlan[];
   hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
   consents: Consent[];
 };
 export type AthleteProfileView = {
@@ -255,10 +343,58 @@ export type AthleteProfileView = {
   clinicalRecords: ClinicalRecord[];
   providencias: Providencia[];
   consents: Consent[];
-  psychologyRecords: PsychologyRecord[];
-  nutritionPlans: NutritionPlan[];
+  nutritionWeekPlans?: NutritionWeekPlan[];
+  nutritionPlans?: NutritionPlan[];
   hydrationLogs: HydrationLog[];
+  nutritionAdherence: NutritionAdherence[];
+  nutritionQuestions: NutritionQuestion[];
 };
+
+const baseWeekPlans: NutritionPhasePlan[] = [
+  {
+    phase: "treino_regenerativo",
+    label: "Treino regenerativo",
+    foco: "Repor energia com regularidade e apoiar a recuperação muscular sem restrição.",
+    preTreino: "Lanche leve 60–90 min antes: fruta + fonte de carboidrato (pão, tapioca ou aveia) e água.",
+    posTreino: "Até 60 min após: carboidrato + proteína (ex.: iogurte com fruta, sanduíche natural) para recuperação.",
+    hidratacao: "Distribuir líquidos ao longo do dia; incluir água ou bebida com eletrólitos se houver suor.",
+  },
+  {
+    phase: "carga_intensa",
+    label: "Carga intensa",
+    foco: "Aumentar energia disponível antes e depois da sessão para proteger desempenho e recuperação.",
+    preTreino: "Refeição completa 2–3 h antes (carboidrato + proteína + cor). Reforço leve 30–45 min antes se necessário.",
+    posTreino: "Priorizar refeição de recuperação em até 1 h: carboidrato + proteína + alimento colorido.",
+    hidratacao: "Aumentar oferta de líquidos nas 24 h do treino; meta fracionada antes, durante e após.",
+  },
+  {
+    phase: "pre_jogo",
+    label: "Pré-jogo",
+    foco: "Garantir energia disponível e conforto gastrointestinal, com rotina alimentar conhecida.",
+    preTreino: "Refeição pré-jogo familiar 3–4 h antes; lanche simples 60 min antes (banana, pão, suco).",
+    posTreino: "Recuperação imediata após o jogo: carboidrato fácil + proteína + líquidos.",
+    hidratacao: "Começar a hidratação no dia anterior; 500 ml nas 2 h antes e pequenos goles no aquecimento.",
+  },
+  {
+    phase: "jogo_pos_jogo",
+    label: "Jogo / Pós-jogo",
+    foco: "Recuperação rápida: reposição de energia, proteína e líquidos após esforço de jogo.",
+    preTreino: "Se houver treino leve, manter lanche com carboidrato e hidratação regular.",
+    posTreino: "Nos 30–60 min pós-jogo: refeição/lanches com carboidrato + proteína; jantar completo na sequência.",
+    hidratacao: "Repor líquidos gradualmente após o jogo; observar cor da urina e sede ao longo do dia.",
+  },
+];
+
+const baseCycleGuidance: CycleNutritionGuidance[] = [
+  { phase: "menstrual", label: "Fase menstrual", guidance: "Priorizar energia disponível regular, ferro alimentar (feijão, carnes, folhas escuras) e vitamina C nas refeições. Respeitar fadiga com refeições menores e frequentes." },
+  { phase: "folicular", label: "Fase folicular", guidance: "Boa janela para variar refeições completas e carboidratos de qualidade ao redor do treino, mantendo proteína em todas as refeições." },
+  { phase: "ovulatoria", label: "Fase ovulatória", guidance: "Manter hidratação reforçada e refeições leves pré-treino; incluir fibras e cores no prato para suporte de recuperação." },
+  { phase: "lutea", label: "Fase lútea", guidance: "Aumentar atenção à energia disponível e carboidratos complexos; lanches planejados podem reduzir queda de energia e melhorar recuperação." },
+];
+
+export const NUTRITIONIST_NAME = "Nut. Sofia Ribeiro";
+export const NUTRITIONIST_ROLE = "Nutricionista Esportiva";
+
 function createAthleteCheckIns(
   athleteId: string,
   config: {
@@ -456,6 +592,8 @@ export function createSeed(): DemoState {
     ],
     nutritionPlans: [],
     hydrationLogs: [],
+    nutritionAdherence: [],
+    nutritionQuestions: [],
     alerts: [
       {
         id: "seed-alert-camila",
@@ -516,6 +654,52 @@ export function createSeed(): DemoState {
       { athleteId: "larissa", profile: "coach", functional: true },
       { athleteId: "dandara", profile: "coach", functional: true },
     ],
+    nutritionWeekPlans: [
+      {
+        athleteId: "camila",
+        hydrationTargetMl: 2800,
+        hydrationAdherencePct: 62,
+        redsRisk: "Atenção",
+        redsReason: "Energia disponível em atenção + fadiga alta recente + sono curto. Priorizar regularidade alimentar e recuperação.",
+        energyAvailability: "em atenção",
+        activePhase: "carga_intensa",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+      {
+        athleteId: "beatriz",
+        hydrationTargetMl: 2600,
+        hydrationAdherencePct: 88,
+        redsRisk: "Baixo",
+        redsReason: "Boa energia disponível, recuperação estável e adesão hídrica consistente.",
+        energyAvailability: "adequada",
+        activePhase: "treino_regenerativo",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+      {
+        athleteId: "larissa",
+        hydrationTargetMl: 2500,
+        hydrationAdherencePct: 74,
+        redsRisk: "Atenção",
+        redsReason: "Retorno progressivo com energia oscilante; manter energia disponível e hidratação para apoiar recuperação.",
+        energyAvailability: "em atenção",
+        activePhase: "pre_jogo",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+      {
+        athleteId: "dandara",
+        hydrationTargetMl: 3000,
+        hydrationAdherencePct: 48,
+        redsRisk: "Alto",
+        redsReason: "Combinação de baixa energia disponível, fadiga alta e queda de recuperação. Reforçar oferta energética e hidratação (sinal preventivo de RED-S).",
+        energyAvailability: "baixa",
+        activePhase: "jogo_pos_jogo",
+        weekPlans: baseWeekPlans,
+        cycleGuidance: baseCycleGuidance,
+      },
+    ],
     clubShares: [],
     accessLog: [],
   };
@@ -543,10 +727,14 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
   const consents = (legacy["consents"] as Record<string, unknown>[]).map((consent) => {
     const rawCycle = consent["cycle"];
     if (typeof rawCycle === "boolean") {
-      if (fromVersion === 2) return null;
+      // accept legacy boolean format (including our pre-merge v2 shape)
       return {
         athleteId: consent["athleteId"],
-        cycle: { medicalPhysio: rawCycle, psychology: false, nutrition: false },
+        cycle: {
+          medicalPhysio: rawCycle,
+          psychology: false,
+          nutrition: consent["nutrition"] === true,
+        },
       };
     }
     if (isObject(rawCycle)) {
@@ -641,7 +829,7 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
   )
     return null;
 
-  const optionalArrays = [
+  const legacyOptionalArrays = [
     "clinicalRecords",
     "psychologyRecords",
     "nutritionPlans",
@@ -649,14 +837,17 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
     "clubShares",
     "accessLog",
   ];
+  const optionalArrays = [...legacyOptionalArrays, "nutritionAdherence", "nutritionQuestions", "nutritionWeekPlans", "approvedNutrition"];
   for (const key of optionalArrays) {
     if (legacy[key] !== undefined && !isArrayOfObjects(legacy[key])) return null;
   }
-  if (fromVersion === 2 && !optionalArrays.every((key) => isArrayOfObjects(legacy[key])))
-    return null;
+  // do not reject v2 payloads missing optional arrays; fill defaults below
   const psychologyRecords = (legacy["psychologyRecords"] ?? []) as Record<string, unknown>[];
   const nutritionPlans = (legacy["nutritionPlans"] ?? []) as Record<string, unknown>[];
   const hydrationLogs = (legacy["hydrationLogs"] ?? []) as Record<string, unknown>[];
+  const nutritionAdherence = (legacy["nutritionAdherence"] ?? []) as Record<string, unknown>[];
+  const nutritionQuestions = (legacy["nutritionQuestions"] ?? []) as Record<string, unknown>[];
+  const nutritionWeekPlans = (legacy["nutritionWeekPlans"] ?? []) as Record<string, unknown>[];
   const clubShares = (legacy["clubShares"] ?? []) as Record<string, unknown>[];
   const accessLog = (legacy["accessLog"] ?? []) as Record<string, unknown>[];
   const clinicalRecords = (legacy["clinicalRecords"] ?? []) as Record<string, unknown>[];
@@ -674,18 +865,28 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
         typeof item["athleteId"] !== "string" ||
         typeof item["confidentialNotes"] !== "string",
     ) ||
-    nutritionPlans.some(
-      (item) =>
-        typeof item["id"] !== "string" ||
-        typeof item["athleteId"] !== "string" ||
-        typeof item["title"] !== "string" ||
-        typeof item["plan"] !== "string",
-    ) ||
     hydrationLogs.some(
       (item) =>
         typeof item["id"] !== "string" ||
         typeof item["athleteId"] !== "string" ||
-        typeof item["amountMl"] !== "number",
+        typeof item["amountMl"] !== "number" ||
+        (item["baselineMl"] !== undefined && typeof item["baselineMl"] !== "number"),
+    ) ||
+    nutritionAdherence.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        !["recovery", "pre-training", "post-training"].includes(String(item["window"])) ||
+        typeof item["completed"] !== "boolean",
+    ) ||
+    nutritionQuestions.some(
+      (item) =>
+        typeof item["id"] !== "string" ||
+        typeof item["athleteId"] !== "string" ||
+        typeof item["date"] !== "string" ||
+        typeof item["message"] !== "string" ||
+        (item["reply"] !== undefined && typeof item["reply"] !== "string"),
     ) ||
     clubShares.some(
       (item) =>
@@ -729,15 +930,81 @@ export function migrateDemoState(payload: unknown, fromVersion: 1 | 2): DemoStat
       ? (psychologyRecords as PsychologyRecord[])
       : seed.psychologyRecords;
 
+  const safeNutritionPlans: NutritionPlan[] = nutritionPlans.flatMap((item) => {
+    if (typeof item["id"] !== "string" || typeof item["athleteId"] !== "string") return [];
+    const record: NutritionPlan = {
+      id: item["id"],
+      athleteId: item["athleteId"],
+      date: typeof item["date"] === "string" ? item["date"] : "",
+      authorName:
+        typeof item["authorName"] === "string" && item["authorName"]
+          ? item["authorName"]
+          : NUTRITIONIST_NAME,
+      title:
+        typeof item["title"] === "string" && item["title"]
+          ? item["title"]
+          : "Atendimento nutricional",
+      plan: typeof item["plan"] === "string" ? item["plan"] : "",
+    };
+    if (typeof item["athleteQuestion"] === "string" && item["athleteQuestion"]) {
+      record.athleteQuestion = item["athleteQuestion"];
+    }
+    if (
+      typeof item["hydrationVolumeMl"] === "number" &&
+      Number.isFinite(item["hydrationVolumeMl"]) &&
+      item["hydrationVolumeMl"] > 0
+    ) {
+      record.hydrationVolumeMl = item["hydrationVolumeMl"];
+    }
+    if (typeof item["hydrationNote"] === "string" && item["hydrationNote"]) {
+      record.hydrationNote = item["hydrationNote"];
+    }
+    if (typeof item["aiSuggestion"] === "string" && item["aiSuggestion"]) {
+      record.aiSuggestion = item["aiSuggestion"];
+    }
+    return [record];
+  });
+
+  const safeHydrationLogs: HydrationLog[] = hydrationLogs.flatMap((item) => {
+    if (
+      typeof item["id"] !== "string" ||
+      typeof item["athleteId"] !== "string" ||
+      typeof item["amountMl"] !== "number" ||
+      !Number.isFinite(item["amountMl"])
+    ) {
+      return [];
+    }
+    const record: HydrationLog = {
+      id: item["id"],
+      athleteId: item["athleteId"],
+      date: typeof item["date"] === "string" ? item["date"] : "",
+      amountMl: item["amountMl"],
+    };
+    if (typeof item["baselineMl"] === "number" && Number.isFinite(item["baselineMl"])) {
+      record.baselineMl = item["baselineMl"];
+    }
+    if (typeof item["note"] === "string" && item["note"]) {
+      record.note = item["note"];
+    }
+    return [record];
+  });
+
   return {
     schemaVersion: 2,
     athletes: legacy["athletes"] as Athlete[],
+    ...(legacy["nutritionalRisk"] !== undefined
+      ? { nutritionalRisk: legacy["nutritionalRisk"] as NutritionalRisk }
+      : {}),
+    approvedNutrition: (legacy["approvedNutrition"] as ApprovedNutrition[] | undefined) ?? [],
+    nutritionWeekPlans: (nutritionWeekPlans as unknown as NutritionWeekPlan[]) ?? [],
     checkIns: hydratedCheckIns,
     injuries: legacy["injuries"] as Injury[],
     clinicalRecords: clinicalRecords as ClinicalRecord[],
     psychologyRecords: hydratedPsychologyRecords,
-    nutritionPlans: nutritionPlans as NutritionPlan[],
-    hydrationLogs: hydrationLogs as HydrationLog[],
+    nutritionPlans: safeNutritionPlans,
+    hydrationLogs: safeHydrationLogs,
+    nutritionAdherence: nutritionAdherence as NutritionAdherence[],
+    nutritionQuestions: nutritionQuestions as NutritionQuestion[],
     alerts: legacy["alerts"] as Alert[],
     providencias: providencias.map((item) => ({
       ...item,
@@ -849,10 +1116,59 @@ export function evaluatePsychologySignals(
   };
 }
 export function saveNutritionPlan(state: DemoState, plan: NutritionPlan): DemoState {
-  return { ...state, nutritionPlans: [...state.nutritionPlans, plan] };
+  return { ...state, nutritionPlans: [...(state.nutritionPlans ?? []), plan] };
+}
+export function logAthleteHydration(state: DemoState, log: HydrationLog): DemoState {
+  return { ...state, hydrationLogs: [...(state.hydrationLogs ?? []), log] };
 }
 export function addHydrationLog(state: DemoState, log: HydrationLog): DemoState {
-  return { ...state, hydrationLogs: [...state.hydrationLogs, log] };
+  return logAthleteHydration(state, log);
+}
+export function toggleMealAdherence(
+  state: DemoState,
+  adherence: Omit<NutritionAdherence, "completed">,
+): DemoState {
+  const existing = state.nutritionAdherence.find(
+    (item) =>
+      item.athleteId === adherence.athleteId &&
+      item.date === adherence.date &&
+      item.window === adherence.window,
+  );
+  const nextAdherence: NutritionAdherence = existing
+    ? { ...existing, completed: !existing.completed }
+    : { ...adherence, completed: true };
+  return {
+    ...state,
+    nutritionAdherence: existing
+      ? state.nutritionAdherence.map((item) => (item.id === existing.id ? nextAdherence : item))
+      : [...state.nutritionAdherence, nextAdherence],
+  };
+}
+export function sendNutritionQuestion(state: DemoState, question: NutritionQuestion): DemoState {
+  const message = question.message.trim();
+  if (!message) return state;
+  return {
+    ...state,
+    nutritionQuestions: [...state.nutritionQuestions, { ...question, message }],
+  };
+}
+export function replyToNutritionQuestion(
+  state: DemoState,
+  questionId: string,
+  athleteId: string,
+  reply: string,
+  repliedAt: string,
+  responderName: string,
+): DemoState {
+  const answer = reply.trim();
+  if (!answer) return state;
+  let updated = false;
+  const nutritionQuestions = state.nutritionQuestions.map((question) => {
+    if (question.id !== questionId || question.athleteId !== athleteId) return question;
+    updated = true;
+    return { ...question, reply: answer, repliedAt, responderName };
+  });
+  return updated ? { ...state, nutritionQuestions } : state;
 }
 export function addClubShare(state: DemoState, share: ClubShare): DemoState {
   return {
@@ -1218,7 +1534,10 @@ export function selectForProfile(
       })),
       checkIns,
       nutritionPlans: state.nutritionPlans,
+      nutritionWeekPlans: state.nutritionWeekPlans ?? [],
       hydrationLogs: state.hydrationLogs,
+      nutritionAdherence: state.nutritionAdherence,
+      nutritionQuestions: state.nutritionQuestions,
       consents: consentForProfile,
     };
   }
@@ -1232,10 +1551,83 @@ export function selectForProfile(
     consents: consentForProfile,
     psychologyRecords: state.psychologyRecords.filter((record) => record.athleteId === athleteId),
     nutritionPlans: state.nutritionPlans.filter((plan) => plan.athleteId === athleteId),
+    nutritionWeekPlans: (state.nutritionWeekPlans ?? []).filter((plan) => plan.athleteId === athleteId),
     hydrationLogs: state.hydrationLogs.filter((log) => log.athleteId === athleteId),
+    nutritionAdherence: state.nutritionAdherence.filter((item) => item.athleteId === athleteId),
+    nutritionQuestions: state.nutritionQuestions.filter((item) => item.athleteId === athleteId),
   };
 }
 export function sleepLabel(hours: number) {
   const total = Math.round(hours * 60);
   return `${Math.floor(total / 60)}h${String(total % 60).padStart(2, "0")}`;
+}
+
+export function hasNutritionCycleConsent(state: DemoState, athleteId: string) {
+  return state.consents.some(
+    (c) => c.athleteId === athleteId && c.cycle?.nutrition === true,
+  );
+}
+
+export function hasClinicalCycleConsent(state: DemoState, athleteId: string) {
+  return state.consents.some(
+    (c) => c.athleteId === athleteId && c.cycle?.medicalPhysio === true,
+  );
+}
+
+export function publishNutritionPlan(
+  state: DemoState,
+  athleteId: string,
+  patch: Partial<Omit<NutritionWeekPlan, "athleteId">> & {
+    publishedText?: string | undefined;
+    approvedByAI?: boolean | undefined;
+    logisticNoteForStaff?: string | undefined;
+  },
+): DemoState {
+  const existing = (state.nutritionWeekPlans ?? []).find((plan) => plan.athleteId === athleteId);
+  const base: NutritionWeekPlan = existing ?? {
+    athleteId,
+    hydrationTargetMl: 2600,
+    hydrationAdherencePct: 0,
+    redsRisk: "Baixo",
+    redsReason: "Sem sinal preventivo identificado no momento.",
+    energyAvailability: "adequada",
+    activePhase: "treino_regenerativo",
+    weekPlans: baseWeekPlans,
+    cycleGuidance: baseCycleGuidance,
+  };
+  const now = "Hoje · agora";
+  const { logisticNoteForStaff, publishedText, approvedByAI, ...planPatch } = patch;
+  const nextPlan: NutritionWeekPlan = {
+    ...base,
+    ...planPatch,
+    athleteId,
+    ...(publishedText ? { publishedAt: now, publishedBy: NUTRITIONIST_NAME, publishedText } : {}),
+    ...(approvedByAI !== undefined ? { approvedByAI } : {}),
+    ...(logisticNoteForStaff ? { logisticNote: logisticNoteForStaff, logisticPublishedAt: now } : {}),
+  };
+
+  const plans = (state.nutritionWeekPlans ?? []).some((plan) => plan.athleteId === athleteId)
+    ? (state.nutritionWeekPlans ?? []).map((plan) => (plan.athleteId === athleteId ? nextPlan : plan))
+    : [...(state.nutritionWeekPlans ?? []), nextPlan];
+
+  const logisticProvidencia: Providencia | null = logisticNoteForStaff
+    ? {
+        id: `logistic-${athleteId}-${Date.now()}`,
+        athleteId,
+        action: "Orientação logística de nutrição",
+        note: "Orientação logística publicada pela nutrição (sem dados clínicos).",
+        guidance: logisticNoteForStaff,
+        published: true,
+        date: now,
+        authorRole: "nutrition",
+        authorName: NUTRITIONIST_NAME,
+        authorSpecialty: NUTRITIONIST_ROLE,
+      }
+    : null;
+
+  return {
+    ...state,
+    nutritionWeekPlans: plans,
+    providencias: logisticProvidencia ? [...state.providencias, logisticProvidencia] : state.providencias,
+  };
 }

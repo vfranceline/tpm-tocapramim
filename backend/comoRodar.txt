@@ -1,0 +1,1 @@
+uvicorn api_tpm:app --reload --port 8000
